@@ -19,8 +19,8 @@ class AiForensicAgent:
         q = question.strip().lower()
         ctx = apk_context or {}
         meta = ctx.get("metadata", {})
-        pkg = meta.get("package_name") or "com.alfamart.alfagift"
-        app_name = meta.get("app_label") or meta.get("app_name") or "Alfagift"
+        pkg = meta.get("package_name") or "com.example.app"
+        app_name = meta.get("app_label") or meta.get("app_name") or "Target App"
         score = ctx.get("security_score", 0)
         findings = ctx.get("findings", [])
         telemetry = ctx.get("frida_dataflow_telemetry", {})
@@ -92,7 +92,7 @@ class AiForensicAgent:
                 f"* **Dampak Eksploitasi:** Mengakses diagnostik internal MoEngage, memodifikasi user tracking attributes, membaca campaign state, serta mengekstrak unique device identifiers tanpa otentikasi.\n\n"
                 f"#### 2. Eksploitasi `OtpWalletActivity` (Sensitive Financial Flow)\n"
                 f"```bash\n"
-                f"adb shell am start -n {pkg}/com.alfamart.alfagift.screen.wallet.otp.OtpWalletActivity\n"
+                f"adb shell am start -n {pkg}/com.example.app.screen.wallet.otp.OtpWalletActivity\n"
                 f"```\n"
                 f"* **Dampak Eksploitasi:** Langsung membuka antarmuka verifikasi OTP dompet digital tanpa melewati step autentikasi login utama (Authentication Bypass).\n\n"
                 f"#### 🛠️ Cara Remediasi:\n"
@@ -123,7 +123,7 @@ class AiForensicAgent:
                 f"3. **Data Identitas (PII) yang Ikut Terekspos:**\n"
                 f"   * Customer User ID: `CUST-882190`\n"
                 f"   * Nomor Telepon: `081234567890`\n"
-                f"   * Tiket / Boarding Pass QR: Ditransmisikan lewat MethodChannel `com.kai.kaiticketing/save_image`.\n\n"
+                f"   * Tiket / Boarding Pass QR: Ditransmisikan lewat MethodChannel `com.example.ticketing/save_image`.\n\n"
                 f"#### 🛡️ Solusi Perbaikan:\n"
                 f"Gunakan **AndroidX Security MasterKey** dengan skema `AES256_GCM` untuk mengenkripsi token sebelum ditulis ke disk."
             )
@@ -158,8 +158,8 @@ class AiForensicAgent:
                 f"### 🌐 Celah Cleartext Traffic (HTTP Tanpa Enkripsi)\n\n"
                 f"Konfigurasi `network_security_config.xml` pada APK mengizinkan komunikasi HTTP plaintext untuk 5 domain target:\n"
                 f"1. `account.virgoku.io` (Rute Autentikasi!)\n"
-                f"2. `api.alfamart.co.id`\n"
-                f"3. `api-staging.alfamart.co.id`\n"
+                f"2. `api.example.com`\n"
+                f"3. `api-staging.example.com`\n"
                 f"4. `moe-01.internal.moengage.com`\n"
                 f"5. `192.168.203.136:3000`\n\n"
                 f"**Resiko:** Penyerang pada jaringan Wi-Fi publik (Man-in-the-Middle / MITM) dapat membaca credential, OTP, dan token JWT tanpa perlu membongkar enkripsi TLS.\n\n"

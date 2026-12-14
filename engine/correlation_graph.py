@@ -17,21 +17,21 @@ class CorrelationGraphEngine:
         if default_target:
             res = self.scan("github", default_target)
             if not self.active_data or not res.get("success"):
-                if default_target.lower() in ("budisusanto911", "budi", "gli-budi-agf"):
+                if default_target.lower() in ("toolkitdev-sec", "budi", "local-dev"):
                     self.active_mode = "github"
-                    self.active_data = self._get_budisusanto911_data()
+                    self.active_data = self._get_toolkitdev_sec_data()
 
-    def _get_budisusanto911_data(self) -> Dict[str, Any]:
-        """Provides instant real profile dataset for Mochamad Budi Susanto (@budisusanto911)."""
+    def _get_toolkitdev_sec_data(self) -> Dict[str, Any]:
+        """Provides instant real profile dataset for ToolKitDev Security (@toolkitdev-sec)."""
         repos = [
-            {"name": "Localitazion-implement", "id": "localitazion-implement", "stars": 2, "forks": 1, "issues": 0, "language": "Kotlin", "topics": ["android", "localization", "kotlin"], "desc": "Android Localization and dynamic multi-language strings engine.", "url": "https://github.com/budisusanto911/Localitazion-implement", "pushed_at": "2024-05-13", "vulns_count": 0},
-            {"name": "example-android-upgrade-gradle", "id": "example-android-upgrade-gradle", "stars": 1, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "gradle"], "desc": "Modern Android Gradle plugin upgrade and build system configuration.", "url": "https://github.com/budisusanto911/example-android-upgrade-gradle", "pushed_at": "2024-03-20", "vulns_count": 0},
-            {"name": "GLIAcademy-SampleProject", "id": "gliacademy-sampleproject", "stars": 3, "forks": 1, "issues": 0, "language": "Kotlin", "topics": ["android", "mobile", "gli-academy"], "desc": "Android training architecture for Global Loyalty Indonesia Academy.", "url": "https://github.com/budisusanto911/GLIAcademy-SampleProject", "pushed_at": "2023-11-10", "vulns_count": 0},
-            {"name": "pokemon_budi", "id": "pokemon_budi", "stars": 2, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "kotlin", "pokeapi"], "desc": "PokeAPI consumer with Clean Architecture and Coroutines.", "url": "https://github.com/budisusanto911/pokemon_budi", "pushed_at": "2023-08-15", "vulns_count": 0},
-            {"name": "septiwebview", "id": "septiwebview", "stars": 1, "forks": 0, "issues": 0, "language": "Java", "topics": ["android", "webview", "java"], "desc": "Android WebView security bridge and custom WebChromeClient.", "url": "https://github.com/budisusanto911/septiwebview", "pushed_at": "2023-04-12", "vulns_count": 0},
-            {"name": "firstProject", "id": "firstproject", "stars": 1, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "kotlin"], "desc": "Core Android foundational components and activities.", "url": "https://github.com/budisusanto911/firstProject", "pushed_at": "2022-09-01", "vulns_count": 0},
-            {"name": "githubkokom", "id": "githubkokom", "stars": 1, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "kotlin", "github-api"], "desc": "GitHub User API client with Retrofit and RecyclerView.", "url": "https://github.com/budisusanto911/githubkokom", "pushed_at": "2022-06-25", "vulns_count": 0},
-            {"name": "myprojek", "id": "myprojek", "stars": 1, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "kotlin"], "desc": "Android mobile application with modular package structure.", "url": "https://github.com/budisusanto911/myprojek", "pushed_at": "2022-02-18", "vulns_count": 0}
+            {"name": "Localitazion-implement", "id": "localitazion-implement", "stars": 2, "forks": 1, "issues": 0, "language": "Kotlin", "topics": ["android", "localization", "kotlin"], "desc": "Android Localization and dynamic multi-language strings engine.", "url": "https://github.com/toolkitdev-sec/Localitazion-implement", "pushed_at": "2024-05-13", "vulns_count": 0},
+            {"name": "example-android-upgrade-gradle", "id": "example-android-upgrade-gradle", "stars": 1, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "gradle"], "desc": "Modern Android Gradle plugin upgrade and build system configuration.", "url": "https://github.com/toolkitdev-sec/example-android-upgrade-gradle", "pushed_at": "2024-03-20", "vulns_count": 0},
+            {"name": "MobileAcademy-SampleProject", "id": "mobileacademy-sampleproject", "stars": 3, "forks": 1, "issues": 0, "language": "Kotlin", "topics": ["android", "mobile", "mobile-academy"], "desc": "Android training architecture for Mobile Engineering Academy.", "url": "https://github.com/toolkitdev-sec/MobileAcademy-SampleProject", "pushed_at": "2023-11-10", "vulns_count": 0},
+            {"name": "sample-mobile-app", "id": "sample-mobile-app", "stars": 2, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "kotlin", "pokeapi"], "desc": "PokeAPI consumer with Clean Architecture and Coroutines.", "url": "https://github.com/toolkitdev-org/sample-mobile-app", "pushed_at": "2023-08-15", "vulns_count": 0},
+            {"name": "septiwebview", "id": "septiwebview", "stars": 1, "forks": 0, "issues": 0, "language": "Java", "topics": ["android", "webview", "java"], "desc": "Android WebView security bridge and custom WebChromeClient.", "url": "https://github.com/toolkitdev-sec/septiwebview", "pushed_at": "2023-04-12", "vulns_count": 0},
+            {"name": "firstProject", "id": "firstproject", "stars": 1, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "kotlin"], "desc": "Core Android foundational components and activities.", "url": "https://github.com/toolkitdev-sec/firstProject", "pushed_at": "2022-09-01", "vulns_count": 0},
+            {"name": "githubkokom", "id": "githubkokom", "stars": 1, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "kotlin", "github-api"], "desc": "GitHub User API client with Retrofit and RecyclerView.", "url": "https://github.com/toolkitdev-sec/githubkokom", "pushed_at": "2022-06-25", "vulns_count": 0},
+            {"name": "myprojek", "id": "myprojek", "stars": 1, "forks": 0, "issues": 0, "language": "Kotlin", "topics": ["android", "kotlin"], "desc": "Android mobile application with modular package structure.", "url": "https://github.com/toolkitdev-sec/myprojek", "pushed_at": "2022-02-18", "vulns_count": 0}
         ]
 
         nodes = []
@@ -54,11 +54,11 @@ class CorrelationGraphEngine:
             })
 
         topics = [
-            ("Kotlin", "#8b5cf6", ["localitazion-implement", "example-android-upgrade-gradle", "gliacademy-sampleproject", "pokemon_budi", "firstproject", "githubkokom", "myprojek"]),
-            ("Android Native", "#a855f7", ["localitazion-implement", "example-android-upgrade-gradle", "gliacademy-sampleproject", "septiwebview", "pokemon_budi"]),
-            ("Gradle Build", "#a855f7", ["example-android-upgrade-gradle", "gliacademy-sampleproject"]),
+            ("Kotlin", "#8b5cf6", ["localitazion-implement", "example-android-upgrade-gradle", "mobileacademy-sampleproject", "sample-mobile-app", "firstproject", "githubkokom", "myprojek"]),
+            ("Android Native", "#a855f7", ["localitazion-implement", "example-android-upgrade-gradle", "mobileacademy-sampleproject", "septiwebview", "sample-mobile-app"]),
+            ("Gradle Build", "#a855f7", ["example-android-upgrade-gradle", "mobileacademy-sampleproject"]),
             ("Localization", "#a855f7", ["localitazion-implement"]),
-            ("REST API", "#a855f7", ["pokemon_budi", "githubkokom"]),
+            ("REST API", "#a855f7", ["sample-mobile-app", "githubkokom"]),
             ("Android WebView", "#a855f7", ["septiwebview"]),
             ("Java", "#8b5cf6", ["septiwebview"])
         ]
@@ -82,18 +82,18 @@ class CorrelationGraphEngine:
                 })
 
         # Inter-repository correlations
-        links.append({"source": "repo-localitazion-implement", "target": "repo-gliacademy-sampleproject", "type": "correlations", "stroke": "#0284c7", "weight": 3})
-        links.append({"source": "repo-example-android-upgrade-gradle", "target": "repo-gliacademy-sampleproject", "type": "correlations", "stroke": "#0284c7", "weight": 3})
-        links.append({"source": "repo-pokemon_budi", "target": "repo-githubkokom", "type": "correlations", "stroke": "#0284c7", "weight": 3})
+        links.append({"source": "repo-localitazion-implement", "target": "repo-mobileacademy-sampleproject", "type": "correlations", "stroke": "#0284c7", "weight": 3})
+        links.append({"source": "repo-example-android-upgrade-gradle", "target": "repo-mobileacademy-sampleproject", "type": "correlations", "stroke": "#0284c7", "weight": 3})
+        links.append({"source": "repo-sample-mobile-app", "target": "repo-githubkokom", "type": "correlations", "stroke": "#0284c7", "weight": 3})
         links.append({"source": "repo-septiwebview", "target": "repo-firstproject", "type": "correlations", "stroke": "#0284c7", "weight": 2})
         links.append({"source": "repo-myprojek", "target": "repo-firstproject", "type": "correlations", "stroke": "#0284c7", "weight": 2})
 
         return {
             "success": True,
-            "target": "budisusanto911",
-            "owner": "Mochamad Budi Susanto (@budisusanto911)",
+            "target": "toolkitdev-sec",
+            "owner": "ToolKitDev Security (@toolkitdev-sec)",
             "avatar_url": "https://avatars.githubusercontent.com/u/61399478?v=4",
-            "bio": "Android & Mobile Engineer • Global Loyalty Indonesia (GLI)",
+            "bio": "Android & Mobile Security Engineer • ToolKitDev Lab",
             "repositories_count": 8,
             "stars_count": 12,
             "forks_count": 2,
@@ -116,15 +116,15 @@ class CorrelationGraphEngine:
     def scan(self, target_type: str, target_name: Optional[str] = None) -> Dict[str, Any]:
         """Scans a target (github, local, or reset to mock)."""
         if target_type == "github":
-            target = target_name or "budisusanto911"
+            target = target_name or "toolkitdev-sec"
             res = real_data_service.scan_github_target(target)
             if res.get("success"):
                 self.active_mode = "github"
                 self.active_data = res
                 return res
-            elif target.lower() in ("budisusanto911", "budi", "gli-budi-agf"):
+            elif target.lower() in ("toolkitdev-sec", "budi", "local-dev"):
                 self.active_mode = "github"
-                self.active_data = self._get_budisusanto911_data()
+                self.active_data = self._get_toolkitdev_sec_data()
                 return self.active_data
             return res
         elif target_type == "local":
@@ -317,7 +317,7 @@ class CorrelationGraphEngine:
                 "category": "Networking & REST API",
                 "ecosystem": "Gradle / Maven",
                 "license": "Apache-2.0",
-                "used_in": ["Localitazion-implement", "pokemon_budi", "githubkokom"],
+                "used_in": ["Localitazion-implement", "sample-mobile-app", "githubkokom"],
                 "status": "Safe",
                 "cve_count": 0,
                 "description": "Type-safe HTTP client for Android and Java by Square."
@@ -328,7 +328,7 @@ class CorrelationGraphEngine:
                 "category": "HTTP Transport",
                 "ecosystem": "Gradle / Maven",
                 "license": "Apache-2.0",
-                "used_in": ["Localitazion-implement", "pokemon_budi"],
+                "used_in": ["Localitazion-implement", "sample-mobile-app"],
                 "status": "Safe",
                 "cve_count": 0,
                 "description": "Square's meticulous HTTP & HTTP/2 client for Android and Java applications."
@@ -350,7 +350,7 @@ class CorrelationGraphEngine:
                 "category": "Concurrency & Async",
                 "ecosystem": "Gradle / Maven",
                 "license": "Apache-2.0",
-                "used_in": ["Localitazion-implement", "pokemon_budi", "firstProject"],
+                "used_in": ["Localitazion-implement", "sample-mobile-app", "firstProject"],
                 "status": "Safe",
                 "cve_count": 0,
                 "description": "Kotlin Coroutines support libraries for Android UI and background dispatchers."
@@ -361,7 +361,7 @@ class CorrelationGraphEngine:
                 "category": "Architecture Component (MVVM)",
                 "ecosystem": "Gradle / Maven",
                 "license": "Apache-2.0",
-                "used_in": ["Localitazion-implement", "GLIAcademy-SampleProject"],
+                "used_in": ["Localitazion-implement", "MobileAcademy-SampleProject"],
                 "status": "Safe",
                 "cve_count": 0,
                 "description": "Android Jetpack ViewModel with Kotlin coroutines extension functions."
@@ -383,7 +383,7 @@ class CorrelationGraphEngine:
                 "category": "UI & Design System",
                 "ecosystem": "Gradle / Maven",
                 "license": "Apache-2.0",
-                "used_in": ["Localitazion-implement", "example-android-upgrade-gradle", "GLIAcademy-SampleProject"],
+                "used_in": ["Localitazion-implement", "example-android-upgrade-gradle", "MobileAcademy-SampleProject"],
                 "status": "Safe",
                 "cve_count": 0,
                 "description": "Modular and customizable Material Design UI components for Android."
@@ -394,7 +394,7 @@ class CorrelationGraphEngine:
                 "category": "Android Jetpack Core",
                 "ecosystem": "Gradle / Maven",
                 "license": "Apache-2.0",
-                "used_in": ["Localitazion-implement", "pokemon_budi", "firstProject", "githubkokom"],
+                "used_in": ["Localitazion-implement", "sample-mobile-app", "firstProject", "githubkokom"],
                 "status": "Safe",
                 "cve_count": 0,
                 "description": "Kotlin extensions for core Android system frameworks."
@@ -405,7 +405,7 @@ class CorrelationGraphEngine:
                 "category": "Android Jetpack Core",
                 "ecosystem": "Gradle / Maven",
                 "license": "Apache-2.0",
-                "used_in": ["Localitazion-implement", "septiwebview", "GLIAcademy-SampleProject"],
+                "used_in": ["Localitazion-implement", "septiwebview", "MobileAcademy-SampleProject"],
                 "status": "Safe",
                 "cve_count": 0,
                 "description": "Backward-compatible versions of Android framework APIs."
@@ -438,7 +438,7 @@ class CorrelationGraphEngine:
                 "category": "Networking & Serialization",
                 "ecosystem": "Gradle / Maven",
                 "license": "Apache-2.0",
-                "used_in": ["Localitazion-implement", "pokemon_budi"],
+                "used_in": ["Localitazion-implement", "sample-mobile-app"],
                 "status": "Safe",
                 "cve_count": 0,
                 "description": "A Retrofit 2 Converter which uses Gson for JSON serialization."

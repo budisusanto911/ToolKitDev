@@ -676,7 +676,7 @@ class IpaAnalyzer:
             # Obs. C / Obs. F: WKWebView cookie injection & auth challenge
             wv_hits = [
                 label for sig, label in [
-                    (b"setAlfagiftWebviewCookies", "setAlfagiftWebviewCookies"),
+                    (b"setAppWebviewCookies", "setAppWebviewCookies"),
                     (b"didReceiveAuthenticationChallenge", "didReceiveAuthenticationChallenge"),
                     (b"PaymentAPGViewController", "PaymentAPGViewController"),
                     (b"URLCredential", "URLCredential"),
@@ -925,7 +925,7 @@ class IpaAnalyzer:
                 "code_fix": (
                     "// Alamofire Public Key Pinning (lebih tahan rotasi cert):\n"
                     "let evaluators: [String: ServerTrustEvaluating] = [\n"
-                    "    \"api.alfagift.id\": PublicKeysTrustEvaluator(\n"
+                    "    \"api.example.com\": PublicKeysTrustEvaluator(\n"
                     "        keys: Bundle.main.af.publicKeys,\n"
                     "        performDefaultValidation: true,\n"
                     "        validateHost: true\n"
@@ -1013,7 +1013,7 @@ class IpaAnalyzer:
                     "#if DEBUG\n"
                     "let baseURL = \"https://staging-api.example.com\"\n"
                     "#else\n"
-                    "let baseURL = \"https://api.alfagift.id\"\n"
+                    "let baseURL = \"https://api.example.com\"\n"
                     "#endif"
                 ),
             })
@@ -1044,13 +1044,13 @@ class IpaAnalyzer:
                     "menyertakan App Group debug/beta, berpotensi membuka akses berbagi keychain/container antar aplikasi."
                 ),
                 "remediation": (
-                    "Spesifikkan domain eksplisit pada Associated Domains (applinks:alfagift.id), batasi "
+                    "Spesifikkan domain eksplisit pada Associated Domains (applinks:example.com), batasi "
                     "keychain-access-groups hanya ke bundle ID spesifik, dan hapus App Group debug/beta dari target Release."
                 ),
                 "code_fix": (
                     "<!-- *.entitlements (Production) -->\n"
                     "<key>keychain-access-groups</key>\n"
-                    "<array><string>$(AppIdentifierPrefix)com.alfamart.alfagift</string></array>"
+                    "<array><string>$(AppIdentifierPrefix)com.example.app</string></array>"
                 ),
             })
             score -= 8
@@ -1370,7 +1370,7 @@ class IpaAnalyzer:
                 ),
                 "code_fix": (
                     "guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPBasic,\n"
-                    "      challenge.protectionSpace.host == \"apg.alfagift.id\" else {\n"
+                    "      challenge.protectionSpace.host == \"pay.example.com\" else {\n"
                     "    completionHandler(.performDefaultHandling, nil)\n"
                     "    return\n"
                     "}"

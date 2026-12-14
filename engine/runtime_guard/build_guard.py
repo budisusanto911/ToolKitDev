@@ -16,10 +16,11 @@ import subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 NATIVE_SRC = os.path.join(SCRIPT_DIR, "native", "tkdguard.c")
-JAVA_SRC = os.path.join(SCRIPT_DIR, "java", "com", "toolkitdev", "security", "RuntimeGuard.java")
+JAVA_SRC_DIR = os.path.join(SCRIPT_DIR, "java", "com", "toolkitdev", "security")
 PREBUILT_DIR = os.path.join(SCRIPT_DIR, "prebuilt")
 PREBUILT_LIB_DIR = os.path.join(PREBUILT_DIR, "lib")
 PREBUILT_SMALI_DIR = os.path.join(PREBUILT_DIR, "smali")
+PREBUILT_DEX_PATH = os.path.join(PREBUILT_DIR, "guard.dex")
 
 def resolve_sdk_root() -> str:
     candidates = [
@@ -129,6 +130,10 @@ def build_smali():
         os.makedirs(classes_dir, exist_ok=True)
         os.makedirs(dex_dir, exist_ok=True)
 
+        java_sources = sorted(glob.glob(os.path.join(JAVA_SRC_DIR, "*.java")))
+        if not java_sources:
+            raise RuntimeError(f"No .java sources found under {JAVA_SRC_DIR}")
+
         # 1. Compile Java source targeting Java 8 bytecode for universal Android compatibility
         javac_cmd = [
             "javac",
@@ -137,8 +142,7 @@ def build_smali():
             "-Xlint:-options",
             "-cp", android_jar,
             "-d", classes_dir,
-            JAVA_SRC,
-        ]
+        ] + java_sources
         proc = subprocess.run(javac_cmd, capture_output=True, text=True)
         if proc.returncode != 0:
             raise RuntimeError(f"javac failed:\n{proc.stderr}\n{proc.stdout}")
@@ -164,6 +168,10 @@ def build_smali():
         dex_path = os.path.join(dex_dir, "classes.dex")
         if not os.path.isfile(dex_path):
             raise RuntimeError("d8 did not produce classes.dex")
+
+        os.makedirs(PREBUILT_DIR, exist_ok=True)
+        shutil.copy2(dex_path, PREBUILT_DEX_PATH)
+        print(f"  [OK] Exported standalone Zero-Touch DEX: {PREBUILT_DEX_PATH} ({os.path.getsize(PREBUILT_DEX_PATH) / 1024.0:.1f} KB)")
 
         # 3. Disassemble classes.dex -> verified smali using apktool's embedded baksmali
         # Build a minimal stub apk containing classes.dex and decode smali with apktool

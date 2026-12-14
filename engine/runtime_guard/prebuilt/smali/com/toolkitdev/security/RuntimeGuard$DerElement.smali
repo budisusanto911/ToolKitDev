@@ -32,7 +32,7 @@
 .method private constructor <init>()V
     .locals 0
 
-    .line 345
+    .line 471
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -41,7 +41,7 @@
 .method synthetic constructor <init>(Lcom/toolkitdev/security/RuntimeGuard$1;)V
     .locals 0
 
-    .line 345
+    .line 471
     invoke-direct {p0}, Lcom/toolkitdev/security/RuntimeGuard$DerElement;-><init>()V
 
     return-void

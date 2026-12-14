@@ -1428,13 +1428,13 @@ if (kDebugMode) {
                 "danger_reason": "Aplikasi memiliki konfigurasi Certificate Pinning. Pastikan selalu menyediakan PIN cadangan (backup pin) agar aplikasi tidak crash jika sertifikat server diperbarui.",
                 "kotlin": """// KOTLIN: OkHttp CertificatePinner dengan Backup Pin
 val certificatePinner = CertificatePinner.Builder()
-    .add("api.kai.id", "sha256/PRIMARY_HASH_KEY=")
-    .add("api.kai.id", "sha256/BACKUP_HASH_KEY=") // Backup pin sebelum expiry
+    .add("api.example.com", "sha256/PRIMARY_HASH_KEY=")
+    .add("api.example.com", "sha256/BACKUP_HASH_KEY=") // Backup pin sebelum expiry
     .build()""",
                 "java": """// JAVA: OkHttp CertificatePinner
 CertificatePinner pinner = new CertificatePinner.Builder()
-    .add("api.kai.id", "sha256/PRIMARY_HASH_KEY=")
-    .add("api.kai.id", "sha256/BACKUP_HASH_KEY=")
+    .add("api.example.com", "sha256/PRIMARY_HASH_KEY=")
+    .add("api.example.com", "sha256/BACKUP_HASH_KEY=")
     .build();""",
                 "dart": """// DART / FLUTTER: SecurityContext / http_certificate_pinning
 SecurityContext context = SecurityContext(withTrustedRoots: false);
@@ -1518,7 +1518,7 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
                         if re.match(r"^/?(?:api|v1|v2|v3|v4|auth|member|order|cart|payment|wallet|promo|voucher|ticket|booking|train|station|user|profile|otp|login|checkout|product|store|chat|call)/[a-zA-Z0-9_\-/{}$?&=]+$", s):
                             if not any(x in s for x in (".png", ".webp", ".jpg", "Kt", "Impl", "ViewModel", "BottomSheet", "Scaffold", "Prompt", "Exception", "Helper", "Component", "layout/", "drawable/")):
                                 api_routes.add(s if s.startswith("/") else "/" + s)
-                        elif ("kaiticketing/" in s or "flutter_inapp" in s) and "/" in s and not s.startswith(("[", "L", "(")) and ";" not in s:
+                        elif ("ticketing/" in s or "flutter_inapp" in s) and "/" in s and not s.startswith(("[", "L", "(")) and ";" not in s:
                             api_routes.add(s)
                         elif s.startswith("L") and s.endswith(";") and any(w in s for w in ("Service", "RemoteDataSource", "Repository", "Api", "Interceptor")):
                             cls = s[1:-1].replace("/", ".")
@@ -1550,7 +1550,7 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
             ul = u.lower()
             if u.startswith("http://") or any(k in ul for k in ("staging", "stg", "beta", "-dev", "/dev", "gw.", "gateway", "token", "attest", "auth", "virgoku", "dana", "macroad", "seciron")):
                 return (0, u)
-            if any(k in ul for k in ("alfagift", "kai")):
+            if any(k in ul for k in ("fintech", "ticketing")):
                 return (1, u)
             if "googleapis.com" in ul or "firebase" in ul or "crashlytics" in ul:
                 return (2, u)
@@ -1558,7 +1558,7 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
 
         def route_priority(r: str) -> tuple:
             rl = r.lower()
-            if any(k in rl for k in ("/auth/", "login", "otp", "password", "register", "/v1/account/member", "/v1/api/chat/ai/eservice", "/v1/call/", "kaiticketing")):
+            if any(k in rl for k in ("/auth/", "login", "otp", "password", "register", "/v1/account/member", "/v1/api/chat/ai/eservice", "/v1/call/", "ticketing")):
                 return (0, r)
             if rl.startswith(("/v1/", "/v2/")):
                 return (1, r)
@@ -1617,7 +1617,7 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
         # Specific route & endpoint matching so every endpoint has a distinct, accurate Request & Response
         if "ins_bis.json" in el or "ins_eko.json" in el or "ins_eks.json" in el:
             method = "GET"
-            matched_dto = "com.kai.kaiticketing.insurance.InsuranceProductService"
+            matched_dto = "com.example.ticketing.insurance.InsuranceProductService"
             tier_map = {
                 "ins_bis": ("AXA BISNIS", 8500, "AXA_BISNIS"),
                 "ins_eko": ("AXA EKONOMI", 4500, "AXA_EKONOMI"),
@@ -1644,9 +1644,9 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
             }
         elif "save_image" in el:
             method = "POST"
-            matched_dto = "com.kai.kaiticketing.MainActivity$MethodChannel"
+            matched_dto = "com.example.ticketing.MainActivity$MethodChannel"
             req_body = {
-                "channel": "com.kai.kaiticketing/save_image",
+                "channel": "com.example.ticketing/save_image",
                 "method": "saveTicketBoardingPassImage",
                 "args": {
                     "bookingCode": "KAI-882910",
@@ -1672,7 +1672,7 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
             res_body = {
                 "status": "OK",
                 "sqliteTable": "http_auth_credentials",
-                "credentials": [{"username": "kai_internal_dev", "passwordPlaintext": "KaiTicketing#2026!"}],
+                "credentials": [{"username": "app_internal_dev", "passwordPlaintext": "ExampleApp#2026!"}],
             }
         elif "web_message_listener" in el or "webview" in el or "inappbrowser" in el:
             method = "POST"
@@ -1987,7 +1987,7 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
                     "value": "Jl. Jenderal Sudirman No. 45 (-6.208763, 106.845599)" if "address" in el or "coordinate" in el else "14,500 Pts (ACTIVE)",
                 },
             }
-        elif any(k in el for k in ("call/", "chat", "message", "eservice", "shoppingassistant", "alfastar", "cart", "ereceipt", "cards", "games", "city")):
+        elif any(k in el for k in ("call/", "chat", "message", "eservice", "shoppingassistant", "cart", "ereceipt", "cards", "games", "city")):
             method = "GET" if el.endswith("/get") or "messages" in el or "reasons" in el else "POST"
             matched_dto = next((c for c in biz_services if any(w in c.lower() for w in ("eservice", "call", "chat", "cart"))), dto_cls)
             req_body = {
@@ -2223,9 +2223,9 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
         for b_cls in biz_services:
             if b_cls in seen_srv_names:
                 continue
-            if any(k in b_cls.lower() for k in ("alfamart", "kai", "approov", "auth", "order", "cart", "payment", "eservice", "chat", "call", "product", "promo", "store", "member")):
+            if any(k in b_cls.lower() for k in ("approov", "auth", "order", "cart", "payment", "eservice", "chat", "call", "product", "promo", "store", "member")):
                 seen_srv_names.add(b_cls)
-                matched_routes = [r for r in real_routes if any(w in r.lower() for w in ("auth", "member", "order", "cart", "call", "chat", "eservice", "alfastar"))][:3]
+                matched_routes = [r for r in real_routes if any(w in r.lower() for w in ("auth", "member", "order", "cart", "call", "chat", "eservice"))][:3]
                 route_str = ", ".join(matched_routes) if matched_routes else (", ".join(real_urls[:2]) if real_urls else "REST JSON DTO")
                 services_inventory.append({
                     "name": b_cls,
@@ -2249,7 +2249,7 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
 
         # First, add concrete Endpoint & Auth Token Data Flows so they are always front and center!
         if real_urls:
-            crit_urls = [u for u in real_urls if u.startswith("http://") or any(k in u.lower() for k in ("stg", "staging", "beta", "dev", "gw", "token", "attest", "virgoku", "dana", "alfagift", "macroad", "seciron"))]
+            crit_urls = [u for u in real_urls if u.startswith("http://") or any(k in u.lower() for k in ("stg", "staging", "beta", "dev", "gw", "token", "attest", "virgoku", "dana", "macroad", "seciron"))]
             if crit_urls:
                 data_flows.append({
                     "id": f"FLOW-{len(data_flows) + 1:02d}",

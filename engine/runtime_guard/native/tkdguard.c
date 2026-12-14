@@ -26,6 +26,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
 #include <signal.h>
 #include <unistd.h>
 #include <arpa/inet.h>
@@ -48,6 +49,14 @@
 #define FLAG_SELINUX_TAMPER    (1 << 7)
 #define FLAG_MEMORY_HOOK       (1 << 8)
 #define FLAG_FRIDA_ACTIVE      (1 << 9)
+#define FLAG_USB_DEBUG         (1 << 10)
+#define FLAG_DEV_OPTIONS       (1 << 11)
+
+/* Default policy mask: all core protections ON, USB Debugging & Dev Options opt-in */
+#define POLICY_DEFAULT_MASK    (0x03FF)
+
+static pthread_mutex_t g_detail_lock = PTHREAD_MUTEX_INITIALIZER;
+static char g_last_detail[1024] = {0};
 
 /* Portable kernel linux_dirent64 ABI across arm64, arm32, x86, x86_64 */
 struct tkd_dirent64 {
@@ -502,12 +511,18 @@ static int check_root_mounts(char *detail, size_t detail_sz) {
 struct smaps_ctx {
     int in_critical_exec;
     int detected;
+    int seen_libs_mask;
+    int cur_lib_bit;
     char cur_lib[64];
     char *detail;
     size_t detail_sz;
 };
 
-static int is_critical_sys_so(const char *line, char *out_name, size_t out_sz) {
+static int g_smaps_checked = 0;
+static int g_smaps_cached_detected = 0;
+static char g_smaps_cached_reason[128] = {0};
+
+static int is_critical_sys_so(const char *line, char *out_name, size_t out_sz, int *out_bit) {
     /* Match only file-backed /libc.so, /libart.so, /libandroid_runtime.so */
     static const char *const libs[] = {
         "/libc.so",
@@ -522,6 +537,7 @@ static int is_critical_sys_so(const char *line, char *out_name, size_t out_sz) {
             if (after == '\0' || after == ' ' || after == '\t' || after == '\r' || after == '\n') {
                 strncpy(out_name, libs[i] + 1, out_sz - 1);
                 out_name[out_sz - 1] = '\0';
+                if (out_bit) *out_bit = (1 << i);
                 return 1;
             }
         }
@@ -542,17 +558,26 @@ static int smaps_line_cb(const char *line, void *vctx) {
 
     /* VMA header line starts with hex address containing '-' and ' ' before perms */
     if (isxdigit((unsigned char)line[0]) && strchr(line, '-') != NULL) {
+        if (ctx->in_critical_exec) {
+            ctx->seen_libs_mask |= ctx->cur_lib_bit;
+            if (ctx->seen_libs_mask == 0x7) {
+                /* All 3 critical executable segments inspected — stop walking remaining thousands of VMAs! */
+                return 1;
+            }
+        }
         ctx->in_critical_exec = 0;
+        ctx->cur_lib_bit = 0;
         const char *sp = strchr(line, ' ');
         if (sp && sp[1] && sp[2] && sp[3] && sp[4]) {
             char p_r = sp[1], p_w = sp[2], p_x = sp[3];
-            if (p_x == 'x' && is_critical_sys_so(line, ctx->cur_lib, sizeof(ctx->cur_lib))) {
+            if (p_x == 'x' && is_critical_sys_so(line, ctx->cur_lib, sizeof(ctx->cur_lib), &ctx->cur_lib_bit)) {
                 /* W^X violation on critical system .so (rwxp) = active inline hook! */
                 if (p_w == 'w' && p_r == 'r') {
                     ctx->detected = 1;
                     char msg[128];
                     snprintf(msg, sizeof(msg), "Native:smaps_rwx_%s", ctx->cur_lib);
                     append_reason(ctx->detail, ctx->detail_sz, msg);
+                    strncpy(g_smaps_cached_reason, msg, sizeof(g_smaps_cached_reason) - 1);
                     return 1;
                 }
                 ctx->in_critical_exec = 1;
@@ -574,6 +599,7 @@ static int smaps_line_cb(const char *line, void *vctx) {
             char msg[128];
             snprintf(msg, sizeof(msg), "Native:inline_hook_dirty_text(%s,priv=%ldkB)", ctx->cur_lib, pd);
             append_reason(ctx->detail, ctx->detail_sz, msg);
+            strncpy(g_smaps_cached_reason, msg, sizeof(g_smaps_cached_reason) - 1);
             return 1;
         }
         long sd = parse_kb_field(line, "Shared_Dirty:");
@@ -582,6 +608,7 @@ static int smaps_line_cb(const char *line, void *vctx) {
             char msg[128];
             snprintf(msg, sizeof(msg), "Native:zygote_injected_text(%s,shared=%ldkB)", ctx->cur_lib, sd);
             append_reason(ctx->detail, ctx->detail_sz, msg);
+            strncpy(g_smaps_cached_reason, msg, sizeof(g_smaps_cached_reason) - 1);
             return 1;
         }
     }
@@ -589,11 +616,25 @@ static int smaps_line_cb(const char *line, void *vctx) {
 }
 
 static int check_memory_code_integrity(char *detail, size_t detail_sz) {
+    /*
+     * One-shot per process lifetime: reading /proc/self/smaps acquires mm->mmap_lock
+     * in the Linux kernel. Running it once (with early exit after the 3 critical system libs)
+     * catches Zygisk/LSPlant pre-fork & startup hooks while guaranteeing ZERO kernel lock
+     * contention during subsequent app usage! Ongoing W^X rwxp checks run in maps_line_cb.
+     */
+    if (g_smaps_checked) {
+        if (g_smaps_cached_detected && g_smaps_cached_reason[0]) {
+            append_reason(detail, detail_sz, g_smaps_cached_reason);
+        }
+        return g_smaps_cached_detected;
+    }
     struct smaps_ctx ctx;
     memset(&ctx, 0, sizeof(ctx));
     ctx.detail = detail;
     ctx.detail_sz = detail_sz;
     stream_proc_lines("/proc/self/smaps", smaps_line_cb, &ctx);
+    g_smaps_cached_detected = ctx.detected;
+    g_smaps_checked = 1;
     return ctx.detected;
 }
 
@@ -619,7 +660,8 @@ static int probe_frida_port(uint16_t port) {
     pfd.fd = sock;
     pfd.events = POLLOUT;
     pfd.revents = 0;
-    if (poll(&pfd, 1, 120) <= 0) {
+    /* Loopback 127.0.0.1 handshake takes <0.2ms; 15ms avoids stalls if packet-dropped */
+    if (poll(&pfd, 1, 15) <= 0) {
         raw_close(sock);
         return 0;
     }
@@ -638,7 +680,7 @@ static int probe_frida_port(uint16_t port) {
     if (sent > 0) {
         pfd.events = POLLIN;
         pfd.revents = 0;
-        if (poll(&pfd, 1, 150) > 0) {
+        if (poll(&pfd, 1, 25) > 0) {
             char resp[64];
             ssize_t r = recv(sock, resp, sizeof(resp) - 1, 0);
             if (r > 0) {
@@ -786,6 +828,24 @@ struct maps_scan_ctx {
 
 static int maps_line_cb(const char *line, void *vctx) {
     struct maps_scan_ctx *ctx = (struct maps_scan_ctx *)vctx;
+
+    /* Check W^X (rwxp) on critical system libraries in O(1) without touching smaps */
+    const char *sp = strchr(line, ' ');
+    if (sp && sp[1] == 'r' && sp[2] == 'w' && sp[3] == 'x') {
+        char libname[64];
+        if (is_critical_sys_so(line, libname, sizeof(libname), NULL)) {
+            ctx->detected = 1;
+            append_reason(ctx->detail, ctx->detail_sz, "Native:maps_rwx_critical_so");
+            return 1;
+        }
+    }
+
+    /* Fast skip: ~60% of /proc/self/maps lines are anonymous pathless VMAs (no '/') */
+    const char *path = strchr(line, '/');
+    if (!path) {
+        return 0;
+    }
+
     static const char *const hook_sigs[] = {
         "frida-agent",
         "frida-server",
@@ -826,14 +886,14 @@ static int maps_line_cb(const char *line, void *vctx) {
     };
 
     for (int i = 0; hook_sigs[i] != NULL; i++) {
-        if (str_contains_ci(line, hook_sigs[i])) {
+        if (str_contains_ci(path, hook_sigs[i])) {
             ctx->detected = 1;
             append_reason(ctx->detail, ctx->detail_sz, "Native:maps_hook_or_root_lib");
             return 1;
         }
     }
 
-    if (strstr(line, "/data/local/tmp/") && strstr(line, "x") && strstr(line, "(deleted)")) {
+    if (strstr(path, "/data/local/tmp/") && sp && sp[3] == 'x' && strstr(path, "(deleted)")) {
         ctx->detected = 1;
         append_reason(ctx->detail, ctx->detail_sz, "Native:deleted_tmp_exec");
         return 1;
@@ -1092,27 +1152,112 @@ static int check_emulator_native(char *detail, size_t detail_sz) {
     return 0;
 }
 
-/* ---------------- Core Combined Scan ---------------- */
+/* ---------------- 10. Optional USB Debugging Native Check ---------------- */
 
-static jint run_full_scan(char *detail_buf, size_t detail_sz) {
+static int check_usb_debugging_native(char *detail, size_t detail_sz) {
+    char val[PROP_VALUE_MAX];
+    if (get_prop("init.svc.adbd", val, sizeof(val)) > 0 && strcasecmp(val, "running") == 0) {
+        append_reason(detail, detail_sz, "Native:adbd_running");
+        return 1;
+    }
+    if (get_prop("sys.usb.state", val, sizeof(val)) > 0 && str_contains_ci(val, "adb")) {
+        append_reason(detail, detail_sz, "Native:usb_state_adb");
+        return 1;
+    }
+    if (get_prop("persist.sys.usb.config", val, sizeof(val)) > 0 && str_contains_ci(val, "adb")) {
+        append_reason(detail, detail_sz, "Native:persist_usb_adb");
+        return 1;
+    }
+    return 0;
+}
+
+/* ---------------- 11. Zero-Overhead Native Perf Snapshot ---------------- */
+
+static long parse_meminfo_kb(const char *buf, const char *key) {
+    const char *p = strstr(buf, key);
+    if (!p) return 0;
+    p += strlen(key);
+    while (*p == ' ' || *p == '\t' || *p == ':') p++;
+    return strtol(p, NULL, 10);
+}
+
+static void read_perf_snapshot(char *out, size_t out_sz) {
+    long rss_kb = 0;
+    long mem_total_kb = 0;
+    long mem_avail_kb = 0;
+
+    char statm[128];
+    if (raw_read_small_file("/proc/self/statm", statm, sizeof(statm)) > 0) {
+        long size_pages = 0;
+        long res_pages = 0;
+        if (sscanf(statm, "%ld %ld", &size_pages, &res_pages) == 2 && res_pages > 0) {
+            long page_sz = sysconf(_SC_PAGESIZE);
+            if (page_sz <= 0) page_sz = 4096;
+            rss_kb = (res_pages * (page_sz / 1024));
+        }
+    }
+
+    char meminfo[512];
+    if (raw_read_small_file("/proc/meminfo", meminfo, sizeof(meminfo)) > 0) {
+        mem_total_kb = parse_meminfo_kb(meminfo, "MemTotal:");
+        mem_avail_kb = parse_meminfo_kb(meminfo, "MemAvailable:");
+    }
+
+    snprintf(out, out_sz, "%ld,%ld,%ld", rss_kb, mem_total_kb, mem_avail_kb);
+}
+
+/* ---------------- Core Combined Scan (Policy-Aware, Single-Pass) ---------------- */
+
+static jint run_scan_with_policy(jint policy_mask, char *detail_buf, size_t detail_sz) {
     if (detail_buf && detail_sz > 0) detail_buf[0] = '\0';
     jint flags = 0;
     int selinux_tamper = 0;
     int traced = 0;
     int elevated_caps = 0;
 
-    if (check_root_binaries(detail_buf, detail_sz)) flags |= FLAG_ROOT_BINARY;
-    if (check_root_mounts(detail_buf, detail_sz)) flags |= FLAG_ROOT_MOUNT;
-    if (check_hidden_root_packages_native(detail_buf, detail_sz)) flags |= FLAG_HIDDEN_ROOT_APP;
-    if (check_bootloader_and_selinux(detail_buf, detail_sz, &selinux_tamper)) flags |= FLAG_BOOTLOADER_PROP;
-    if (selinux_tamper) flags |= FLAG_SELINUX_TAMPER;
-    if (check_memory_code_integrity(detail_buf, detail_sz)) flags |= FLAG_MEMORY_HOOK;
-    if (check_frida_active(detail_buf, detail_sz)) flags |= FLAG_FRIDA_ACTIVE;
-    if (check_hook_frameworks(detail_buf, detail_sz)) flags |= FLAG_HOOK_FRAMEWORK;
-    check_proc_status(detail_buf, detail_sz, &traced, &elevated_caps);
-    if (traced) flags |= FLAG_DEBUGGER_TRACER;
-    if (elevated_caps) flags |= FLAG_ROOT_BINARY;
-    if (check_emulator_native(detail_buf, detail_sz)) flags |= FLAG_EMULATOR;
+    if ((policy_mask & FLAG_ROOT_BINARY) && check_root_binaries(detail_buf, detail_sz)) {
+        flags |= FLAG_ROOT_BINARY;
+    }
+    if ((policy_mask & FLAG_ROOT_MOUNT) && check_root_mounts(detail_buf, detail_sz)) {
+        flags |= FLAG_ROOT_MOUNT;
+    }
+    if ((policy_mask & FLAG_HIDDEN_ROOT_APP) && check_hidden_root_packages_native(detail_buf, detail_sz)) {
+        flags |= FLAG_HIDDEN_ROOT_APP;
+    }
+    if (policy_mask & (FLAG_BOOTLOADER_PROP | FLAG_SELINUX_TAMPER)) {
+        int bl = check_bootloader_and_selinux(detail_buf, detail_sz, &selinux_tamper);
+        if ((policy_mask & FLAG_BOOTLOADER_PROP) && bl) flags |= FLAG_BOOTLOADER_PROP;
+        if ((policy_mask & FLAG_SELINUX_TAMPER) && selinux_tamper) flags |= FLAG_SELINUX_TAMPER;
+    }
+    if ((policy_mask & FLAG_MEMORY_HOOK) && check_memory_code_integrity(detail_buf, detail_sz)) {
+        flags |= FLAG_MEMORY_HOOK;
+    }
+    if ((policy_mask & FLAG_FRIDA_ACTIVE) && check_frida_active(detail_buf, detail_sz)) {
+        flags |= FLAG_FRIDA_ACTIVE;
+    }
+    if ((policy_mask & FLAG_HOOK_FRAMEWORK) && check_hook_frameworks(detail_buf, detail_sz)) {
+        flags |= FLAG_HOOK_FRAMEWORK;
+    }
+    if (policy_mask & (FLAG_DEBUGGER_TRACER | FLAG_ROOT_BINARY)) {
+        check_proc_status(detail_buf, detail_sz, &traced, &elevated_caps);
+        if ((policy_mask & FLAG_DEBUGGER_TRACER) && traced) flags |= FLAG_DEBUGGER_TRACER;
+        if ((policy_mask & FLAG_ROOT_BINARY) && elevated_caps) flags |= FLAG_ROOT_BINARY;
+    }
+    if ((policy_mask & FLAG_EMULATOR) && check_emulator_native(detail_buf, detail_sz)) {
+        flags |= FLAG_EMULATOR;
+    }
+    if ((policy_mask & FLAG_USB_DEBUG) && check_usb_debugging_native(detail_buf, detail_sz)) {
+        flags |= FLAG_USB_DEBUG;
+    }
+
+    pthread_mutex_lock(&g_detail_lock);
+    if (detail_buf) {
+        strncpy(g_last_detail, detail_buf, sizeof(g_last_detail) - 1);
+        g_last_detail[sizeof(g_last_detail) - 1] = '\0';
+    } else {
+        g_last_detail[0] = '\0';
+    }
+    pthread_mutex_unlock(&g_detail_lock);
 
     return flags;
 }
@@ -1124,16 +1269,49 @@ Java_com_toolkitdev_security_RuntimeGuard_nativeScan(JNIEnv *env, jclass clazz) 
     (void)env;
     (void)clazz;
     char tmp[1024];
-    return run_full_scan(tmp, sizeof(tmp));
+    return run_scan_with_policy(POLICY_DEFAULT_MASK, tmp, sizeof(tmp));
+}
+
+JNIEXPORT jint JNICALL
+Java_com_toolkitdev_security_RuntimeGuard_nativeScanWithPolicy(JNIEnv *env, jclass clazz, jint policyMask) {
+    (void)env;
+    (void)clazz;
+    char tmp[1024];
+    return run_scan_with_policy(policyMask, tmp, sizeof(tmp));
+}
+
+JNIEXPORT jint JNICALL
+Java_com_toolkitdev_security_RuntimeGuard_nativeFastCheck(JNIEnv *env, jclass clazz) {
+    (void)env;
+    (void)clazz;
+    int traced = 0;
+    int elevated_caps = 0;
+    char detail[128];
+    detail[0] = '\0';
+    check_proc_status(detail, sizeof(detail), &traced, &elevated_caps);
+    jint flags = 0;
+    if (traced) flags |= FLAG_DEBUGGER_TRACER;
+    if (elevated_caps) flags |= FLAG_ROOT_BINARY;
+    return flags;
 }
 
 JNIEXPORT jstring JNICALL
 Java_com_toolkitdev_security_RuntimeGuard_nativeScanDetails(JNIEnv *env, jclass clazz) {
     (void)clazz;
     char detail[1024];
-    detail[0] = '\0';
-    run_full_scan(detail, sizeof(detail));
+    pthread_mutex_lock(&g_detail_lock);
+    strncpy(detail, g_last_detail, sizeof(detail) - 1);
+    detail[sizeof(detail) - 1] = '\0';
+    pthread_mutex_unlock(&g_detail_lock);
     return (*env)->NewStringUTF(env, detail);
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_toolkitdev_security_RuntimeGuard_nativeReadPerfSnapshot(JNIEnv *env, jclass clazz) {
+    (void)clazz;
+    char snap[128];
+    read_perf_snapshot(snap, sizeof(snap));
+    return (*env)->NewStringUTF(env, snap);
 }
 
 JNIEXPORT jstring JNICALL
@@ -1171,7 +1349,10 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     if (cls != NULL) {
         static const JNINativeMethod methods[] = {
             { "nativeScan", "()I", (void *)Java_com_toolkitdev_security_RuntimeGuard_nativeScan },
+            { "nativeScanWithPolicy", "(I)I", (void *)Java_com_toolkitdev_security_RuntimeGuard_nativeScanWithPolicy },
+            { "nativeFastCheck", "()I", (void *)Java_com_toolkitdev_security_RuntimeGuard_nativeFastCheck },
             { "nativeScanDetails", "()Ljava/lang/String;", (void *)Java_com_toolkitdev_security_RuntimeGuard_nativeScanDetails },
+            { "nativeReadPerfSnapshot", "()Ljava/lang/String;", (void *)Java_com_toolkitdev_security_RuntimeGuard_nativeReadPerfSnapshot },
             { "nativeGetProp", "(Ljava/lang/String;)Ljava/lang/String;", (void *)Java_com_toolkitdev_security_RuntimeGuard_nativeGetProp },
             { "nativeHardTerminate", "()V", (void *)Java_com_toolkitdev_security_RuntimeGuard_nativeHardTerminate }
         };

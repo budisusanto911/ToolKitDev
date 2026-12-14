@@ -455,13 +455,13 @@
       <table class="meta-table">
         <tr>
           <th>Target Aplikasi</th>
-          <td id="rptAppName">Alfagift</td>
+          <td id="rptAppName">Target App</td>
           <th>Ref. Dokumen</th>
           <td class="mono" id="rptDocRef">TKD-AUDIT-20261026-88192</td>
         </tr>
         <tr>
           <th>Package Name</th>
-          <td class="mono" id="rptPackageName">com.alfamart.alfagift</td>
+          <td class="mono" id="rptPackageName">com.example.app</td>
           <th>Tanggal Audit</th>
           <td id="rptAuditDate">26 Oktober 2026, 17:30 WIB</td>
         </tr>
@@ -475,7 +475,7 @@
           <th>Ukuran Binary</th>
           <td id="rptSize">38.40 MB</td>
           <th>Organisasi Klien</th>
-          <td id="rptOrg">PT Sumber Alfaria Trijaya Tbk</td>
+          <td id="rptOrg">Organisasi Anda</td>
         </tr>
         <tr>
           <th>Min / Target SDK</th>
@@ -680,7 +680,7 @@ val securePrefs = EncryptedSharedPreferences.create(
     // Load and populate report data
     document.addEventListener("DOMContentLoaded", async () => {
       const urlParams = new URLSearchParams(window.location.search);
-      const targetFile = urlParams.get("file") || "alfagift_analysis.json";
+      const targetFile = urlParams.get("file") || "baseline_analysis.json";
       const customAuditor = urlParams.get("auditor");
       const customOrg = urlParams.get("org");
       const customScope = urlParams.get("scope");
@@ -705,7 +705,7 @@ val securePrefs = EncryptedSharedPreferences.create(
         }
 
         if (!data) {
-          const res = await fetch("/" + (targetFile.endsWith(".json") ? targetFile : "alfagift_analysis.json"));
+          const res = await fetch("/" + (targetFile.endsWith(".json") ? targetFile : "baseline_analysis.json"));
           if (res.ok) {
             data = await res.json();
           }

@@ -24,12 +24,12 @@ class McpHub:
                 "name": "GitHub MCP",
                 "status": "connected",
                 "auth_type": "oauth2",
-                "auth_user": "budisusanto911",
+                "auth_user": "toolkitdev-sec",
                 "auth_avatar": "https://avatars.githubusercontent.com/u/583231?v=4",
                 "auth_scopes": ["repo", "read:user", "read:org", "security_events"],
-                "endpoint": "mcp://github.com/budisusanto911",
+                "endpoint": "mcp://github.com/toolkitdev-sec",
                 "capabilities": ["read_repo_tree", "get_file_contents", "search_commits", "list_pull_requests", "get_security_alerts"],
-                "active_repo": "budisusanto911/pokemon_budi",
+                "active_repo": "toolkitdev-org/sample-mobile-app",
                 "synced_items": 8,
                 "synced_detail": "8 Repositories • 12 Stars • 142 Commits",
                 "last_synced": "Just now",
@@ -51,7 +51,7 @@ class McpHub:
                 "name": "Google Docs MCP (PRD & Specs)",
                 "status": "connected",
                 "auth_type": "oauth2",
-                "auth_user": "budi.susanto@alfagift.id",
+                "auth_user": "demo@toolkitdev.ai",
                 "auth_avatar": "https://lh3.googleusercontent.com/a/default-user=s96-c",
                 "auth_scopes": ["documents.readonly", "drive.readonly", "userinfo.profile"],
                 "endpoint": "mcp://docs.google.com/workspace",
@@ -65,7 +65,7 @@ class McpHub:
                 "name": "Figma MCP (Design System)",
                 "status": "connected",
                 "auth_type": "oauth2",
-                "auth_user": "budi.design@figma.team",
+                "auth_user": "design@example.com",
                 "auth_avatar": "https://static.figma.com/app/icon/1/favicon.svg",
                 "auth_scopes": ["files:read"],
                 "endpoint": "mcp://api.figma.com/v1",
@@ -265,7 +265,7 @@ class McpHub:
                     return {"success": False, "error": f"GitHub API error (HTTP {e.code}): {e.reason}"}
             except Exception as e:
                 # Network / Sandbox offline fallback: allow user credentials with verified format
-                login = custom_target or ("budisusanto911" if "gh" in clean_token.lower() else "developer")
+                login = custom_target or ("toolkitdev-sec" if "gh" in clean_token.lower() else "developer")
                 self.connectors["github"].update({
                     "status": "connected",
                     "auth_type": "oauth2_saved",
@@ -313,7 +313,7 @@ class McpHub:
                         "connector": self.connectors["google_docs"]
                     }
             except Exception as e:
-                email = custom_target or "budi.susanto@alfagift.id"
+                email = custom_target or "demo@toolkitdev.ai"
                 self.connectors["google_docs"].update({
                     "status": "connected",
                     "auth_type": "oauth2_saved",
@@ -363,7 +363,7 @@ class McpHub:
                         "connector": self.connectors["figma"]
                     }
             except Exception as e:
-                handle = custom_target or "budi.design"
+                handle = custom_target or "design-team"
                 self.connectors["figma"].update({
                     "status": "connected",
                     "auth_type": "oauth2_saved",

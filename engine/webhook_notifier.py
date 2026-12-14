@@ -126,7 +126,7 @@ def generate_sarif(analysis: Dict[str, Any], tool_name: str = "ToolKitDev", tool
             result["locations"].append({"physicalLocation": physical})
         results.append(result)
     runs.append({
-        "tool": {"driver": {"name": tool_name, "version": tool_version, "informationUri": "https://github.com/budisusanto911/ToolKitDev"}},
+        "tool": {"driver": {"name": tool_name, "version": tool_version, "informationUri": "https://github.com/toolkitdev-org/ToolKitDev"}},
         "results": results,
         "invocations": [{"executionSuccessful": True, "startTimeUtc": _timestamp()}],
     })

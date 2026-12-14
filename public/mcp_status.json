@@ -7,7 +7,7 @@
       "name": "GitHub MCP",
       "status": "connected",
       "auth_type": "oauth2_saved",
-      "auth_user": "budisusanto911/pokemon_budi",
+      "auth_user": "toolkitdev-org/sample-mobile-app",
       "auth_avatar": null,
       "auth_scopes": [
         "repo",
@@ -15,7 +15,7 @@
         "read:org",
         "security_events"
       ],
-      "endpoint": "mcp://github.com/budisusanto911/pokemon_budi",
+      "endpoint": "mcp://github.com/toolkitdev-org/sample-mobile-app",
       "capabilities": [
         "read_repo_tree",
         "get_file_contents",
@@ -23,7 +23,7 @@
         "list_pull_requests",
         "get_security_alerts"
       ],
-      "active_repo": "budisusanto911/pokemon_budi",
+      "active_repo": "toolkitdev-org/sample-mobile-app",
       "synced_items": 8,
       "synced_detail": "8 Repositories \u2022 12 Stars \u2022 142 Commits",
       "last_synced": "Just now",
@@ -53,7 +53,7 @@
       "name": "Google Docs MCP (PRD & Specs)",
       "status": "connected",
       "auth_type": "oauth2",
-      "auth_user": "budi.susanto@alfagift.id",
+      "auth_user": "demo@toolkitdev.ai",
       "auth_avatar": "https://lh3.googleusercontent.com/a/default-user=s96-c",
       "auth_scopes": [
         "documents.readonly",
@@ -75,7 +75,7 @@
       "name": "Figma MCP (Design System)",
       "status": "connected",
       "auth_type": "oauth2",
-      "auth_user": "budi.design@figma.team",
+      "auth_user": "design@example.com",
       "auth_avatar": "https://static.figma.com/app/icon/1/favicon.svg",
       "auth_scopes": [
         "files:read"

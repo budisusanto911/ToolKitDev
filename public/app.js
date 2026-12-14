@@ -153,7 +153,7 @@ function initNavigation() {
 
   // Settings Save
   document.getElementById("btnSaveSettings")?.addEventListener("click", () => {
-    const user = document.getElementById("setTargetUser")?.value || "budisusanto911";
+    const user = document.getElementById("setTargetUser")?.value || "toolkitdev-sec";
     alert(`✓ Pengaturan tersimpan!\nTarget default telah diperbarui ke: ${user}`);
   });
 }
@@ -351,7 +351,7 @@ async function loadDashboardData() {
     // Populate Executive Dashboard View (view-dashboard)
     // =========================================================================
     const dashName = document.getElementById("dashWelcomeName");
-    if (dashName) dashName.innerText = summary.owner || "Mochamad Budi Susanto (@budisusanto911)";
+    if (dashName) dashName.innerText = summary.owner || "ToolKitDev Security (@toolkitdev-sec)";
 
     const dashBio = document.getElementById("dashWelcomeBio");
     if (dashBio && summary.bio) dashBio.innerText = summary.bio;
@@ -404,7 +404,7 @@ async function loadDashboardData() {
     if (dInnov && summary.scores) dInnov.innerText = summary.scores.innovation_score;
 
     const dTlSync = document.getElementById("dashTlSync");
-    if (dTlSync) dTlSync.innerText = `Memindai ${summary.repositories_count || 0} repositori aktif untuk target ${summary.owner || 'Mochamad Budi Susanto'}`;
+    if (dTlSync) dTlSync.innerText = `Memindai ${summary.repositories_count || 0} repositori aktif untuk target ${summary.owner || 'ToolKitDev Security'}`;
 
     // Load top repositories in dashboard
     loadDashboardTopRepos();
@@ -971,38 +971,6 @@ function initApkInspector() {
       renderApkReport(data);
     } catch (err) {
       alert("Gagal menganalisis sample APK: " + err.message);
-    } finally {
-      showUploadLoading(false);
-    }
-  });
-
-  const alfagiftBtn = document.getElementById("btnTestAlfagiftAab");
-  alfagiftBtn?.addEventListener("click", async () => {
-    showUploadLoading(true);
-    try {
-      let data = null;
-      try {
-        const res = await fetch("/api/scan-alfagift-aab");
-        const contentType = res.headers.get("content-type") || "";
-        if (res.ok && contentType.includes("application/json")) {
-          data = await res.json();
-        }
-      } catch (e) {
-        // Fallback to static JSON
-      }
-
-      if (!data || data.error) {
-        const staticRes = await fetch("/alfagift_analysis.json?t=" + Date.now());
-        data = await staticRes.json();
-      }
-
-      if (data && !data.error) {
-        renderApkReport(data);
-      } else {
-        throw new Error(data?.error || "Gagal memuat hasil analisis Alfagift.");
-      }
-    } catch (err) {
-      alert("Pemberitahuan: " + err.message);
     } finally {
       showUploadLoading(false);
     }
@@ -1905,7 +1873,7 @@ function bindMobsfInspectorMenuListeners() {
     const scope = document.getElementById("pdfScopeInput")?.value || "OWASP MASVS, PCI-DSS & OJK Audit";
     
     const data = mobsfMenuState.currentApkData;
-    const targetFile = data?.file_info?.name || "alfagift_analysis.json";
+    const targetFile = data?.file_info?.name || "baseline_analysis.json";
 
     const exportUrl = `/api/apk/export-pdf?file=${encodeURIComponent(targetFile)}&auditor=${encodeURIComponent(auditor)}&org=${encodeURIComponent(org)}&scope=${encodeURIComponent(scope)}`;
     
@@ -1936,7 +1904,7 @@ function bindMobsfInspectorMenuListeners() {
         sessionStorage.setItem("current_apk_analysis", JSON.stringify(data));
       } catch (e) {}
     }
-    const targetFile = data?.file_info?.name || "alfagift_analysis.json";
+    const targetFile = data?.file_info?.name || "baseline_analysis.json";
     const reportUrl = `/report.html?file=${encodeURIComponent(targetFile)}&auditor=${encodeURIComponent(auditor)}&org=${encodeURIComponent(org)}&scope=${encodeURIComponent(scope)}`;
     window.open(reportUrl, "_blank");
 
@@ -2023,7 +1991,7 @@ function bindMobsfInspectorMenuListeners() {
   document.getElementById("btnMobsfRescan")?.addEventListener("click", async () => {
     const data = mobsfMenuState.currentApkData;
     const fileName = data?.file_info?.file_name || "";
-    const endpoint = fileName.includes(".aab") ? "/api/scan-alfagift-aab" : "/api/scan-sample-apk";
+    const endpoint = fileName.includes(".aab") ? "/api/scan-target-aab" : "/api/scan-sample-apk";
     if (typeof showTopbarToast === "function") {
       showTopbarToast(`Re-scanning ${fileName || "APK binary"}...`);
     }
@@ -2165,7 +2133,7 @@ function bindMobsfInspectorMenuListeners() {
   document.getElementById("btnRunLiveFridaStream")?.addEventListener("click", async () => {
     const streamTabBtn = document.querySelector('.frida-tab-btn[data-frida-tab="stream"]');
     streamTabBtn?.click();
-    const pkg = mobsfMenuState.currentApkData?.metadata?.package_name || "com.alfa.alfagift";
+    const pkg = mobsfMenuState.currentApkData?.metadata?.package_name || "com.example.app";
 
     try {
       const res = await fetch("/api/frida/execute", {
@@ -2187,7 +2155,7 @@ function bindMobsfInspectorMenuListeners() {
 
   document.getElementById("btnMobsfDynamicAnalysis")?.addEventListener("click", () => {
     const data = mobsfMenuState.currentApkData;
-    const pkg = data?.metadata?.package_name || "com.kai.kaiticketing";
+    const pkg = data?.metadata?.package_name || "com.example.ticketing";
     const fileName = data?.file_info?.file_name || "base.apk";
     const ft = data?.frida_dataflow_telemetry || {};
     const endpoints = ft.endpoints_inventory || [];
@@ -3466,7 +3434,7 @@ function getFindingDetail(f, apkData) {
   if (title.includes("cleartext") || title.includes("staging")) {
     const netsec = (apkData && apkData.network_security_audit) || {};
     const domains = (netsec.cleartext_domains && netsec.cleartext_domains.length > 0) ? netsec.cleartext_domains : [
-      "stgaws.alfacart.com", "s1stgaws.alfacart.com", "stgpapa.alfadigital.id", "maps.google.com", "microsite-sandbox.web.narindo.id"
+      "stgaws.example.com", "s1stgaws.example.com", "stgpapa.example.com", "maps.google.com", "microsite-sandbox.example.com"
     ];
     return {
       cwe: "CWE-319: Cleartext Transmission",
@@ -3571,8 +3539,8 @@ dependencies {
   if (title.includes("unauthenticated") || title.includes("sensitive activities")) {
     const sensitive = (apkData && apkData.sensitive_components) || {};
     const acts = (sensitive.sensitive_activities && sensitive.sensitive_activities.length > 0) ? sensitive.sensitive_activities : [
-      "com.kai.kaiticketing.screen.payment.PaymentActivity",
-      "com.kai.kaiticketing.screen.wallet.OtpWalletActivity"
+      "com.example.ticketing.screen.payment.PaymentActivity",
+      "com.example.ticketing.screen.wallet.OtpWalletActivity"
     ];
     return {
       cwe: "CWE-285: Improper Authorization",
@@ -3615,13 +3583,13 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
 }`,
         config: `<!-- AndroidManifest.xml: Pasang Signature Permission -->
 <permission
-    android:name="com.kai.permission.INTERNAL_ONLY"
+    android:name="com.example.permission.INTERNAL_ONLY"
     android:protectionLevel="signature" />
 
 <activity
     android:name=".screen.payment.PaymentActivity"
     android:exported="true"
-    android:permission="com.kai.permission.INTERNAL_ONLY" />`
+    android:permission="com.example.permission.INTERNAL_ONLY" />`
       },
       hardeningTips: "Gunakan Intent Filter Verification (App Links) dengan SHA-256 assetlinks.json jika activity dipanggil melalui deep link web.",
       standards: ["OWASP Mobile Top 10: M4 (Insecure Authentication/Authorization)", "OWASP MASVS: MASVS-AUTH-1", "CWE-285"]
@@ -3831,8 +3799,8 @@ function openFridaHardeningGuideModal() {
     pinning: `// 1. KOTLIN (OkHttp Certificate Pinner):
 val client = OkHttpClient.Builder()
     .certificatePinner(CertificatePinner.Builder()
-        .add("api.kai.id", "sha256/PRIMARY_CERTIFICATE_PIN_BASE64=")
-        .add("api.kai.id", "sha256/BACKUP_CERTIFICATE_PIN_BASE64=")
+        .add("api.example.com", "sha256/PRIMARY_CERTIFICATE_PIN_BASE64=")
+        .add("api.example.com", "sha256/BACKUP_CERTIFICATE_PIN_BASE64=")
         .build())
     .build()
 
@@ -3899,13 +3867,13 @@ fun generateApiSignature(endpoint: String, timestamp: Long, body: String, secret
 
 <!-- 2. Jika HARUS menerima intent dari luar aplikasi, lindungi dengan Signature Permission -->
 <permission
-    android:name="com.kai.permission.INTERNAL_SERVICE"
+    android:name="com.example.permission.INTERNAL_SERVICE"
     android:protectionLevel="signature" />
 
 <service
     android:name=".services.PartnerSyncService"
     android:exported="true"
-    android:permission="com.kai.permission.INTERNAL_SERVICE" />`
+    android:permission="com.example.permission.INTERNAL_SERVICE" />`
   };
 
   openMobsfDialog(
@@ -3944,7 +3912,7 @@ function openExecutivePdfExportModal() {
   if (auditorInput) {
     const activeUser = (typeof authManager !== "undefined" && authManager?.currentUser)
       ? authManager.currentUser.name
-      : (localStorage.getItem("toolkitdev_user_name") || "Budi Susanto, CISA, CISSP");
+      : (localStorage.getItem("toolkitdev_user_name") || "Security Architect, CISA, CISSP");
     if (activeUser && (!auditorInput.value || auditorInput.value.includes("Specialist"))) {
       auditorInput.value = activeUser;
     }
@@ -3952,9 +3920,9 @@ function openExecutivePdfExportModal() {
 
   if (orgInput) {
     if (meta.app_name) {
-      orgInput.value = `PT Sumber Alfaria Trijaya Tbk (${meta.app_name})`;
+      orgInput.value = `Organisasi Anda (${meta.app_name})`;
     } else {
-      orgInput.value = "PT Sumber Alfaria Trijaya Tbk";
+      orgInput.value = "Organisasi Anda";
     }
   }
 
@@ -4112,7 +4080,7 @@ function getAuditKeyDetail(key, data) {
           ? "Data lokal seperti SharedPreferences, database SQLite, dan file cache internal dapat diekstrak tanpa root melalui perintah ADB."
           : "Aplikasi menonaktifkan fitur backup OS, melindungi data lokal pengguna dari ekstraksi fisik melalui ADB.",
         evidenceHtml: `<div><strong>Nilai saat ini:</strong> <code>android:allowBackup="${manifest.allow_backup}"</code> di AndroidManifest.xml</div>`,
-        exploitScenario: "Seseorang yang meminjam HP korban (atau workstation yang telah ter-otorisasi USB Debugging) menjalankan `adb backup -f app_data.ab com.alfamart.alfagift` lalu mengekstrak file database SQLite lokal untuk membaca nomor kartu dan session token.",
+        exploitScenario: "Seseorang yang meminjam HP korban (atau workstation yang telah ter-otorisasi USB Debugging) menjalankan `adb backup -f app_data.ab com.example.app` lalu mengekstrak file database SQLite lokal untuk membaca nomor kartu dan session token.",
         codeFix: `<application
     android:allowBackup="false"
     ... >
@@ -4390,7 +4358,7 @@ const MCP_PROVIDER_CONFIG = {
     scopes: "repo, read:user, read:org, security_events",
     icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>`,
     tokenPlaceholder: "ghp_xxxxxxxxxxxxxxxxxxxx atau github_pat_...",
-    targetPlaceholder: "cth: budisusanto911/pokemon_budi",
+    targetPlaceholder: "cth: toolkitdev-org/sample-mobile-app",
     helperText: "Gunakan Personal Access Token (classic atau fine-grained) dengan scope 'repo' dan 'read:user' untuk integrasi penuh.",
     docLink: "https://github.com/settings/tokens"
   },
@@ -4892,7 +4860,7 @@ function updateChatTargetIndicator() {
     const score = data.security_score !== undefined ? data.security_score : 0;
     indicator.textContent = `Target: ${appName} (${score}/100 PTS)`;
   } else {
-    indicator.textContent = "Target: Alfagift (Score: 0/100)";
+    indicator.textContent = "Target: App (Score: 0/100)";
   }
 }
 
@@ -5191,7 +5159,7 @@ function initShopeersInteractions() {
   });
 
   // 2. Live GitHub Sync Dropdown Actions
-  let activeTopbarSync = { type: "github", target: "budisusanto911", label: "Live GitHub Sync" };
+  let activeTopbarSync = { type: "github", target: "toolkitdev-sec", label: "Live GitHub Sync" };
   const runTopbarSync = async (type, target, label) => {
     const dot = document.getElementById("topbarSyncDot");
     const lbl = document.getElementById("syncModeLabel");
@@ -5302,7 +5270,7 @@ function initShopeersInteractions() {
       const bundle = {
         exported_at: new Date().toISOString(),
         audit_period: document.getElementById("auditPeriodLabel")?.textContent || "Q1 2026 Audit Period",
-        auditor: currentAuthUser?.name || "Budi Susanto",
+        auditor: currentAuthUser?.name || "ToolKitDev Demo",
         dashboard_summary: dash,
         repositories: repos,
         vulnerabilities: vulns,
@@ -5371,8 +5339,8 @@ function initShopeersInteractions() {
 <body>
   <h1>ToolKitDev.ai — Executive Security &amp; Architecture Audit</h1>
   <div class="meta">
-    Periode: <strong>${period}</strong> • Target Organisasi: <strong>${dash.owner || "budisusanto911"}</strong> •
-    Auditor: <strong>${currentAuthUser?.name || "Budi Susanto"}</strong> • Tanggal Cetak: ${new Date().toLocaleString("id-ID")}
+    Periode: <strong>${period}</strong> • Target Organisasi: <strong>${dash.owner || "toolkitdev-sec"}</strong> •
+    Auditor: <strong>${currentAuthUser?.name || "ToolKitDev Demo"}</strong> • Tanggal Cetak: ${new Date().toLocaleString("id-ID")}
   </div>
   <div class="grid">
     <div class="card"><span>Security Score</span><strong>${dash.scores?.security_score ?? 95}/100</strong></div>
@@ -5620,10 +5588,10 @@ function initAuthSystem() {
   // Forgot password helper
   document.getElementById("btnForgotPassword")?.addEventListener("click", () => {
     const emailField = document.getElementById("signin-email");
-    if (emailField) emailField.value = "budi.susanto@alfagift.id";
+    if (emailField) emailField.value = "demo@toolkitdev.ai";
     const pwField = document.getElementById("current-password");
     if (pwField) pwField.value = "Admin123!";
-    setFeedback("success", "Kredensial pemulihan akun demo telah diisi otomatis (budi.susanto@alfagift.id / Admin123!). Silakan klik Sign In.");
+    setFeedback("success", "Kredensial pemulihan akun demo telah diisi otomatis (demo@toolkitdev.ai / Admin123!). Silakan klik Sign In.");
   });
 
   // Apply authenticated user session to UI
@@ -5910,7 +5878,7 @@ async function initApkDiffComparator() {
 
   // Demo 2
   demo2?.addEventListener("click", () => {
-    if (baseSelect) baseSelect.value = "alfagift_analysis.json";
+    if (baseSelect) baseSelect.value = "baseline_analysis.json";
     if (targetSelect) targetSelect.value = "uploads/base.apk";
     runApkDiffComparison();
   });
@@ -6340,7 +6308,7 @@ function initAiFixPackGenerator() {
   };
 
   btnFixApk?.addEventListener("click", () => {
-    const currentFile = window.currentApkAnalysis?.metadata?.package_name || "alfagift_analysis.json";
+    const currentFile = window.currentApkAnalysis?.metadata?.package_name || "baseline_analysis.json";
     handleDownloadFixPack(currentFile);
   });
 
@@ -6414,7 +6382,7 @@ function initIpaInspector() {
     });
   });
 
-  // Automatically analyze initial sample (or Alfagift.zip if available)
+  // Automatically analyze initial sample (or app.zip if available)
   runIpaInspection("samples/sample-ios.ipa");
 }
 
@@ -6949,7 +6917,7 @@ function initRedTeamAndThreatModel() {
 
   // Threat Model Loader
   async function loadThreatModel() {
-    const file = targetSelect ? targetSelect.value : "alfagift_analysis.json";
+    const file = targetSelect ? targetSelect.value : "baseline_analysis.json";
     if (btnRun) {
       btnRun.disabled = true;
       btnRun.innerHTML = `<span>Menghitung...</span>`;
@@ -7011,7 +6979,7 @@ function initRedTeamAndThreatModel() {
 
   // SARIF Export
   btnSarif?.addEventListener("click", () => {
-    const file = targetSelect ? targetSelect.value : "alfagift_analysis.json";
+    const file = targetSelect ? targetSelect.value : "baseline_analysis.json";
     window.location.href = `/api/export-sarif?file=${encodeURIComponent(file)}`;
     showToast("Mengunduh laporan OASIS SARIF v2.1.0...", "info");
   });

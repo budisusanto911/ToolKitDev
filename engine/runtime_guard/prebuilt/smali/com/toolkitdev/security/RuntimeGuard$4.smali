@@ -3,12 +3,12 @@
 .source "RuntimeGuard.java"
 
 # interfaces
-.implements Landroid/content/DialogInterface$OnDismissListener;
+.implements Ljava/lang/Runnable;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Lcom/toolkitdev/security/RuntimeGuard;->enforceSecurity(Landroid/content/Context;Z)V
+    value = Lcom/toolkitdev/security/RuntimeGuard;->attachFrameMetricsMonitor(Landroid/app/Activity;)V
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -18,11 +18,13 @@
 
 
 # instance fields
-.field final synthetic val$activity:Landroid/app/Activity;
+.field final synthetic val$listener:Landroid/view/Window$OnFrameMetricsAvailableListener;
+
+.field final synthetic val$w:Landroid/view/Window;
 
 
 # direct methods
-.method constructor <init>(Landroid/app/Activity;)V
+.method constructor <init>(Landroid/view/Window;Landroid/view/Window$OnFrameMetricsAvailableListener;)V
     .locals 0
     .annotation system Ldalvik/annotation/Signature;
         value = {
@@ -30,8 +32,10 @@
         }
     .end annotation
 
-    .line 879
-    iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$4;->val$activity:Landroid/app/Activity;
+    .line 1085
+    iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$4;->val$w:Landroid/view/Window;
+
+    iput-object p2, p0, Lcom/toolkitdev/security/RuntimeGuard$4;->val$listener:Landroid/view/Window$OnFrameMetricsAvailableListener;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
@@ -40,14 +44,25 @@
 
 
 # virtual methods
-.method public onDismiss(Landroid/content/DialogInterface;)V
-    .locals 0
+.method public run()V
+    .locals 2
 
-    .line 882
-    iget-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$4;->val$activity:Landroid/app/Activity;
+    .line 1088
+    :try_start_0
+    iget-object v0, p0, Lcom/toolkitdev/security/RuntimeGuard$4;->val$w:Landroid/view/Window;
 
-    invoke-static {p1}, Lcom/toolkitdev/security/RuntimeGuard;->access$100(Landroid/app/Activity;)V
+    iget-object v1, p0, Lcom/toolkitdev/security/RuntimeGuard$4;->val$listener:Landroid/view/Window$OnFrameMetricsAvailableListener;
 
-    .line 883
+    invoke-virtual {v0, v1}, Landroid/view/Window;->removeOnFrameMetricsAvailableListener(Landroid/view/Window$OnFrameMetricsAvailableListener;)V
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    goto :goto_0
+
+    :catchall_0
+    move-exception v0
+
+    .line 1089
+    :goto_0
     return-void
 .end method

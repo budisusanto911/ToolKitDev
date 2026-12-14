@@ -3,12 +3,12 @@
 .source "RuntimeGuard.java"
 
 # interfaces
-.implements Ljava/lang/Runnable;
+.implements Ljava/util/concurrent/ThreadFactory;
 
 
 # annotations
 .annotation system Ldalvik/annotation/EnclosingMethod;
-    value = Lcom/toolkitdev/security/RuntimeGuard;->scheduleFailsafeKill(Landroid/app/Activity;)V
+    value = Lcom/toolkitdev/security/RuntimeGuard;->getGuardExecutor()Ljava/util/concurrent/ExecutorService;
 .end annotation
 
 .annotation system Ldalvik/annotation/InnerClass;
@@ -17,22 +17,11 @@
 .end annotation
 
 
-# instance fields
-.field final synthetic val$activity:Landroid/app/Activity;
-
-
 # direct methods
-.method constructor <init>(Landroid/app/Activity;)V
+.method constructor <init>()V
     .locals 0
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "()V"
-        }
-    .end annotation
 
-    .line 813
-    iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$1;->val$activity:Landroid/app/Activity;
-
+    .line 164
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -40,14 +29,28 @@
 
 
 # virtual methods
-.method public run()V
-    .locals 1
+.method public newThread(Ljava/lang/Runnable;)Ljava/lang/Thread;
+    .locals 2
 
-    .line 816
-    iget-object v0, p0, Lcom/toolkitdev/security/RuntimeGuard$1;->val$activity:Landroid/app/Activity;
+    .line 167
+    new-instance v0, Ljava/lang/Thread;
 
-    invoke-static {v0}, Lcom/toolkitdev/security/RuntimeGuard;->access$100(Landroid/app/Activity;)V
+    new-instance v1, Lcom/toolkitdev/security/RuntimeGuard$1$1;
 
-    .line 817
-    return-void
+    invoke-direct {v1, p0, p1}, Lcom/toolkitdev/security/RuntimeGuard$1$1;-><init>(Lcom/toolkitdev/security/RuntimeGuard$1;Ljava/lang/Runnable;)V
+
+    const-string p1, "tkd-guard-bg"
+
+    invoke-direct {v0, v1, p1}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;Ljava/lang/String;)V
+
+    .line 176
+    const/4 p1, 0x1
+
+    invoke-virtual {v0, p1}, Ljava/lang/Thread;->setDaemon(Z)V
+
+    .line 177
+    invoke-virtual {v0, p1}, Ljava/lang/Thread;->setPriority(I)V
+
+    .line 178
+    return-object v0
 .end method

@@ -10,7 +10,7 @@
     } catch (_) {}
   </script>
   <title>ToolKitDev.ai — AI-Powered Context & Security Analysis</title>
-  <link rel="stylesheet" href="/style.css?v=7.1">
+  <link rel="stylesheet" href="/style.css?v=7.2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -90,8 +90,8 @@
           <div class="auth-demo-info">
             <span class="auth-demo-badge">AKUN DEMO</span>
             <div>
-              <strong>Budi Susanto — Lead Architect</strong>
-              <span>budi.susanto@alfagift.id • Password: <code>Admin123!</code></span>
+              <strong>ToolKitDev Demo — Lead Architect</strong>
+              <span>demo@toolkitdev.ai • Password: <code>Admin123!</code></span>
             </div>
           </div>
           <button type="button" id="btnAuthDemoQuick" class="auth-demo-btn">
@@ -111,7 +111,7 @@
               id="signin-email"
               name="email"
               class="auth-input"
-              placeholder="budi.susanto@alfagift.id"
+              placeholder="demo@toolkitdev.ai"
               autocomplete="username"
               autocorrect="off"
               autocapitalize="off"
@@ -165,7 +165,7 @@
               id="signup-name"
               name="name"
               class="auth-input"
-              placeholder="Contoh: Budi Susanto"
+              placeholder="Contoh: ToolKitDev Demo"
               autocomplete="name"
               enterkeyhint="next"
               required
@@ -294,6 +294,11 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
           AI Red Team &amp; STRIDE
         </a>
+        <a href="#" class="nav-item" data-tab="guard-policy">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          <span>Guard Policy &amp; Perf</span>
+          <span class="nav-badge-new">v3</span>
+        </a>
         <a href="#" class="nav-item" data-tab="settings">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           Settings
@@ -362,8 +367,8 @@
             </button>
             <div class="topbar-pop-menu hidden" id="syncModeDropdown">
               <div class="topbar-pop-title">Sumber Sinkronisasi Data</div>
-              <button type="button" class="topbar-pop-item active" data-sync-type="github" data-sync-target="budisusanto911" data-sync-label="Live GitHub Sync">
-                <span>🐙 GitHub Live (budisusanto911)</span>
+              <button type="button" class="topbar-pop-item active" data-sync-type="github" data-sync-target="toolkitdev-sec" data-sync-label="Live GitHub Sync">
+                <span>🐙 GitHub Live (toolkitdev-sec)</span>
                 <span class="pop-tag green">Online</span>
               </button>
               <button type="button" class="topbar-pop-item" data-sync-type="local" data-sync-target="StudioProjects" data-sync-label="Local Workspace Sync">
@@ -458,7 +463,7 @@
             <button type="button" class="user-profile-trigger" id="btnToggleProfileMenu" aria-expanded="false" aria-controls="userProfileDropdown" title="Profil & Sesi Pengguna">
               <img src="https://avatars.githubusercontent.com/u/583231?v=4" alt="Avatar" class="avatar-circle-sm" id="topbarUserAvatar">
               <div class="topbar-user-meta">
-                <span class="topbar-user-name" id="topbarUserName">Budi Susanto</span>
+                <span class="topbar-user-name" id="topbarUserName">ToolKitDev Demo</span>
                 <span class="topbar-user-role" id="topbarUserRole">Lead Architect</span>
               </div>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -466,8 +471,8 @@
 
             <div class="user-profile-dropdown hidden" id="userProfileDropdown">
               <div class="profile-dropdown-header">
-                <strong id="dropdownUserName">Budi Susanto</strong>
-                <span id="dropdownUserEmail">budi.susanto@alfagift.id</span>
+                <strong id="dropdownUserName">ToolKitDev Demo</strong>
+                <span id="dropdownUserEmail">demo@toolkitdev.ai</span>
                 <span class="profile-provider-badge" id="dropdownUserProvider">Verified Session</span>
               </div>
               <div class="profile-dropdown-actions">
@@ -1085,7 +1090,7 @@
             <div class="scan-input-group" id="githubInputGroup">
               <div class="input-with-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="targetScanInput" placeholder="Masukkan GitHub username/org (contoh: budisusanto911, flutter, google)..." value="budisusanto911">
+                <input type="text" id="targetScanInput" placeholder="Masukkan GitHub username/org (contoh: toolkitdev-sec, flutter, google)..." value="toolkitdev-sec">
               </div>
               <button class="btn btn-primary" id="btnRunRealScan">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
@@ -1095,7 +1100,7 @@
 
             <div class="quick-chips" id="quickChipsBar">
               <span class="chip-label">Quick Targets:</span>
-              <button class="chip" data-target="budisusanto911" style="border-color:#8b5cf6; color:#c4b5fd;">★ budisusanto911</button>
+              <button class="chip" data-target="toolkitdev-sec" style="border-color:#8b5cf6; color:#c4b5fd;">★ toolkitdev-sec</button>
               <button class="chip" data-target="flutter">flutter</button>
               <button class="chip" data-target="google">google</button>
               <button class="chip" data-target="facebook">facebook</button>
@@ -1116,10 +1121,10 @@
               </div>
               <div class="profile-meta">
                 <div class="profile-title-row">
-                  <h2 id="profileOwnerName">Mochamad Budi Susanto (@budisusanto911)</h2>
+                  <h2 id="profileOwnerName">ToolKitDev Security (@toolkitdev-sec)</h2>
                   <span class="badge-target-type" id="profileModeBadge">GitHub Live Data</span>
                 </div>
-                <p class="profile-bio" id="profileBio">Android & Mobile Engineer • Global Loyalty Indonesia (GLI)</p>
+                <p class="profile-bio" id="profileBio">Android & Mobile Security Engineer • ToolKitDev Lab</p>
                 <div class="profile-stats">
                   <span id="statReposCount"><strong>&lt;/&gt;</strong> 8 repositories</span>
                   <span id="statStarsCount"><strong>⭐</strong> 8 contributions</span>
@@ -1363,10 +1368,6 @@
               <button class="btn btn-primary" id="btnTestSampleApk">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
                 Test Sample APK (Appium)
-              </button>
-              <button class="btn btn-secondary" id="btnTestAlfagiftAab">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                Test Alfagift AAB (Target Real 33 Issues)
               </button>
             </div>
           </div>
@@ -1976,7 +1977,7 @@
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-secondary" id="btnDiffDemo1">⚡ Demo: Sample vs KAI</button>
-                <button type="button" class="btn btn-secondary" id="btnDiffDemo2">⚡ Demo: Alfagift vs KAI</button>
+                <button type="button" class="btn btn-secondary" id="btnDiffDemo2">⚡ Demo: Baseline vs Sample</button>
               </div>
             </div>
 
@@ -1986,7 +1987,7 @@
                 <label for="diffBaseSelect"><strong>Rilis Acuan / Versi Lama (Base):</strong></label>
                 <select id="diffBaseSelect" class="mcp-form-input diff-select">
                   <option value="samples/sample-debug.apk">Appium Settings (sample-debug.apk)</option>
-                  <option value="alfagift_analysis.json">Alfagift v4.44.9 (Pre-analyzed Baseline)</option>
+                  <option value="baseline_analysis.json">Baseline Sample (Pre-analyzed Baseline)</option>
                   <option value="uploads/base.apk">Access by KAI (base.apk)</option>
                 </select>
                 <div class="diff-file-tag" id="diffBaseMetaTag">Acuan audit perbandingan</div>
@@ -2001,7 +2002,7 @@
                 <label for="diffTargetSelect"><strong>Rilis Baru / Kandidat Update (Target):</strong></label>
                 <select id="diffTargetSelect" class="mcp-form-input diff-select">
                   <option value="uploads/base.apk" selected>Access by KAI (base.apk)</option>
-                  <option value="alfagift_analysis.json">Alfagift v4.44.9 (Pre-analyzed)</option>
+                  <option value="baseline_analysis.json">Baseline Sample (Pre-analyzed)</option>
                   <option value="samples/sample-debug.apk">Appium Settings (sample-debug.apk)</option>
                 </select>
                 <div class="diff-file-tag" id="diffTargetMetaTag">Versi baru yang diuji</div>
@@ -2153,7 +2154,7 @@
               <div style="display:flex; gap:8px; align-items:center;">
                 <select id="scaTargetFileSelect" class="mcp-form-input" style="width:240px; font-size:12px;">
                   <option value="uploads/base.apk">Access by KAI (base.apk)</option>
-                  <option value="alfagift_analysis.json">Alfagift v4.44.9 (Baseline)</option>
+                  <option value="baseline_analysis.json">Baseline Sample (Baseline)</option>
                   <option value="samples/sample-debug.apk">Appium Settings (sample-debug.apk)</option>
                 </select>
                 <button type="button" class="btn btn-primary" id="btnRunScaScan">
@@ -2239,7 +2240,7 @@
               </div>
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                 <select id="iosTargetFileSelect" class="mcp-form-input" style="width:280px; font-size:12px;">
-                  <option value="samples/sample-ios.ipa">Bank Mandiri Mobile (sample-ios.ipa)</option>
+                  <option value="samples/sample-ios.ipa">Acme FinTech Mock (sample-ios.ipa)</option>
                 </select>
                 <button type="button" class="btn btn-primary" id="btnRunIpaScan">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -2261,7 +2262,7 @@
                 <div>
                   <div style="font-weight:700; font-size:13.5px; color:#0f172a;">Upload File iOS (<code>.ipa</code> atau <code>.zip</code>) untuk Audit Issue &amp; Saran Perbaikan</div>
                   <div id="iosUploadStatus" style="font-size:12px; color:#64748b; margin-top:2px;">
-                    Tarik &amp; lepas file di sini atau klik untuk memilih — mendukung <code>.ipa</code>, <code>Payload/*.app/</code> ZIP (seperti <code>Alfagift.zip</code>), <code>*.app.zip</code>, dan <code>.xcarchive.zip</code>.
+                    Tarik &amp; lepas file di sini atau klik untuk memilih — mendukung <code>.ipa</code>, <code>Payload/*.app/</code> ZIP (seperti <code>app.zip</code>), <code>*.app.zip</code>, dan <code>.xcarchive.zip</code>.
                   </div>
                 </div>
               </div>
@@ -2284,9 +2285,9 @@
                     🍏
                   </div>
                   <div>
-                    <h3 id="iosAppName" style="margin:0 0 4px 0; font-size:18px; font-weight:700;">Bank Mandiri Mobile Mock</h3>
+                    <h3 id="iosAppName" style="margin:0 0 4px 0; font-size:18px; font-weight:700;">Acme FinTech Mock</h3>
                     <div style="display:flex; gap:8px; align-items:center; font-size:12px; opacity:0.85; flex-wrap:wrap;">
-                      <span>Bundle ID: <code id="iosBundleId">com.bank.mandiri.ios</code></span>
+                      <span>Bundle ID: <code id="iosBundleId">com.acme.fintech.ios</code></span>
                       <span>•</span>
                       <span>Versi: <strong id="iosVersion">3.2.1 (104)</strong></span>
                       <span>•</span>
@@ -2501,7 +2502,7 @@
               <!-- Controls: Select target + Actions -->
               <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                 <select id="threatModelTargetSelect" class="auth-input" style="width:240px; padding:6px 12px; font-size:13px;">
-                  <option value="alfagift_analysis.json">Alfagift Mobile (alfagift_analysis.json)</option>
+                  <option value="baseline_analysis.json">Baseline Sample (baseline_analysis.json)</option>
                   <option value="samples/sample-debug.apk">Appium Settings (sample-debug.apk)</option>
                 </select>
                 <button type="button" id="btnRunThreatModel" class="topbar-pill-btn primary" style="background:#2563eb; color:#fff; border-color:#2563eb;">
@@ -2654,6 +2655,70 @@
           </div>
         </section>
 
+        <!-- View: RuntimeGuard Policy Matrix & Performance Monitor -->
+        <section id="view-guard-policy" class="tab-view">
+          <div class="gp-shell">
+            <h2>RuntimeGuard Policy &amp; Performance Monitor</h2>
+            <p class="gp-sub">Atur proteksi per-item, whitelist, dan pantau app start time / performa HP (sampling ringan, async, tidak mengganggu UI).</p>
+
+            <div class="gp-grid">
+              <div class="gp-card">
+                <h3>Policy Matrix (Block / Allow)</h3>
+                <div id="gpToggles"></div>
+                <label class="gp-row">Mode
+                  <select id="gpMode"><option value="enforce">enforce (blokir)</option><option value="warn">warn (peringatan saja)</option><option value="monitor">monitor (log saja)</option></select>
+                </label>
+                <label class="gp-row">Deployment
+                  <select id="gpDeploy"><option value="on_device">On-device (offline)</option><option value="hybrid_service">Hybrid + App Service</option></select>
+                </label>
+                <label class="gp-row">Scan cooldown (ms)
+                  <input type="number" id="gpCooldown" min="5000" max="600000" step="1000" value="60000">
+                </label>
+                <label class="gp-row"><input type="checkbox" id="gpPerf" checked> Perf monitor aktif</label>
+                <label class="gp-row">Remote policy URL
+                  <input type="text" id="gpRemoteUrl" placeholder="https://host/api/guard/remote-policy">
+                </label>
+                <label class="gp-row">Telemetry URL
+                  <input type="text" id="gpTelemetryUrl" placeholder="https://host/api/telemetry/perf">
+                </label>
+              </div>
+
+              <div class="gp-card">
+                <h3>Whitelist (lolosin user / device tertentu)</h3>
+                <label class="gp-row">Device hash (SHA-256 ANDROID_ID) / ANDROID_ID, satu per baris
+                  <textarea id="gpWlDevices" rows="4"></textarea>
+                </label>
+                <label class="gp-row">User ID, satu per baris
+                  <textarea id="gpWlUsers" rows="4"></textarea>
+                </label>
+                <div class="gp-hint">Whitelist hanya melonggarkan proteksi yang dicentang di bawah:</div>
+                <div id="gpAllowToggles"></div>
+                <div class="gp-actions">
+                  <button class="btn-primary" id="gpSaveBtn">Simpan Konfigurasi</button>
+                  <span id="gpSaveStatus"></span>
+                </div>
+                <div class="gp-hint">Config tersimpan dipakai otomatis saat Auto-Patch (<code>missing_anti_tamper</code>) dan oleh endpoint <code>/api/guard/remote-policy</code>.</div>
+              </div>
+            </div>
+
+            <div class="gp-card">
+              <div class="gp-actions">
+                <h3 style="margin:0">App Start &amp; Device Performance</h3>
+                <button class="btn-secondary" id="gpPerfRefresh">Refresh</button>
+                <button class="btn-secondary" id="gpPerfSim">Isi Data Contoh</button>
+                <button class="btn-secondary" id="gpPerfClear">Hapus</button>
+              </div>
+              <div class="gp-kpis" id="gpKpis"></div>
+              <div class="gp-table-wrap">
+                <table class="gp-table">
+                  <thead><tr><th>Waktu</th><th>Event</th><th>Device</th><th>API</th><th>Cold start</th><th>Guard init</th><th>Guard scan</th><th>RSS MB</th><th>RAM free MB</th><th>Jank %</th><th>Thermal</th><th>Threat</th></tr></thead>
+                  <tbody id="gpPerfBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- View 5: Settings & Preferences -->
         <section id="view-settings" class="tab-view">
           <div class="settings-container">
@@ -2672,13 +2737,13 @@
                 <div class="settings-row">
                   <label for="setTargetUser">Target GitHub Default</label>
                   <span class="settings-desc">Username atau organisasi GitHub yang otomatis dipindai saat dashboard dibuka.</span>
-                  <input type="text" id="setTargetUser" class="settings-input" value="budisusanto911">
+                  <input type="text" id="setTargetUser" class="settings-input" value="toolkitdev-sec">
                 </div>
 
                 <div class="settings-row">
                   <label for="setLocalPath">Direktori Workspace Lokal</label>
                   <span class="settings-desc">Path folder StudioProjects untuk audit source code dan git log lokal.</span>
-                  <input type="text" id="setLocalPath" class="settings-input" value="/home/gli-budi-agf/StudioProjects">
+                  <input type="text" id="setLocalPath" class="settings-input" value="~/Projects">
                 </div>
 
                 <div class="settings-row">
@@ -2695,6 +2760,7 @@
                     <option value="always_live">Selalu Live Query Real-time</option>
                   </select>
                 </div>
+
 
                 <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
                   <button class="btn btn-primary" id="btnSaveSettings">
@@ -2722,7 +2788,7 @@
           <span class="ai-dot"></span>
           <div>
             <strong>ToolKitDev AI Forensic Assistant</strong>
-            <div class="chat-target-indicator" id="chatTargetIndicator">Target: Alfagift (Score: 0/100)</div>
+            <div class="chat-target-indicator" id="chatTargetIndicator">Target: App (Score: 0/100)</div>
           </div>
         </div>
         <button class="btn-close" id="closeChatBtn" aria-label="Tutup Chat">×</button>
@@ -2991,12 +3057,12 @@
 
       <div class="mcp-form-group" style="margin-bottom:12px;">
         <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Nama Lead Auditor / Penilai:</label>
-        <input type="text" id="pdfAuditorInput" class="mcp-form-input" value="Budi Susanto, CISA, CISSP" style="width:100%; padding:8px 12px; border-radius:6px; border:1px solid #cbd5e1; font-size:13px;">
+        <input type="text" id="pdfAuditorInput" class="mcp-form-input" value="Security Architect, CISA, CISSP" style="width:100%; padding:8px 12px; border-radius:6px; border:1px solid #cbd5e1; font-size:13px;">
       </div>
 
       <div class="mcp-form-group" style="margin-bottom:12px;">
         <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Nama Organisasi / Klien Target:</label>
-        <input type="text" id="pdfOrgInput" class="mcp-form-input" value="PT Sumber Alfaria Trijaya Tbk" style="width:100%; padding:8px 12px; border-radius:6px; border:1px solid #cbd5e1; font-size:13px;">
+        <input type="text" id="pdfOrgInput" class="mcp-form-input" value="Organisasi Anda" style="width:100%; padding:8px 12px; border-radius:6px; border:1px solid #cbd5e1; font-size:13px;">
       </div>
 
       <div class="mcp-form-group" style="margin-bottom:16px;">
@@ -3121,6 +3187,7 @@
 
   <div id="topbarToastContainer" class="topbar-toast-container" aria-live="polite"></div>
   <script src="/app.js?v=7.0"></script>
+  <script src="/guard_policy.js?v=1.0"></script>
 </body>
 </html>
 

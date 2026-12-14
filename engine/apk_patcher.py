@@ -16,6 +16,7 @@ Closes detected Android APK vulnerabilities automatically by:
 import os
 import re
 import glob
+import json
 import shutil
 import zipfile
 import tempfile
@@ -38,6 +39,7 @@ KEYSTORE_PASS = "toolkitdev123"
 RUNTIME_GUARD_PREBUILT_DIR = os.path.join(BASE_DIR, "engine", "runtime_guard", "prebuilt")
 RUNTIME_GUARD_PREBUILT_LIB = os.path.join(RUNTIME_GUARD_PREBUILT_DIR, "lib")
 RUNTIME_GUARD_PREBUILT_SMALI = os.path.join(RUNTIME_GUARD_PREBUILT_DIR, "smali")
+RUNTIME_GUARD_PREBUILT_DEX = os.path.join(RUNTIME_GUARD_PREBUILT_DIR, "guard.dex")
 
 # Map of supported automated fixes and whether they require full smali decoding
 FIX_CATALOG: Dict[str, Dict[str, Any]] = {
@@ -107,8 +109,8 @@ FIX_CATALOG: Dict[str, Dict[str, Any]] = {
         "category": "Bytecode & Resources",
     },
     "missing_anti_tamper": {
-        "label": "Inject RuntimeGuard v2.1 (Native Anti-Root/Hide/Zygisk/smaps, Active Frida D-Bus Probe, Hardware TEE/Anti-TrickyStore, Dev Mode Allowed)",
-        "needs_smali": True,
+        "label": "Inject RuntimeGuard v3.1 (Zero-Touch DEX / Baseline-Profile Safe, Post-First-Frame Idle RASP, Policy Matrix & Perf Monitor)",
+        "needs_smali": False,
         "category": "Anti-Tamper / Runtime Guard",
     },
     "obfuscate_structure": {
@@ -1375,6 +1377,129 @@ RUNTIME_GUARD_EXIT_LISTENER_SMALI = r""".class public Lcom/toolkitdev/security/R
 """
 
 
+GUARD_FLAG_BITS: Dict[str, int] = {
+    "block_root": 1 << 0,
+    "block_root_mount": 1 << 1,
+    "block_hidden_root": 1 << 2,
+    "block_bootloader_tee": 1 << 3,
+    "block_hook_framework": 1 << 4,
+    "block_debugger": 1 << 5,
+    "block_emulator": 1 << 6,
+    "block_selinux": 1 << 7,
+    "block_memory_hook": 1 << 8,
+    "block_frida": 1 << 9,
+    "block_usb_debugging": 1 << 10,
+    "block_dev_options": 1 << 11,
+}
+
+DEFAULT_GUARD_CONFIG: Dict[str, Any] = {
+    "mode": "enforce",
+    "deployment_mode": "on_device",
+    "scan_cooldown_ms": 60000,
+    "perf_monitor_enabled": True,
+    "check_tee_attestation": True,
+    "toggles": {
+        "block_root": True,
+        "block_root_mount": True,
+        "block_hidden_root": True,
+        "block_bootloader_tee": True,
+        "block_hook_framework": True,
+        "block_debugger": True,
+        "block_emulator": True,
+        "block_selinux": True,
+        "block_memory_hook": True,
+        "block_frida": True,
+        "block_usb_debugging": False,
+        "block_dev_options": False,
+    },
+    "whitelist_device_hashes": [],
+    "whitelist_user_ids": [],
+    "whitelist_allow_toggles": {
+        "block_usb_debugging": True,
+        "block_dev_options": True,
+        "block_emulator": True,
+        "block_debugger": True,
+        "block_root": True,
+        "block_root_mount": True,
+        "block_hidden_root": True,
+        "block_bootloader_tee": True,
+        "block_hook_framework": True,
+        "block_selinux": True,
+        "block_memory_hook": True,
+        "block_frida": True,
+    },
+    "remote_policy_url": "",
+    "telemetry_url": "",
+}
+
+
+def build_guard_config_payload(guard_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Normalize user-provided guard_config into the compact JSON payload embedded in assets/tkd_guard_config.json."""
+    cfg = guard_config if isinstance(guard_config, dict) else {}
+    toggles = dict(DEFAULT_GUARD_CONFIG["toggles"])
+    if isinstance(cfg.get("toggles"), dict):
+        for k, v in cfg["toggles"].items():
+            if k in GUARD_FLAG_BITS:
+                toggles[k] = bool(v)
+
+    policy_mask = 0
+    for k, bit in GUARD_FLAG_BITS.items():
+        if toggles.get(k, False):
+            policy_mask |= bit
+
+    allow_toggles = dict(DEFAULT_GUARD_CONFIG["whitelist_allow_toggles"])
+    if isinstance(cfg.get("whitelist_allow_toggles"), dict):
+        for k, v in cfg["whitelist_allow_toggles"].items():
+            if k in GUARD_FLAG_BITS:
+                allow_toggles[k] = bool(v)
+
+    whitelist_allow_mask = 0
+    for k, bit in GUARD_FLAG_BITS.items():
+        if allow_toggles.get(k, False):
+            whitelist_allow_mask |= bit
+
+    mode = str(cfg.get("mode", DEFAULT_GUARD_CONFIG["mode"])).strip().lower()
+    if mode not in ("enforce", "warn", "monitor"):
+        mode = "enforce"
+
+    try:
+        cooldown = int(cfg.get("scan_cooldown_ms", DEFAULT_GUARD_CONFIG["scan_cooldown_ms"]))
+    except Exception:
+        cooldown = 60000
+    cooldown = max(5000, min(600000, cooldown))
+
+    dev_hashes = [
+        str(x).strip().lower()
+        for x in (cfg.get("whitelist_device_hashes") or [])
+        if str(x).strip()
+    ]
+    user_ids = [
+        str(x).strip()
+        for x in (cfg.get("whitelist_user_ids") or [])
+        if str(x).strip()
+    ]
+
+    deployment_mode = str(cfg.get("deployment_mode", "on_device")).strip().lower()
+    remote_url = str(cfg.get("remote_policy_url") or "").strip() if deployment_mode == "hybrid_service" else ""
+    telemetry_url = str(cfg.get("telemetry_url") or "").strip()
+
+    return {
+        "version": "3.0",
+        "policy_mask": policy_mask,
+        "check_tee_attestation": bool(cfg.get("check_tee_attestation", toggles.get("block_bootloader_tee", True))),
+        "mode": mode,
+        "deployment_mode": deployment_mode,
+        "scan_cooldown_ms": cooldown,
+        "perf_monitor_enabled": bool(cfg.get("perf_monitor_enabled", True)),
+        "whitelist_allow_mask": whitelist_allow_mask,
+        "whitelist_device_hashes": dev_hashes,
+        "whitelist_user_ids": user_ids,
+        "remote_policy_url": remote_url,
+        "telemetry_url": telemetry_url,
+        "toggles": toggles,
+    }
+
+
 def infer_fix_id_from_title(title: str) -> Optional[str]:
     """Map a finding title string (from cached JSON or live scan) to its canonical fix_id."""
     t = (title or "").lower()
@@ -1977,6 +2102,7 @@ class ApkPatcher:
         as required by android:extractNativeLibs="false", while optionally stripping build metadata.
         """
         stripped_count = 0
+        seen_entries: Set[str] = set()
         with zipfile.ZipFile(src_apk, "r") as zin, zipfile.ZipFile(dst_apk, "w") as zout:
             for item in zin.infolist():
                 name = item.filename
@@ -1995,9 +2121,26 @@ class ApkPatcher:
                 zi.compress_type = ctype
                 zi.external_attr = item.external_attr
                 zout.writestr(zi, data, compress_type=ctype)
+                seen_entries.add(name)
+
+            # Guarantee any newly injected Zero-Touch classes{N+1}.dex is present in the output APK
+            extra_dex = getattr(self, "_injected_raw_dex", None)
+            if extra_dex:
+                dex_entry_name, dex_src_path = extra_dex
+                if dex_entry_name not in seen_entries and os.path.isfile(dex_src_path):
+                    with open(dex_src_path, "rb") as dfp:
+                        dex_bytes = dfp.read()
+                    zi = zipfile.ZipInfo(filename=dex_entry_name, date_time=(2025, 1, 1, 0, 0, 0))
+                    zi.compress_type = zipfile.ZIP_DEFLATED
+                    zout.writestr(zi, dex_bytes, compress_type=zipfile.ZIP_DEFLATED)
         return stripped_count
 
-    def _inject_runtime_guard(self, decode_dir: str, manifest_path: str) -> List[Dict[str, Any]]:
+    def _inject_runtime_guard(
+        self,
+        decode_dir: str,
+        manifest_path: str,
+        guard_config: Optional[Dict[str, Any]] = None,
+    ) -> List[Dict[str, Any]]:
         """
         Inject RuntimeGuard v2 (Native C/C++ raw-syscall libtkdguard.so + Hardware TEE Key
         Attestation + Anti-USB Debugging/DevOptsHide + Anti-LSPosed/Zygisk/Shamiko/Frida +
@@ -2005,51 +2148,85 @@ class ApkPatcher:
         RuntimeGuard.install(this) into BOTH Application.onCreate() and Launcher Activity.onCreate().
         """
         applied: List[Dict[str, Any]] = []
+        self._injected_raw_dex = None
 
-        # 1. Pick target smali directory (avoid 64K method overflow on multi-dex APKs)
+        # 1. Detect Zero-Touch Raw-DEX mode (apktool d -s) vs Full-Smali mode
         existing_smali = [
             d for d in os.listdir(decode_dir)
             if d == "smali" or re.match(r"^smali_classes\d+$", d)
         ]
-        max_idx = 1
-        for d in existing_smali:
-            m = re.match(r"^smali_classes(\d+)$", d)
-            if m:
-                max_idx = max(max_idx, int(m.group(1)))
-
-        if len(existing_smali) > 1:
-            target_smali_root = f"smali_classes{max_idx + 1}"
-        else:
-            target_smali_root = "smali"
-
-        guard_pkg_rel = os.path.join(target_smali_root, "com", "toolkitdev", "security")
-        guard_pkg_abs = os.path.join(decode_dir, guard_pkg_rel)
-        os.makedirs(guard_pkg_abs, exist_ok=True)
-
-        # 1a. Copy prebuilt javac+d8-verified Smali classes (preferred), or fallback to inline smali
-        prebuilt_smali_src = os.path.join(RUNTIME_GUARD_PREBUILT_SMALI, "com", "toolkitdev", "security")
+        raw_dex_files = [
+            f for f in os.listdir(decode_dir)
+            if f == "classes.dex" or re.match(r"^classes\d+\.dex$", f)
+        ]
         injected_smali_files: List[str] = []
-        if os.path.isdir(prebuilt_smali_src):
-            for fname in sorted(os.listdir(prebuilt_smali_src)):
-                if fname.endswith(".smali"):
-                    shutil.copy2(
-                        os.path.join(prebuilt_smali_src, fname),
-                        os.path.join(guard_pkg_abs, fname),
-                    )
-                    injected_smali_files.append(fname)
+
+        if not existing_smali and raw_dex_files and os.path.isfile(RUNTIME_GUARD_PREBUILT_DEX):
+            # ZERO-TOUCH ORIGINAL DEX MODE:
+            # Keep every original R8-optimized classes*.dex 100% bit-identical (preserves CRC32 for
+            # Android ART Baseline Profiles in assets/dexopt/baseline.prof and avoids +15% DEX bloat!).
+            max_dex_idx = 1
+            reuse_idx = None
+            for df in sorted(raw_dex_files):
+                idx = 1 if df == "classes.dex" else int(re.match(r"^classes(\d+)\.dex$", df).group(1))
+                max_dex_idx = max(max_dex_idx, idx)
+                try:
+                    with open(os.path.join(decode_dir, df), "rb") as chk:
+                        if b"Lcom/toolkitdev/security/RuntimeGuard;" in chk.read():
+                            reuse_idx = idx
+                except Exception:
+                    pass
+            target_dex_idx = reuse_idx if reuse_idx is not None else (max_dex_idx + 1)
+            target_dex_name = "classes.dex" if target_dex_idx == 1 else f"classes{target_dex_idx}.dex"
+            target_dex_abs = os.path.join(decode_dir, target_dex_name)
+            shutil.copy2(RUNTIME_GUARD_PREBUILT_DEX, target_dex_abs)
+            self._injected_raw_dex = (target_dex_name, target_dex_abs)
+            guard_pkg_rel = f"{target_dex_name} (Zero-Touch Standalone DEX)"
+            injected_smali_files = [target_dex_name]
             self._log(
                 "PATCH",
-                f"Injected RuntimeGuard v2 ({len(injected_smali_files)} verified Smali classes: Hardware TEE Key Attestation, Anti-DevOptsHide, Anti-LSPosed/Hook, Hard Lockout) into {guard_pkg_rel}",
+                f"Injected Zero-Touch Standalone {target_dex_name} ({os.path.getsize(target_dex_abs) // 1024} KB) — "
+                f"all {len(raw_dex_files)} original R8 DEX file(s) & Baseline Profiles kept 100% untouched!",
             )
         else:
-            with open(os.path.join(guard_pkg_abs, "RuntimeGuard.smali"), "w", encoding="utf-8") as fp:
-                fp.write(RUNTIME_GUARD_SMALI)
-            with open(os.path.join(guard_pkg_abs, "RuntimeGuard$ExitListener.smali"), "w", encoding="utf-8") as fp:
-                fp.write(RUNTIME_GUARD_EXIT_LISTENER_SMALI)
-            with open(os.path.join(guard_pkg_abs, "RuntimeGuard$GuardCallbacks.smali"), "w", encoding="utf-8") as fp:
-                fp.write(RUNTIME_GUARD_CALLBACKS_SMALI)
-            injected_smali_files = ["RuntimeGuard.smali", "RuntimeGuard$ExitListener.smali", "RuntimeGuard$GuardCallbacks.smali"]
-            self._log("PATCH", f"Injected fallback RuntimeGuard smali into {guard_pkg_rel}")
+            max_idx = 1
+            for d in existing_smali:
+                m = re.match(r"^smali_classes(\d+)$", d)
+                if m:
+                    max_idx = max(max_idx, int(m.group(1)))
+
+            if len(existing_smali) > 1:
+                target_smali_root = f"smali_classes{max_idx + 1}"
+            else:
+                target_smali_root = "smali"
+
+            guard_pkg_rel = os.path.join(target_smali_root, "com", "toolkitdev", "security")
+            guard_pkg_abs = os.path.join(decode_dir, guard_pkg_rel)
+            os.makedirs(guard_pkg_abs, exist_ok=True)
+
+            # 1a. Copy prebuilt javac+d8-verified Smali classes (preferred), or fallback to inline smali
+            prebuilt_smali_src = os.path.join(RUNTIME_GUARD_PREBUILT_SMALI, "com", "toolkitdev", "security")
+            if os.path.isdir(prebuilt_smali_src):
+                for fname in sorted(os.listdir(prebuilt_smali_src)):
+                    if fname.endswith(".smali"):
+                        shutil.copy2(
+                            os.path.join(prebuilt_smali_src, fname),
+                            os.path.join(guard_pkg_abs, fname),
+                        )
+                        injected_smali_files.append(fname)
+                self._log(
+                    "PATCH",
+                    f"Injected RuntimeGuard v3 ({len(injected_smali_files)} verified Smali classes) into {guard_pkg_rel}",
+                )
+            else:
+                with open(os.path.join(guard_pkg_abs, "RuntimeGuard.smali"), "w", encoding="utf-8") as fp:
+                    fp.write(RUNTIME_GUARD_SMALI)
+                with open(os.path.join(guard_pkg_abs, "RuntimeGuard$ExitListener.smali"), "w", encoding="utf-8") as fp:
+                    fp.write(RUNTIME_GUARD_EXIT_LISTENER_SMALI)
+                with open(os.path.join(guard_pkg_abs, "RuntimeGuard$GuardCallbacks.smali"), "w", encoding="utf-8") as fp:
+                    fp.write(RUNTIME_GUARD_CALLBACKS_SMALI)
+                injected_smali_files = ["RuntimeGuard.smali", "RuntimeGuard$ExitListener.smali", "RuntimeGuard$GuardCallbacks.smali"]
+                self._log("PATCH", f"Injected fallback RuntimeGuard smali into {guard_pkg_rel}")
 
         # 1b. Inject multi-ABI Native C/C++ raw-syscall library (libtkdguard.so)
         #     CRITICAL: If target APK already has lib/<abi>, inject ONLY into those existing ABIs
@@ -2151,8 +2328,36 @@ class ApkPatcher:
                     if rpkg not in existing_qpkgs:
                         ET.SubElement(queries_elem, "package", {f"{ANDROID_ATTR}name": rpkg})
                         q_added += 1
-                if q_added:
+                manifest_dirty = q_added > 0
+
+                # Register Zero-Touch ContentProvider auto-initializer (runs automatically without touching original DEX)
+                if app_elem is not None:
+                    prov_cls = "com.toolkitdev.security.RuntimeGuardInitProvider"
+                    has_prov = any(
+                        p.get(f"{ANDROID_ATTR}name", "") == prov_cls
+                        for p in app_elem.findall("provider")
+                    )
+                    if not has_prov:
+                        auth_base = pkg if pkg else "com.toolkitdev.app"
+                        ET.SubElement(
+                            app_elem,
+                            "provider",
+                            {
+                                f"{ANDROID_ATTR}name": prov_cls,
+                                f"{ANDROID_ATTR}authorities": f"{auth_base}.tkdguard.init",
+                                f"{ANDROID_ATTR}exported": "false",
+                                f"{ANDROID_ATTR}initOrder": "2147483647",
+                            },
+                        )
+                        manifest_dirty = True
+                        hooked_targets.append(f"{prov_cls} (Manifest auto-init)")
+                        self._log("PATCH", f"Registered Zero-Touch {prov_cls} in AndroidManifest.xml")
+                    else:
+                        hooked_targets.append(f"{prov_cls} [already registered]")
+
+                if manifest_dirty:
                     tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+                if q_added:
                     self._log("PATCH", f"Added {q_added} <queries> root/hide/LSPosed/DevOptsHide package entries in AndroidManifest.xml")
 
                 candidates: List[str] = []
@@ -2224,12 +2429,28 @@ class ApkPatcher:
             except Exception as e:
                 self._log("WARN", f"Could not auto-hook Activity/Application onCreate: {e}")
 
+        # 1c. Embed Policy, Whitelist & Perf Telemetry Config into assets/tkd_guard_config.json
+        guard_payload = build_guard_config_payload(guard_config)
+        assets_dir = os.path.join(decode_dir, "assets")
+        os.makedirs(assets_dir, exist_ok=True)
+        config_asset_path = os.path.join(assets_dir, "tkd_guard_config.json")
+        with open(config_asset_path, "w", encoding="utf-8") as cfp:
+            json.dump(guard_payload, cfp, indent=2)
+        usb_status = "BLOCKED" if guard_payload["toggles"].get("block_usb_debugging") else "ALLOWED"
+        dev_status = "BLOCKED" if guard_payload["toggles"].get("block_dev_options") else "ALLOWED"
+        wl_count = len(guard_payload["whitelist_device_hashes"]) + len(guard_payload["whitelist_user_ids"])
+        self._log(
+            "PATCH",
+            f"Embedded assets/tkd_guard_config.json (mask=0x{guard_payload['policy_mask']:04X}, mode={guard_payload['mode']}, "
+            f"USB_DEBUG={usb_status}, DEV_OPTS={dev_status}, whitelist={wl_count}, perf_monitor={guard_payload['perf_monitor_enabled']})",
+        )
+
         hook_summary = ", ".join(hooked_targets) if hooked_targets else "none"
         abi_summary = ", ".join(injected_abis) if injected_abis else "Java-only"
         detail = (
-            f"Injected RuntimeGuard v2.1 ({len(injected_smali_files)} Smali classes + Native libtkdguard.so [{abi_summary}]: "
-            f"Raw-Syscall Anti-Root/Mount/HMA, /proc/self/smaps Anti-Zygisk/LSPlant, Active Frida D-Bus Probe, "
-            f"Hardware TEE + Anti-TrickyStore vbmeta Cross-Check, Hard Transaction Lockout, Developer Mode Allowed) "
+            f"Injected RuntimeGuard v3.0 Async Zero-Jank ({len(injected_smali_files)} Smali classes + Native libtkdguard.so [{abi_summary}] "
+            f"+ assets/tkd_guard_config.json [mode={guard_payload['mode']}, USB_DEBUG={usb_status}, DEV_OPTS={dev_status}, "
+            f"whitelist={wl_count}, perf_monitor={'ON' if guard_payload['perf_monitor_enabled'] else 'OFF'}]) "
             f"hooked into: {hook_summary}."
         )
         applied.append({
@@ -2240,7 +2461,11 @@ class ApkPatcher:
         })
         return applied
 
-    def patch(self, fix_ids: List[str]) -> Dict[str, Any]:
+    def patch(
+        self,
+        fix_ids: List[str],
+        guard_config: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
         """
         Execute automated APK patching for the requested fix_ids (or ["all"]).
         Returns before/after scores, patch logs, patched APK path, and full re-scanned analysis.
@@ -2360,10 +2585,10 @@ class ApkPatcher:
                 if smali_fixes:
                     patches_applied.extend(self._patch_smali_and_resources(decode_dir, smali_fixes))
 
-                # 5b. Inject RuntimeGuard (Anti-Root, Anti-Frida, Anti-Emulator, Anti-Debugger)
+                # 5b. Inject RuntimeGuard v3.0 (Async Zero-Jank + Policy Matrix + Whitelist + Perf Monitor)
                 if "missing_anti_tamper" in requested:
                     manifest_path = os.path.join(decode_dir, "AndroidManifest.xml")
-                    patches_applied.extend(self._inject_runtime_guard(decode_dir, manifest_path))
+                    patches_applied.extend(self._inject_runtime_guard(decode_dir, manifest_path, guard_config=guard_config))
 
                 # 6. Rebuild APK via apktool
                 self._log("INFO", "Rebuilding patched APK via apktool b...")
