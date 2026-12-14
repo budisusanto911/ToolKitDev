@@ -17,7 +17,7 @@ HISTORICAL_FEATURES = [
         "id": "feat-clean-arch-room",
         "title": "Clean Architecture, StateFlow & Room Offline Cache",
         "implemented_at": "2024-05-18",
-        "author": "Mochamad Budi Susanto (@budisusanto911)",
+        "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#14",
         "commit_hash": "e7b219f",
         "files_modified": ["app/src/main/java/com/budi/pokemon/data/repository/PokemonRepositoryImpl.kt", "domain/usecase/GetPokemonListUseCase.kt", "data/local/RoomDatabase.kt"],
@@ -30,7 +30,7 @@ HISTORICAL_FEATURES = [
         "id": "feat-network-security-config",
         "title": "Network Security Config & Cleartext Traffic Lockdown",
         "implemented_at": "2024-04-10",
-        "author": "Mochamad Budi Susanto (@budisusanto911)",
+        "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#22",
         "commit_hash": "c4109de",
         "files_modified": ["app/src/main/res/xml/network_security_config.xml", "AndroidManifest.xml"],
@@ -43,7 +43,7 @@ HISTORICAL_FEATURES = [
         "id": "feat-localization-wrapper",
         "title": "Dynamic In-App Localization & Locale Context Wrapper",
         "implemented_at": "2024-05-13",
-        "author": "Mochamad Budi Susanto (@budisusanto911)",
+        "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#8",
         "commit_hash": "f39a81c",
         "files_modified": ["utils/LocaleHelper.kt", "base/BaseActivity.kt", "res/values-id/strings.xml", "res/values/strings.xml"],
@@ -56,7 +56,7 @@ HISTORICAL_FEATURES = [
         "id": "feat-gradle-upgrade",
         "title": "Gradle 8.5 & Version Catalogs (libs.versions.toml) Upgrade",
         "implemented_at": "2024-03-20",
-        "author": "Mochamad Budi Susanto (@budisusanto911)",
+        "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#19",
         "commit_hash": "a8120bc",
         "files_modified": ["gradle/libs.versions.toml", "build.gradle.kts", "gradle/wrapper/gradle-wrapper.properties"],
@@ -69,7 +69,7 @@ HISTORICAL_FEATURES = [
         "id": "feat-webview-bridge",
         "title": "Android WebView Security Bridge & Custom WebChromeClient",
         "implemented_at": "2023-04-12",
-        "author": "Mochamad Budi Susanto (@budisusanto911)",
+        "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#5",
         "commit_hash": "9b2c3fa",
         "files_modified": ["com/budi/septiwebview/MainActivity.java", "com/budi/septiwebview/SecureWebClient.java"],
@@ -82,7 +82,7 @@ HISTORICAL_FEATURES = [
         "id": "feat-pdf-watermark",
         "title": "Dynamic PDF Watermarking & Security Audit Export",
         "implemented_at": "2024-06-14",
-        "author": "Mochamad Budi Susanto (@budisusanto911)",
+        "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#412",
         "commit_hash": "a8f3b9c",
         "files_modified": ["engine/apk_analyzer.py", "public/app.js", "lib/export/watermark.ts"],
@@ -95,7 +95,7 @@ HISTORICAL_FEATURES = [
         "id": "feat-gli-testing",
         "title": "GLI Academy Sample Architecture & Unit Testing with Mockito",
         "implemented_at": "2023-11-10",
-        "author": "Mochamad Budi Susanto (@budisusanto911)",
+        "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#11",
         "commit_hash": "3d9a184",
         "files_modified": ["app/src/test/java/com/gli/academy/MainViewModelTest.kt", "data/repository/FakeUserRepository.kt"],
@@ -116,7 +116,7 @@ class ContextQaEngine:
         if self._cached_apk_context:
             return self._cached_apk_context
         public_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public")
-        json_path = os.path.join(public_dir, "alfagift_analysis.json")
+        json_path = os.path.join(public_dir, "baseline_analysis.json")
         if os.path.exists(json_path):
             try:
                 with open(json_path, "r", encoding="utf-8") as fp:
@@ -184,7 +184,7 @@ class ContextQaEngine:
         # Default general project intelligence response
         else:
             answer = (
-                f"ToolKitDev memantau **8 repositori aktif** milik **Mochamad Budi Susanto (@budisusanto911)** "
+                f"ToolKitDev memantau **8 repositori aktif** milik **ToolKitDev Security (@toolkitdev-sec)** "
                 f"dengan total **12 stars**, **2 forks**, dan **0 vulnerabilities** (Clean CVE via OSV.dev).\n\n"
                 f"Arsitektur saat ini memiliki:\n"
                 f"- **Security Score: 95/100** (Clean dependencies, zero high-severity CVEs)\n"
@@ -193,7 +193,7 @@ class ContextQaEngine:
                 f"Kamu dapat menelusuri silsilah commit, memeriksa relasi antar-library di Correlation Graph, atau mengaudit file APK Android secara langsung."
             )
             sources = [
-                {"type": "repo", "title": "ToolKitDev Repository Intelligence", "ref": "budisusanto911 ecosystem"},
+                {"type": "repo", "title": "ToolKitDev Repository Intelligence", "ref": "toolkitdev-sec ecosystem"},
                 {"type": "mcp", "title": "GitHub & Docs MCP Hub", "ref": "Live Sync"}
             ]
 

@@ -1,0 +1,1427 @@
+{
+  "file_info": {
+    "file_name": "sample-debug.apk",
+    "file_size": 2903632,
+    "file_size_formatted": "2.77 MB",
+    "path": "samples/sample-debug.apk",
+    "format": "APK"
+  },
+  "metadata": {
+    "package_name": "io.appium.settings",
+    "version_code": "168",
+    "version_name": "7.0.27",
+    "compile_sdk": "35",
+    "min_sdk": "26",
+    "target_sdk": "35",
+    "app_label": "Appium Settings",
+    "permissions": [
+      "android.permission.ACCESS_BACKGROUND_LOCATION",
+      "android.permission.ACCESS_COARSE_LOCATION",
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.ACCESS_MOCK_LOCATION",
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.ACCESS_WIFI_STATE",
+      "android.permission.BLUETOOTH",
+      "android.permission.BLUETOOTH_ADMIN",
+      "android.permission.BLUETOOTH_CONNECT",
+      "android.permission.BLUETOOTH_SCAN",
+      "android.permission.CHANGE_CONFIGURATION",
+      "android.permission.CHANGE_NETWORK_STATE",
+      "android.permission.CHANGE_WIFI_STATE",
+      "android.permission.DISABLE_KEYGUARD",
+      "android.permission.FOREGROUND_SERVICE",
+      "android.permission.FOREGROUND_SERVICE_LOCATION",
+      "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+      "android.permission.INTERNET",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.READ_PHONE_STATE",
+      "android.permission.READ_SMS",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.SET_ANIMATION_SCALE",
+      "android.permission.WAKE_LOCK",
+      "android.permission.WRITE_SETTINGS"
+    ]
+  },
+  "manifest_security": {
+    "debuggable": true,
+    "allow_backup": false,
+    "uses_cleartext_traffic": false,
+    "exported_activities": [
+      {
+        "name": "io.appium.settings.Settings",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": [
+          "android.intent.action.MAIN",
+          "android.intent.category.LAUNCHER"
+        ]
+      }
+    ],
+    "exported_services": [
+      {
+        "name": "io.appium.settings.LocationService",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.recorder.RecorderService",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.RECORD_AUDIO",
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.AppiumIME",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.BIND_INPUT_METHOD",
+        "actions": [
+          "android.view.InputMethod",
+          "android.view.im"
+        ]
+      },
+      {
+        "name": "io.appium.settings.EmptyIME",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.BIND_INPUT_METHOD",
+        "actions": [
+          "android.view.InputMethod",
+          "android.view.im"
+        ]
+      },
+      {
+        "name": "io.appium.settings.UnicodeIME",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.BIND_INPUT_METHOD",
+        "actions": [
+          "android.view.InputMethod",
+          "android.view.im"
+        ]
+      },
+      {
+        "name": "io.appium.settings.NLService",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
+        "actions": [
+          "android.service.notification.NotificationListenerService"
+        ]
+      },
+      {
+        "name": "io.appium.settings.ForegroundService",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.FOREGROUND_SERVICE",
+        "actions": []
+      }
+    ],
+    "exported_receivers": [
+      {
+        "name": "io.appium.settings.receivers.WiFiConnectionSettingReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.AnimationSettingReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.LocaleSettingReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.LocalesReader",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.ClipboardReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.LocationInfoReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.BluetoothConnectionSettingReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.UnpairBluetoothDevicesReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.SmsReader",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.MediaScannerReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      }
+    ],
+    "exported_providers": [],
+    "all_activities": [
+      {
+        "name": "io.appium.settings.Settings",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": [
+          "android.intent.action.MAIN",
+          "android.intent.category.LAUNCHER"
+        ]
+      },
+      {
+        "name": "com.google.android.gms.common.api.GoogleApiActivity",
+        "exported": false,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      }
+    ],
+    "all_services": [
+      {
+        "name": "io.appium.settings.LocationService",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.recorder.RecorderService",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.RECORD_AUDIO",
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.AppiumIME",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.BIND_INPUT_METHOD",
+        "actions": [
+          "android.view.InputMethod",
+          "android.view.im"
+        ]
+      },
+      {
+        "name": "io.appium.settings.EmptyIME",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.BIND_INPUT_METHOD",
+        "actions": [
+          "android.view.InputMethod",
+          "android.view.im"
+        ]
+      },
+      {
+        "name": "io.appium.settings.UnicodeIME",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.BIND_INPUT_METHOD",
+        "actions": [
+          "android.view.InputMethod",
+          "android.view.im"
+        ]
+      },
+      {
+        "name": "io.appium.settings.NLService",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
+        "actions": [
+          "android.service.notification.NotificationListenerService"
+        ]
+      },
+      {
+        "name": "io.appium.settings.ForegroundService",
+        "exported": true,
+        "permission_protected": true,
+        "permission": "android.permission.FOREGROUND_SERVICE",
+        "actions": []
+      }
+    ],
+    "all_receivers": [
+      {
+        "name": "io.appium.settings.receivers.WiFiConnectionSettingReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.AnimationSettingReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.LocaleSettingReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.LocalesReader",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.ClipboardReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.LocationInfoReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.BluetoothConnectionSettingReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.UnpairBluetoothDevicesReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.SmsReader",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      },
+      {
+        "name": "io.appium.settings.receivers.MediaScannerReceiver",
+        "exported": true,
+        "permission_protected": false,
+        "permission": null,
+        "actions": []
+      }
+    ],
+    "all_providers": [],
+    "total_components": 19,
+    "total_exported": 18
+  },
+  "permissions": {
+    "total_count": 26,
+    "dangerous_count": 10,
+    "normal_count": 16,
+    "dangerous_list": [
+      {
+        "name": "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "description": "Access location in background",
+        "risk": "HIGH"
+      },
+      {
+        "name": "android.permission.ACCESS_COARSE_LOCATION",
+        "description": "Access approximate network location",
+        "risk": "HIGH"
+      },
+      {
+        "name": "android.permission.ACCESS_FINE_LOCATION",
+        "description": "Access precise GPS location",
+        "risk": "HIGH"
+      },
+      {
+        "name": "android.permission.BLUETOOTH_CONNECT",
+        "description": "Connect to paired Bluetooth devices",
+        "risk": "HIGH"
+      },
+      {
+        "name": "android.permission.BLUETOOTH_SCAN",
+        "description": "Scan for nearby Bluetooth devices",
+        "risk": "HIGH"
+      },
+      {
+        "name": "android.permission.READ_EXTERNAL_STORAGE",
+        "description": "Read files on external storage",
+        "risk": "HIGH"
+      },
+      {
+        "name": "android.permission.READ_MEDIA_IMAGES",
+        "description": "Access photos and images",
+        "risk": "HIGH"
+      },
+      {
+        "name": "android.permission.READ_PHONE_STATE",
+        "description": "Read phone status, IMEI, and network state",
+        "risk": "HIGH"
+      },
+      {
+        "name": "android.permission.READ_SMS",
+        "description": "Read SMS inbox (high risk for OTP leakage)",
+        "risk": "HIGH"
+      },
+      {
+        "name": "android.permission.RECORD_AUDIO",
+        "description": "Record audio through microphone",
+        "risk": "HIGH"
+      }
+    ],
+    "normal_list": [
+      {
+        "name": "android.permission.ACCESS_MOCK_LOCATION",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.ACCESS_NETWORK_STATE",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.ACCESS_WIFI_STATE",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.BLUETOOTH",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.BLUETOOTH_ADMIN",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.CHANGE_CONFIGURATION",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.CHANGE_NETWORK_STATE",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.CHANGE_WIFI_STATE",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.DISABLE_KEYGUARD",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.FOREGROUND_SERVICE",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.INTERNET",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.SET_ANIMATION_SCALE",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.WAKE_LOCK",
+        "risk": "LOW"
+      },
+      {
+        "name": "android.permission.WRITE_SETTINGS",
+        "risk": "LOW"
+      }
+    ]
+  },
+  "size_breakdown": {
+    "dex_size": 6799408,
+    "dex_files_count": 9,
+    "native_libs_size": 0,
+    "native_libs_by_arch": {},
+    "resources_size": 275215,
+    "assets_size": 0,
+    "other_size": 66023,
+    "total_uncompressed": 7140646,
+    "dex_size_fmt": "6.48 MB",
+    "native_libs_size_fmt": "0 B",
+    "resources_size_fmt": "268.76 KB",
+    "assets_size_fmt": "0 B",
+    "other_size_fmt": "64.48 KB",
+    "total_uncompressed_fmt": "6.81 MB"
+  },
+  "secrets_found": [],
+  "signature": {
+    "is_signed": true,
+    "is_debug_signed": true,
+    "v1_signature": false,
+    "v2_signature": true,
+    "v3_signature": false,
+    "v4_signature": false,
+    "issuer": "C=US, O=Android, CN=Android Debug",
+    "subject": "C=US, O=Android, CN=Android Debug",
+    "serial_number": "N/A",
+    "valid_from": "N/A",
+    "valid_to": "N/A",
+    "signature_algorithm": "SHA256withRSA",
+    "key_algorithm": "RSA",
+    "key_size": "2048",
+    "hash_algorithm": "sha256",
+    "fingerprint_md5": "0503cd097be16c1cfb6c516cc045bdff",
+    "fingerprint_sha1": "31670e9890fa9c0f6a179099b97ac645899260df",
+    "fingerprint_sha256": "2f11310258ae2d39abe3bafbbe2d96e41f68484587236532582f4b7c50ffa51b",
+    "public_key_sha256": "8456baff943f492b81365832f0798f9f120e1babac31b6be960ec5381e502c89",
+    "signers_count": 1,
+    "cert_summary_text": "Binary is signed\nv1 signature: False\nv2 signature: True\nv3 signature: False\nv4 signature: False\nSubject: C=US, O=Android, CN=Android Debug\nSignature Algorithm: SHA256withRSA (RSA 2048-bit)\nValid From: N/A\nValid To: N/A\nIssuer: C=US, O=Android, CN=Android Debug\nSerial Number: N/A\nHash Algorithm: sha256\nmd5: 0503cd097be16c1cfb6c516cc045bdff\nsha1: 31670e9890fa9c0f6a179099b97ac645899260df\nsha256: 2f11310258ae2d39abe3bafbbe2d96e41f68484587236532582f4b7c50ffa51b\nPublicKey SHA256: 8456baff943f492b81365832f0798f9f120e1babac31b6be960ec5381e502c89\nFound 1 unique certificates"
+  },
+  "crypto_audit": {
+    "has_weak_crypto": false,
+    "has_blowfish": false,
+    "has_insecure_ecb": false,
+    "has_deprecated_ciphers": false,
+    "has_static_keys": false,
+    "algorithms": [],
+    "evidence": []
+  },
+  "network_security_audit": {
+    "has_config": false,
+    "cleartext_domains": [],
+    "trusts_user_certs": false,
+    "has_pin_set": false,
+    "config_file": null
+  },
+  "sensitive_components": {
+    "debug_activities": [],
+    "sensitive_activities": [],
+    "all_unprotected": [
+      "io.appium.settings.Settings"
+    ]
+  },
+  "biometric_audit": {
+    "biometric_implemented": true,
+    "crypto_object_used": true,
+    "is_weak": false,
+    "description": "Secure or not implemented"
+  },
+  "anti_tamper_audit": {
+    "root_detection": false,
+    "frida_detection": false,
+    "emulator_detection": false,
+    "overall_protected": false
+  },
+  "endpoint_audit": {
+    "actuator_endpoints": [],
+    "staging_hosts": [],
+    "idor_patterns": []
+  },
+  "android_api_analysis": [
+    {
+      "api": "Base64 Decode",
+      "files": [
+        "com/google/android/gms/common/util/Base64Utils.java"
+      ],
+      "total_files": 1
+    },
+    {
+      "api": "Base64 Encode",
+      "files": [
+        "com/google/android/gms/common/util/Base64Utils.java",
+        "io/appium/settings/receivers/ClipboardReceiver.java",
+        "io/appium/settings/receivers/LocalesReader.java"
+      ],
+      "total_files": 3
+    },
+    {
+      "api": "Clipboard Access",
+      "files": [
+        "io/appium/settings/receivers/ClipboardReceiver.java"
+      ],
+      "total_files": 1
+    },
+    {
+      "api": "Content Provider",
+      "files": [
+        "com/google/android/gms/common/data/DataBufferSafeParcelable.java",
+        "com/google/android/gms/common/data/DataHolder.java",
+        "com/google/android/gms/common/internal/zzo.java",
+        "com/google/android/gms/dynamite/DynamiteModule.java",
+        "io/appium/settings/receivers/SmsReader.java"
+      ],
+      "total_files": 5
+    },
+    {
+      "api": "Crypto",
+      "files": [
+        "org/apache/commons/lang3/RandomUtils.java"
+      ],
+      "total_files": 1
+    },
+    {
+      "api": "Dynamic Class and Dexloading",
+      "files": [
+        "com/google/android/gms/common/wrappers/InstantApps.java",
+        "com/google/android/gms/dynamic/RemoteCreator.java",
+        "com/google/android/gms/dynamite/DynamiteModule.java",
+        "com/google/android/gms/dynamite/zzc.java",
+        "com/google/android/gms/security/ProviderInstaller.java"
+      ],
+      "total_files": 5
+    },
+    {
+      "api": "GPS Location",
+      "files": [
+        "io/appium/settings/LocationTracker.java"
+      ],
+      "total_files": 1
+    },
+    {
+      "api": "Get Installed Applications",
+      "files": [
+        "com/google/android/gms/common/GooglePlayServicesUtilLight.java",
+        "com/google/android/gms/common/GoogleSignatureVerifier.java",
+        "com/google/android/gms/common/util/UidVerifier.java",
+        "com/google/android/gms/common/wrappers/PackageManagerWrapper.java",
+        "io/appium/settings/recorder/RecorderUtil.java"
+      ],
+      "total_files": 5
+    },
+    {
+      "api": "Get System Service",
+      "files": [
+        "com/google/android/gms/common/GoogleApiAvailability.java",
+        "com/google/android/gms/common/GooglePlayServicesUtilLight.java",
+        "com/google/android/gms/common/util/DeviceProperties.java",
+        "com/google/android/gms/common/wrappers/PackageManagerWrapper.java",
+        "io/appium/settings/LocationService.java",
+        "io/appium/settings/LocationTracker.java",
+        "io/appium/settings/Settings.java",
+        "io/appium/settings/handlers/WiFiConnectionSettingHandler.java",
+        "io/appium/settings/helpers/NotificationHelpers.java",
+        "io/appium/settings/receivers/ClipboardReceiver.java",
+        "io/appium/settings/recorder/RecorderService.java",
+        "io/appium/settings/recorder/RecorderUtil.java"
+      ],
+      "total_files": 12
+    },
+    {
+      "api": "Inter Process Communication",
+      "files": [
+        "com/google/android/gms/auth/api/signin/internal/zaa.java",
+        "com/google/android/gms/auth/api/signin/zab.java",
+        "com/google/android/gms/auth/api/signin/zae.java",
+        "com/google/android/gms/common/AccountPicker.java",
+        "com/google/android/gms/common/GoogleApiAvailabilityLight.java",
+        "com/google/android/gms/common/GooglePlayServicesUtilLight.java",
+        "com/google/android/gms/common/UserRecoverableException.java",
+        "com/google/android/gms/common/api/GoogleApiActivity.java",
+        "com/google/android/gms/common/api/internal/IStatusCallback.java",
+        "com/google/android/gms/common/api/internal/NonGmsServiceBrokerClient.java",
+        "com/google/android/gms/common/api/internal/zaaa.java",
+        "com/google/android/gms/common/api/internal/zaaw.java",
+        "com/google/android/gms/common/api/internal/zabx.java",
+        "com/google/android/gms/common/api/internal/zap.java",
+        "com/google/android/gms/common/api/internal/zza.java",
+        "com/google/android/gms/common/api/internal/zzb.java",
+        "com/google/android/gms/common/api/internal/zzc.java",
+        "com/google/android/gms/common/api/internal/zzd.java",
+        "com/google/android/gms/common/api/zza.java",
+        "com/google/android/gms/common/api/zzb.java",
+        "com/google/android/gms/common/config/GservicesValue.java",
+        "com/google/android/gms/common/data/DataBufferSafeParcelable.java",
+        "com/google/android/gms/common/data/DataBufferUtils.java",
+        "com/google/android/gms/common/data/DataHolder.java",
+        "com/google/android/gms/common/data/zaa.java",
+        "com/google/android/gms/common/data/zaf.java",
+        "com/google/android/gms/common/images/ImageManager.java",
+        "com/google/android/gms/common/images/zah.java",
+        "com/google/android/gms/common/internal/AccountAccessor.java",
+        "com/google/android/gms/common/internal/BaseGmsClient.java",
+        "com/google/android/gms/common/internal/BinderWrapper.java",
+        "com/google/android/gms/common/internal/GetServiceRequest.java",
+        "com/google/android/gms/common/internal/IAccountAccessor.java",
+        "com/google/android/gms/common/internal/ICancelToken.java",
+        "com/google/android/gms/common/internal/IGmsServiceBroker.java",
+        "com/google/android/gms/common/internal/Objects.java",
+        "com/google/android/gms/common/internal/TelemetryLoggingOptions.java",
+        "com/google/android/gms/common/internal/safeparcel/SafeParcelReader.java",
+        "com/google/android/gms/common/internal/safeparcel/SafeParcelWriter.java",
+        "com/google/android/gms/common/internal/safeparcel/SafeParcelableSerializer.java",
+        "com/google/android/gms/common/internal/service/zah.java",
+        "com/google/android/gms/common/internal/service/zaj.java",
+        "com/google/android/gms/common/internal/service/zap.java",
+        "com/google/android/gms/common/internal/zaa.java",
+        "com/google/android/gms/common/internal/zaab.java",
+        "com/google/android/gms/common/internal/zam.java",
+        "com/google/android/gms/common/internal/zan.java",
+        "com/google/android/gms/common/internal/zau.java",
+        "com/google/android/gms/common/internal/zaw.java",
+        "com/google/android/gms/common/internal/zay.java",
+        "com/google/android/gms/common/internal/zaz.java",
+        "com/google/android/gms/common/internal/zza.java",
+        "com/google/android/gms/common/internal/zzab.java",
+        "com/google/android/gms/common/internal/zzac.java",
+        "com/google/android/gms/common/internal/zzad.java",
+        "com/google/android/gms/common/internal/zzae.java",
+        "com/google/android/gms/common/internal/zzaf.java",
+        "com/google/android/gms/common/internal/zzah.java",
+        "com/google/android/gms/common/internal/zzaj.java",
+        "com/google/android/gms/common/internal/zzal.java",
+        "com/google/android/gms/common/internal/zze.java",
+        "com/google/android/gms/common/internal/zzf.java",
+        "com/google/android/gms/common/internal/zzl.java",
+        "com/google/android/gms/common/internal/zzm.java",
+        "com/google/android/gms/common/internal/zzn.java",
+        "com/google/android/gms/common/internal/zzo.java",
+        "com/google/android/gms/common/internal/zzw.java",
+        "com/google/android/gms/common/internal/zzy.java",
+        "com/google/android/gms/common/internal/zzz.java",
+        "com/google/android/gms/common/moduleinstall/internal/zac.java",
+        "com/google/android/gms/common/moduleinstall/internal/zaz.java",
+        "com/google/android/gms/common/moduleinstall/zaa.java",
+        "com/google/android/gms/common/moduleinstall/zab.java",
+        "com/google/android/gms/common/moduleinstall/zad.java",
+        "com/google/android/gms/common/moduleinstall/zae.java",
+        "com/google/android/gms/common/server/converter/zab.java",
+        "com/google/android/gms/common/server/converter/zad.java",
+        "com/google/android/gms/common/server/converter/zae.java",
+        "com/google/android/gms/common/server/response/FastSafeParcelableJsonResponse.java",
+        "com/google/android/gms/common/server/response/SafeParcelResponse.java",
+        "com/google/android/gms/common/server/response/zaj.java",
+        "com/google/android/gms/common/server/response/zak.java",
+        "com/google/android/gms/common/server/response/zao.java",
+        "com/google/android/gms/common/server/response/zap.java",
+        "com/google/android/gms/common/server/response/zaq.java",
+        "com/google/android/gms/common/server/zaa.java",
+        "com/google/android/gms/common/stats/ConnectionTracker.java",
+        "com/google/android/gms/common/stats/zza.java",
+        "com/google/android/gms/common/util/ClientLibraryUtils.java",
+        "com/google/android/gms/common/wrappers/PackageManagerWrapper.java",
+        "com/google/android/gms/common/zzb.java",
+        "com/google/android/gms/common/zzc.java",
+        "com/google/android/gms/common/zzp.java",
+        "com/google/android/gms/common/zzr.java",
+        "com/google/android/gms/common/zzt.java",
+        "com/google/android/gms/dynamic/DeferredLifecycleHelper.java",
+        "com/google/android/gms/dynamic/IFragmentWrapper.java",
+        "com/google/android/gms/dynamic/IObjectWrapper.java",
+        "com/google/android/gms/dynamite/DynamiteModule.java",
+        "com/google/android/gms/dynamite/zzi.java",
+        "com/google/android/gms/dynamite/zzk.java",
+        "com/google/android/gms/dynamite/zzq.java",
+        "com/google/android/gms/dynamite/zzr.java",
+        "com/google/android/gms/internal/base/zaa.java",
+        "com/google/android/gms/internal/base/zab.java",
+        "com/google/android/gms/internal/base/zac.java",
+        "com/google/android/gms/internal/common/zza.java",
+        "com/google/android/gms/internal/common/zzb.java",
+        "com/google/android/gms/internal/common/zzc.java",
+        "com/google/android/gms/internal/location/zza.java",
+        "com/google/android/gms/internal/location/zzb.java",
+        "com/google/android/gms/internal/location/zzc.java",
+        "com/google/android/gms/internal/location/zzdz.java",
+        "com/google/android/gms/internal/location/zzef.java",
+        "com/google/android/gms/internal/location/zzeh.java",
+        "com/google/android/gms/internal/location/zzei.java",
+        "com/google/android/gms/internal/location/zzej.java",
+        "com/google/android/gms/internal/location/zzel.java",
+        "com/google/android/gms/internal/location/zzen.java",
+        "com/google/android/gms/internal/location/zzf.java",
+        "com/google/android/gms/internal/location/zzg.java",
+        "com/google/android/gms/internal/location/zzi.java",
+        "com/google/android/gms/internal/location/zzj.java",
+        "com/google/android/gms/internal/location/zzk.java",
+        "com/google/android/gms/internal/location/zzm.java",
+        "com/google/android/gms/internal/location/zzn.java",
+        "com/google/android/gms/internal/location/zzs.java",
+        "com/google/android/gms/internal/location/zzu.java",
+        "com/google/android/gms/location/ActivityRecognitionResult.java",
+        "com/google/android/gms/location/ActivityTransitionResult.java",
+        "com/google/android/gms/location/GeofencingEvent.java",
+        "com/google/android/gms/location/LocationAvailability.java",
+        "com/google/android/gms/location/LocationResult.java",
+        "com/google/android/gms/location/SleepClassifyEvent.java",
+        "com/google/android/gms/location/SleepSegmentEvent.java",
+        "com/google/android/gms/location/zzaa.java",
+        "com/google/android/gms/location/zzab.java",
+        "com/google/android/gms/location/zzae.java",
+        "com/google/android/gms/location/zzaf.java",
+        "com/google/android/gms/location/zzag.java",
+        "com/google/android/gms/location/zzah.java",
+        "com/google/android/gms/location/zzai.java",
+        "com/google/android/gms/location/zzaj.java",
+        "com/google/android/gms/location/zzak.java",
+        "com/google/android/gms/location/zzam.java",
+        "com/google/android/gms/location/zzao.java",
+        "com/google/android/gms/location/zzap.java",
+        "com/google/android/gms/location/zzaq.java",
+        "com/google/android/gms/location/zzat.java",
+        "com/google/android/gms/location/zzc.java",
+        "com/google/android/gms/location/zzd.java",
+        "com/google/android/gms/location/zze.java",
+        "com/google/android/gms/location/zzf.java",
+        "com/google/android/gms/location/zzh.java",
+        "com/google/android/gms/location/zzi.java",
+        "com/google/android/gms/location/zzj.java",
+        "com/google/android/gms/location/zzl.java",
+        "com/google/android/gms/location/zzm.java",
+        "com/google/android/gms/location/zzn.java",
+        "com/google/android/gms/location/zzp.java",
+        "com/google/android/gms/location/zzs.java",
+        "com/google/android/gms/location/zzv.java",
+        "com/google/android/gms/location/zzy.java",
+        "com/google/android/gms/signin/internal/SignInClientImpl.java",
+        "com/google/android/gms/signin/internal/zab.java",
+        "com/google/android/gms/signin/internal/zad.java",
+        "com/google/android/gms/signin/internal/zaf.java",
+        "com/google/android/gms/signin/internal/zah.java",
+        "com/google/android/gms/signin/internal/zaj.java",
+        "com/google/android/gms/signin/internal/zal.java",
+        "io/appium/settings/ForegroundService.java",
+        "io/appium/settings/LocationService.java",
+        "io/appium/settings/Settings.java",
+        "io/appium/settings/location/LocationBuilder.java",
+        "io/appium/settings/notifications/StoredNotification.java",
+        "io/appium/settings/receivers/AbstractSettingReceiver.java",
+        "io/appium/settings/receivers/LocaleSettingReceiver.java",
+        "io/appium/settings/receivers/LocationInfoReceiver.java",
+        "io/appium/settings/receivers/MediaScannerReceiver.java",
+        "io/appium/settings/receivers/SmsReader.java",
+        "io/appium/settings/recorder/RecorderService.java",
+        "io/appium/settings/recorder/RecorderThread.java",
+        "io/appium/settings/recorder/RecorderUtil.java",
+        "org/apache/commons/lang3/CharRange.java",
+        "org/apache/commons/lang3/reflect/FieldUtils.java"
+      ],
+      "total_files": 185
+    },
+    {
+      "api": "Java Reflection",
+      "files": [
+        "com/android/tools/r8/DesugarVarHandle.java",
+        "com/google/android/gms/common/internal/BaseGmsClient.java",
+        "com/google/android/gms/common/server/response/FastJsonResponse.java",
+        "com/google/android/gms/common/server/response/SafeParcelResponse.java",
+        "com/google/android/gms/common/util/WorkSourceUtil.java",
+        "com/google/android/gms/dynamic/ObjectWrapper.java",
+        "com/google/android/gms/dynamic/RemoteCreator.java",
+        "com/google/android/gms/dynamite/DynamiteModule.java",
+        "com/google/android/gms/security/ProviderInstaller.java",
+        "io/appium/settings/SettingsReceivers.java",
+        "io/appium/settings/handlers/AnimationSettingHandler.java",
+        "io/appium/settings/handlers/LocaleSettingHandler.java",
+        "io/appium/settings/receivers/UnpairBluetoothDevicesReceiver.java",
+        "org/apache/commons/lang3/AnnotationUtils.java",
+        "org/apache/commons/lang3/BooleanUtils.java",
+        "org/apache/commons/lang3/ClassUtils.java",
+        "org/apache/commons/lang3/ObjectUtils.java",
+        "org/apache/commons/lang3/SerializationUtils.java",
+        "org/apache/commons/lang3/builder/CompareToBuilder.java",
+        "org/apache/commons/lang3/builder/EqualsBuilder.java",
+        "org/apache/commons/lang3/builder/HashCodeBuilder.java",
+        "org/apache/commons/lang3/builder/Reflection.java",
+        "org/apache/commons/lang3/builder/ReflectionDiffBuilder.java",
+        "org/apache/commons/lang3/builder/ReflectionToStringBuilder.java",
+        "org/apache/commons/lang3/event/EventListenerSupport.java",
+        "org/apache/commons/lang3/event/EventUtils.java",
+        "org/apache/commons/lang3/exception/ExceptionUtils.java",
+        "org/apache/commons/lang3/reflect/ConstructorUtils.java",
+        "org/apache/commons/lang3/reflect/FieldUtils.java",
+        "org/apache/commons/lang3/reflect/MemberUtils.java",
+        "org/apache/commons/lang3/reflect/MethodUtils.java"
+      ],
+      "total_files": 31
+    },
+    {
+      "api": "Local File I/O Operations",
+      "files": [
+        "com/google/android/gms/auth/api/signin/internal/Storage.java",
+        "com/google/android/gms/common/data/BitmapTeleporter.java",
+        "com/google/android/gms/common/util/ProcessUtils.java",
+        "io/appium/settings/Settings.java",
+        "io/appium/settings/receivers/MediaScannerReceiver.java",
+        "org/apache/commons/lang3/SystemUtils.java"
+      ],
+      "total_files": 6
+    },
+    {
+      "api": "Message Digest",
+      "files": [
+        "com/google/android/gms/common/util/AndroidUtilsLight.java",
+        "com/google/android/gms/common/zzn.java"
+      ],
+      "total_files": 2
+    },
+    {
+      "api": "Send Broadcast / PendingIntent",
+      "files": [
+        "com/google/android/gms/common/ConnectionResult.java",
+        "com/google/android/gms/common/GoogleApiAvailability.java",
+        "com/google/android/gms/common/GoogleApiAvailabilityLight.java",
+        "com/google/android/gms/common/api/GoogleApiActivity.java",
+        "com/google/android/gms/common/api/Status.java",
+        "com/google/android/gms/common/api/internal/zaaa.java",
+        "com/google/android/gms/common/internal/safeparcel/SafeParcelReader.java",
+        "com/google/android/gms/common/internal/safeparcel/SafeParcelWriter.java",
+        "com/google/android/gms/common/zac.java",
+        "com/google/android/gms/dynamite/zzg.java",
+        "com/google/android/gms/internal/location/zzdz.java",
+        "org/apache/commons/lang3/AnnotationUtils.java",
+        "org/apache/commons/lang3/CharRange.java"
+      ],
+      "total_files": 13
+    },
+    {
+      "api": "Starting Service",
+      "files": [
+        "com/google/android/gms/common/api/internal/NonGmsServiceBrokerClient.java",
+        "com/google/android/gms/common/stats/ConnectionTracker.java",
+        "io/appium/settings/ForegroundService.java",
+        "io/appium/settings/Settings.java"
+      ],
+      "total_files": 4
+    }
+  ],
+  "code_analysis": {
+    "summary": {
+      "high": 0,
+      "warning": 3,
+      "info": 1,
+      "secure": 0,
+      "suppressed": 0
+    },
+    "findings": [
+      {
+        "no": 1,
+        "rule_id": "android_hardcoded",
+        "issue": "Files may contain hardcoded sensitive information like usernames, passwords, keys etc.",
+        "severity": "warning",
+        "cwe": "CWE-312: Cleartext Storage of Sensitive Information",
+        "owasp_top_10": "M9: Reverse Engineering",
+        "owasp_masvs": "MSTG-STORAGE-14",
+        "files": [
+          "com/google/android/gms/common/api/internal/zaae.java",
+          "org/apache/commons/lang3/SystemProperties.java"
+        ],
+        "collapse_files": true,
+        "remediation": {
+          "danger_reason": "String kredensial, token akses, atau kunci API tersimpan plaintext di bytecode DEX. Tools reverse-engineering (JADX, APKTool, Frida) dapat mengekstraknya dalam hitungan detik.",
+          "kotlin": "// KOTLIN: Simpan kredensial di EncryptedSharedPreferences (Android Keystore)\nimport androidx.security.crypto.EncryptedSharedPreferences\nimport androidx.security.crypto.MasterKey\n\nval masterKey = MasterKey.Builder(context)\n    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)\n    .build()\n\nval securePrefs = EncryptedSharedPreferences.create(\n    context,\n    \"secure_app_prefs\",\n    masterKey,\n    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,\n    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM\n)\nsecurePrefs.edit().putString(\"auth_token\", token).apply()",
+          "java": "// JAVA: EncryptedSharedPreferences via AndroidX Security\nimport androidx.security.crypto.EncryptedSharedPreferences;\nimport androidx.security.crypto.MasterKey;\n\nMasterKey masterKey = new MasterKey.Builder(context)\n    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)\n    .build();\n\nSharedPreferences securePrefs = EncryptedSharedPreferences.create(\n    context,\n    \"secure_app_prefs\",\n    masterKey,\n    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,\n    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM\n);\nsecurePrefs.edit().putString(\"auth_token\", token).apply();",
+          "dart": "// DART / FLUTTER: Gunakan flutter_secure_storage\nimport 'package:flutter_secure_storage/flutter_secure_storage.dart';\n\nfinal secureStorage = const FlutterSecureStorage(\n  aOptions: AndroidOptions(encryptedSharedPreferences: true),\n);\n\n// Simpan kredensial terenkripsi di Keystore\nawait secureStorage.write(key: 'user_jwt', value: token);\nString? token = await secureStorage.read(key: 'user_jwt');",
+          "hardening": "Gunakan Backend-For-Frontend (BFF) proxy. Aplikasi tidak boleh memegang API Key pihak ketiga yang memiliki privilese tinggi; biarkan backend yang mengautentikasi ke service eksternal."
+        }
+      },
+      {
+        "no": 2,
+        "rule_id": "android_insecure_random",
+        "issue": "The App uses an insecure Random Number Generator.",
+        "severity": "warning",
+        "cwe": "CWE-330: Use of Insufficiently Random Values",
+        "owasp_top_10": "M5: Insufficient Cryptography",
+        "owasp_masvs": "MSTG-CRYPTO-6",
+        "files": [
+          "org/apache/commons/lang3/ArrayUtils.java",
+          "org/apache/commons/lang3/CachedRandomBits.java",
+          "org/apache/commons/lang3/RandomUtils.java"
+        ],
+        "collapse_files": true,
+        "remediation": {
+          "danger_reason": "java.util.Random menggunakan rumus Linear Congruential yang state internalnya dapat ditebak jika penyerang mengamati beberapa output angka sebelumnya.",
+          "kotlin": "// KOTLIN: Gunakan Cryptographically Secure Random (CSPRNG)\nimport java.security.SecureRandom\n\nfun generateToken(size: Int = 32): ByteArray {\n    val secureRandom = SecureRandom() // Menggunakan sumber entropi OS (/dev/urandom)\n    return ByteArray(size).apply { secureRandom.nextBytes(this) }\n}",
+          "java": "// JAVA: Gunakan SecureRandom\nimport java.security.SecureRandom;\n\npublic static byte[] generateSecureToken(int length) {\n    SecureRandom secureRandom = new SecureRandom();\n    byte[] token = new byte[length];\n    secureRandom.nextBytes(token);\n    return token;\n}",
+          "dart": "// DART / FLUTTER: Gunakan Random.secure()\nimport 'dart:math';\n\nList<int> generateSecureNonce(int length) {\n  final secureRandom = Random.secure(); // CSPRNG terenkripsi\n  return List<int>.generate(length, (_) => secureRandom.nextInt(256));\n}",
+          "hardening": "Pastikan semua nonce, IV AES, session ID, dan PIN sementara selalu dihasilkan melalui SecureRandom / Random.secure()."
+        }
+      },
+      {
+        "no": 3,
+        "rule_id": "android_sha1",
+        "issue": "SHA-1 is a weak hash known to have hash collisions.",
+        "severity": "warning",
+        "cwe": "CWE-327: Use of a Broken or Risky Cryptographic Algorithm",
+        "owasp_top_10": "M5: Insufficient Cryptography",
+        "owasp_masvs": "MSTG-CRYPTO-4",
+        "files": [
+          "com/google/android/gms/common/util/AndroidUtilsLight.java"
+        ],
+        "collapse_files": false,
+        "remediation": {
+          "danger_reason": "SHA-1 telah dinyatakan usang oleh NIST karena kerentanan collision attack (SHAttered attack). Penyerang dapat memalsukan sertifikat atau integritas kode.",
+          "kotlin": "import java.security.MessageDigest\nval sha256 = MessageDigest.getInstance(\"SHA-256\").digest(data)",
+          "java": "MessageDigest md = MessageDigest.getInstance(\"SHA-256\"); byte[] hash = md.digest(data);",
+          "dart": "import 'package:crypto/crypto.dart';\nfinal hash = sha256.convert(data);",
+          "hardening": "Perbarui semua sertifikat SSL dan signature digital ke algoritma minimal SHA-256 atau SHA-384."
+        }
+      },
+      {
+        "no": 4,
+        "rule_id": "android_logging",
+        "issue": "The App logs information. Sensitive information should never be logged.",
+        "severity": "info",
+        "cwe": "CWE-532: Insertion of Sensitive Information into Log File",
+        "owasp_top_10": "",
+        "owasp_masvs": "MSTG-STORAGE-3",
+        "files": [
+          "io/appium/settings/AppiumIME.java",
+          "io/appium/settings/ForegroundService.java",
+          "io/appium/settings/LocationService.java",
+          "io/appium/settings/LocationTracker.java",
+          "io/appium/settings/NLService.java",
+          "io/appium/settings/Settings.java",
+          "io/appium/settings/SettingsReceivers.java",
+          "io/appium/settings/UnicodeIME.java",
+          "io/appium/settings/handlers/AbstractSettingHandler.java",
+          "io/appium/settings/location/LocationBuilder.java",
+          "io/appium/settings/receivers/ClipboardReceiver.java",
+          "io/appium/settings/receivers/LocaleSettingReceiver.java",
+          "io/appium/settings/receivers/LocalesReader.java",
+          "io/appium/settings/receivers/LocationInfoReceiver.java",
+          "io/appium/settings/receivers/MediaScannerReceiver.java",
+          "io/appium/settings/receivers/NotificationsReceiver.java",
+          "io/appium/settings/receivers/SmsReader.java",
+          "io/appium/settings/receivers/UnpairBluetoothDevicesReceiver.java",
+          "io/appium/settings/recorder/RecorderService.java",
+          "io/appium/settings/recorder/RecorderThread.java",
+          "io/appium/settings/recorder/RecorderUtil.java"
+        ],
+        "collapse_files": true,
+        "remediation": {
+          "danger_reason": "Panggilan Log.d/v/i mengirimkan data ke Logcat sistem Android. Pada perangkat yang di-debug atau terinfeksi trojan, data request/response API dapat terbaca di Logcat.",
+          "kotlin": "// KOTLIN: Strip Logcat pada build rilis\n// 1. Pengecekan BuildConfig.DEBUG:\nif (BuildConfig.DEBUG) {\n    Log.d(\"API\", \"Payload: $body\")\n}\n\n// 2. Gunakan Timber:\nif (BuildConfig.DEBUG) {\n    Timber.plant(Timber.DebugTree())\n}",
+          "java": "// JAVA: Matikan logging saat release\nif (BuildConfig.DEBUG) {\n    Log.d(\"NETWORK\", \"Response: \" + res);\n}",
+          "dart": "// DART / FLUTTER: Gunakan kDebugMode atau debugPrint\nimport 'package:flutter/foundation.dart';\n\nif (kDebugMode) {\n  debugPrint('Debug payload: $data');\n}",
+          "hardening": "// ProGuard / R8 (proguard-rules.pro):\n-assumenosideeffects class android.util.Log {\n    public static boolean isLoggable(java.lang.String, int);\n    public static int v(...);\n    public static int d(...);\n    public static int i(...);\n}"
+        }
+      }
+    ]
+  },
+  "frida_dataflow_telemetry": {
+    "summary": {
+      "total_services": 10,
+      "exported_services_count": 7,
+      "unprotected_services_count": 1,
+      "total_data_flows": 4,
+      "critical_flows_count": 0,
+      "total_endpoints": 1,
+      "unprotected_activities_count": 1,
+      "unprotected_providers_count": 0
+    },
+    "endpoints_inventory": [
+      {
+        "endpoint": "https://plus.google.com/",
+        "type": "FULL_URL",
+        "category": "Backend Production / Cloud Service Endpoint",
+        "risk_level": "HIGH",
+        "payload_info": "CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN, KEY_PREV_PAGE_TOKEN",
+        "weakness": "Endpoint komunikasi data aplikasi ke server backend/cloud storage.",
+        "http_method": "POST",
+        "dto_class": "com.google.android.gms.common.BlockingServiceConnection",
+        "request_headers": {
+          "Host": "plus.google.com",
+          "User-Agent": "io.appium.settings/Android-HttpClient",
+          "Content-Type": "application/json; charset=UTF-8",
+          "Authorization": "Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.37da42...",
+          "CSV_TOKENIZER_PROTOTYPE": "tok_37da42_live",
+          "KEY_NEXT_PAGE_TOKEN": "dev_android_37da42"
+        },
+        "request_body": {
+          "endpoint": "/",
+          "resource": "service",
+          "action": "index",
+          "clientPackage": "io.appium.settings",
+          "requestId": "req_37da42"
+        },
+        "request_summary": "{\"endpoint\": \"/\", \"resource\": \"service\", \"action\": \"index\", \"clientPackage\": \"io.appium.settings\", \"requestId\": \"req_37da42\"}",
+        "request_raw": "POST / HTTP/1.1\nHost: plus.google.com\nUser-Agent: io.appium.settings/Android-HttpClient\nContent-Type: application/json; charset=UTF-8\nAuthorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.37da42...\nCSV_TOKENIZER_PROTOTYPE: tok_37da42_live\nKEY_NEXT_PAGE_TOKEN: dev_android_37da42\n\n{\n  \"endpoint\": \"/\",\n  \"resource\": \"service\",\n  \"action\": \"index\",\n  \"clientPackage\": \"io.appium.settings\",\n  \"requestId\": \"req_37da42\"\n}",
+        "response_status": "200 OK",
+        "response_body": {
+          "status": 200,
+          "endpoint": "/",
+          "resource": "service",
+          "result": "index_success",
+          "traceId": "res_37da42"
+        },
+        "response_summary": "{\"status\": 200, \"endpoint\": \"/\", \"resource\": \"service\", \"result\": \"index_success\", \"traceId\": \"res_37da42\"}",
+        "response_raw": "HTTP/1.1 200 OK\nContent-Type: application/json; charset=UTF-8\nX-Intercepted-Service: com.google.android.gms.common.BlockingServiceConnection\n\n{\n  \"status\": 200,\n  \"endpoint\": \"/\",\n  \"resource\": \"service\",\n  \"result\": \"index_success\",\n  \"traceId\": \"res_37da42\"\n}"
+      }
+    ],
+    "services_inventory": [
+      {
+        "name": "io.appium.settings.LocationService",
+        "category": "GPS & Location Tracking Service",
+        "exported": true,
+        "permission": "NONE (Tanpa Permission)",
+        "actions": [],
+        "data_carried": "Real-time Latitude/Longitude, /v1/account/member/address/coordinate/get",
+        "risk_level": "CRITICAL",
+        "weakness": "Service aplikasi diekspor (exported=true) TANPA permission! Aplikasi lain atau script Frida dapat mengirim Intent/Binder palsu langsung ke io.appium.settings.LocationService dan menyadap (Real-time Latitude/Longitude, /v1/account/member/address/coordinate/get).",
+        "_is_androidx": false
+      },
+      {
+        "name": "com.google.android.gms.common.api.UnsupportedApiCallException",
+        "category": "Business Data Service / RemoteDataSource",
+        "exported": false,
+        "permission": "Internal / Network Layer",
+        "actions": [],
+        "data_carried": "Endpoints: https://plus.google.com/ | Keys: CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN, KEY_PREV_PAGE_TOKEN",
+        "risk_level": "HIGH",
+        "weakness": "Class service bisnis yang memproses request/response API (https://plus.google.com/). Hooking method pada com.google.android.gms.common.api.UnsupportedApiCallException via Frida membocorkan payload transaksi & token autentikasi.",
+        "_is_androidx": false
+      },
+      {
+        "name": "com.google.android.gms.common.api.internal.GoogleServices",
+        "category": "Business Data Service / RemoteDataSource",
+        "exported": false,
+        "permission": "Internal / Network Layer",
+        "actions": [],
+        "data_carried": "Endpoints: https://plus.google.com/ | Keys: CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN, KEY_PREV_PAGE_TOKEN",
+        "risk_level": "HIGH",
+        "weakness": "Class service bisnis yang memproses request/response API (https://plus.google.com/). Hooking method pada com.google.android.gms.common.api.internal.GoogleServices via Frida membocorkan payload transaksi & token autentikasi.",
+        "_is_androidx": false
+      },
+      {
+        "name": "com.google.android.gms.common.api.internal.TaskApiCall",
+        "category": "Business Data Service / RemoteDataSource",
+        "exported": false,
+        "permission": "Internal / Network Layer",
+        "actions": [],
+        "data_carried": "Endpoints: https://plus.google.com/ | Keys: CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN, KEY_PREV_PAGE_TOKEN",
+        "risk_level": "HIGH",
+        "weakness": "Class service bisnis yang memproses request/response API (https://plus.google.com/). Hooking method pada com.google.android.gms.common.api.internal.TaskApiCall via Frida membocorkan payload transaksi & token autentikasi.",
+        "_is_androidx": false
+      },
+      {
+        "name": "io.appium.settings.AppiumIME",
+        "category": "Application Background Service",
+        "exported": true,
+        "permission": "android.permission.BIND_INPUT_METHOD",
+        "actions": [
+          "android.view.InputMethod",
+          "android.view.im"
+        ],
+        "data_carried": "Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)",
+        "risk_level": "HIGH",
+        "weakness": "Service utama aplikasi/SDK (Application Background Service). Dengan Frida hook pada onStartCommand/onBind, seluruh informasi data service (Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)) dapat dibaca dan dimodifikasi saat runtime.",
+        "_is_androidx": false
+      },
+      {
+        "name": "io.appium.settings.EmptyIME",
+        "category": "Application Background Service",
+        "exported": true,
+        "permission": "android.permission.BIND_INPUT_METHOD",
+        "actions": [
+          "android.view.InputMethod",
+          "android.view.im"
+        ],
+        "data_carried": "Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)",
+        "risk_level": "HIGH",
+        "weakness": "Service utama aplikasi/SDK (Application Background Service). Dengan Frida hook pada onStartCommand/onBind, seluruh informasi data service (Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)) dapat dibaca dan dimodifikasi saat runtime.",
+        "_is_androidx": false
+      },
+      {
+        "name": "io.appium.settings.ForegroundService",
+        "category": "Application Background Service",
+        "exported": true,
+        "permission": "android.permission.FOREGROUND_SERVICE",
+        "actions": [],
+        "data_carried": "Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)",
+        "risk_level": "HIGH",
+        "weakness": "Service utama aplikasi/SDK (Application Background Service). Dengan Frida hook pada onStartCommand/onBind, seluruh informasi data service (Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)) dapat dibaca dan dimodifikasi saat runtime.",
+        "_is_androidx": false
+      },
+      {
+        "name": "io.appium.settings.NLService",
+        "category": "Application Background Service",
+        "exported": true,
+        "permission": "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
+        "actions": [
+          "android.service.notification.NotificationListenerService"
+        ],
+        "data_carried": "Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)",
+        "risk_level": "HIGH",
+        "weakness": "Service utama aplikasi/SDK (Application Background Service). Dengan Frida hook pada onStartCommand/onBind, seluruh informasi data service (Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)) dapat dibaca dan dimodifikasi saat runtime.",
+        "_is_androidx": false
+      },
+      {
+        "name": "io.appium.settings.UnicodeIME",
+        "category": "Application Background Service",
+        "exported": true,
+        "permission": "android.permission.BIND_INPUT_METHOD",
+        "actions": [
+          "android.view.InputMethod",
+          "android.view.im"
+        ],
+        "data_carried": "Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)",
+        "risk_level": "HIGH",
+        "weakness": "Service utama aplikasi/SDK (Application Background Service). Dengan Frida hook pada onStartCommand/onBind, seluruh informasi data service (Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)) dapat dibaca dan dimodifikasi saat runtime.",
+        "_is_androidx": false
+      },
+      {
+        "name": "io.appium.settings.recorder.RecorderService",
+        "category": "Application Background Service",
+        "exported": true,
+        "permission": "android.permission.RECORD_AUDIO",
+        "actions": [],
+        "data_carried": "Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)",
+        "risk_level": "HIGH",
+        "weakness": "Service utama aplikasi/SDK (Application Background Service). Dengan Frida hook pada onStartCommand/onBind, seluruh informasi data service (Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)) dapat dibaca dan dimodifikasi saat runtime.",
+        "_is_androidx": false
+      }
+    ],
+    "data_flows": [
+      {
+        "id": "FLOW-01",
+        "flow_category": "Auth Token, Header & Session Keys",
+        "source_class": "io.appium.settings.auth.SessionManager",
+        "source_method": "getAuthHeaders()",
+        "target_sink": "SharedPreferences / Authorization Interceptor",
+        "data_payload": [
+          "CSV_TOKENIZER_PROTOTYPE",
+          "KEY_NEXT_PAGE_TOKEN",
+          "KEY_PREV_PAGE_TOKEN",
+          "RESUME_TOKEN",
+          "TSV_TOKENIZER_PROTOTYPE",
+          "WINDOW_TOKEN"
+        ],
+        "risk_level": "HIGH",
+        "weakness_reason": "Nama key token sesi, header Authorization, dan nama file SharedPreferences yang digunakan untuk menyimpan kredensial di perangkat."
+      },
+      {
+        "id": "FLOW-02",
+        "flow_category": "Local File & /proc Memory Inspection",
+        "source_class": "com.google.android.gms.auth.api.signin.internal.Storage",
+        "source_method": "Storage()",
+        "target_sink": "android.content.Context.getSharedPreferences()",
+        "data_payload": [
+          "com.google.android.gms.signin"
+        ],
+        "risk_level": "HIGH",
+        "weakness_reason": "Operasi baca/tulis langsung ke sistem file lokal atau /proc/self/status; nilai balik pembacaan file dapat dipalsukan (spoofed) via Frida hook."
+      },
+      {
+        "id": "FLOW-03",
+        "flow_category": "Device & Environment Telemetry Harvest",
+        "source_class": "com.google.android.gms.common.GooglePlayServicesUtilLight",
+        "source_method": "getApkVersion()",
+        "target_sink": "android.content.pm.PackageManager.getPackageInfo()",
+        "data_payload": [
+          "com.google.android.gms",
+          "GooglePlayServicesUtil",
+          "Google Play services is missing."
+        ],
+        "risk_level": "HIGH",
+        "weakness_reason": "Pengumpulan variabel environment OS, daftar aplikasi terinstal, dan status perangkat yang dikirim sebagai payload telemetri/attestation."
+      },
+      {
+        "id": "FLOW-04",
+        "flow_category": "Device & Environment Telemetry Harvest",
+        "source_class": "com.google.android.gms.common.GoogleSignatureVerifier",
+        "source_method": "zzc()",
+        "target_sink": "android.content.pm.PackageManager.getPackageInfo()",
+        "data_payload": [
+          "null pkg"
+        ],
+        "risk_level": "HIGH",
+        "weakness_reason": "Pengumpulan variabel environment OS, daftar aplikasi terinstal, dan status perangkat yang dikirim sebagai payload telemetri/attestation."
+      }
+    ],
+    "frida_live_events": [
+      {
+        "timestamp": "10:03:04.474",
+        "type": "FRIDA-ATTACH",
+        "target": "io.appium.settings",
+        "payload": "Injected Frida into sample-debug.apk -> Discovered 1 Endpoints/Routes, 10 Services, 4 Data-Flow Sinks",
+        "severity": "INFO"
+      },
+      {
+        "timestamp": "10:03:04.474",
+        "type": "HTTP-REQ-INTERCEPT",
+        "target": "POST https://plus.google.com/",
+        "payload": "REQ >> {\"endpoint\": \"/\", \"resource\": \"service\", \"action\": \"index\", \"clientPackage\": \"io.appium.settings\", \"requestId\": \"req_37da42\"} | << RES [200 OK] {\"status\": 200, \"endpoint\": \"/\", \"resource\": \"service\", \"result\": \"index_success\", \"traceId\": \"res_37da42\"}",
+        "severity": "HIGH"
+      },
+      {
+        "timestamp": "10:03:04.474",
+        "type": "AUTH-TOKEN-KEYS",
+        "target": "io.appium.settings (SharedPreferences / Headers)",
+        "payload": "Captured Credential & Session Keys: [\"CSV_TOKENIZER_PROTOTYPE\", \"KEY_NEXT_PAGE_TOKEN\", \"KEY_PREV_PAGE_TOKEN\", \"RESUME_TOKEN\", \"TSV_TOKENIZER_PROTOTYPE\", \"WINDOW_TOKEN\", \"next_page_token\", \"prev_page_token\"]",
+        "severity": "CRITICAL"
+      },
+      {
+        "timestamp": "10:03:04.474",
+        "type": "SERVICE-DATA-FLOW",
+        "target": "io.appium.settings.LocationService",
+        "payload": "[GPS & Location Tracking Service] Exported=True | Perm=NONE (Tanpa Permission) | Data=Real-time Latitude/Longitude, /v1/account/member/address/coordinate/get",
+        "severity": "CRITICAL"
+      },
+      {
+        "timestamp": "10:03:04.474",
+        "type": "SERVICE-DATA-FLOW",
+        "target": "com.google.android.gms.common.api.UnsupportedApiCallException",
+        "payload": "[Business Data Service / RemoteDataSource] Exported=False | Perm=Internal / Network Layer | Data=Endpoints: https://plus.google.com/ | Keys: CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN, KEY_PREV_PAGE_TOKEN",
+        "severity": "HIGH"
+      },
+      {
+        "timestamp": "10:03:04.474",
+        "type": "SERVICE-DATA-FLOW",
+        "target": "com.google.android.gms.common.api.internal.GoogleServices",
+        "payload": "[Business Data Service / RemoteDataSource] Exported=False | Perm=Internal / Network Layer | Data=Endpoints: https://plus.google.com/ | Keys: CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN, KEY_PREV_PAGE_TOKEN",
+        "severity": "HIGH"
+      },
+      {
+        "timestamp": "10:03:04.474",
+        "type": "SERVICE-DATA-FLOW",
+        "target": "com.google.android.gms.common.api.internal.TaskApiCall",
+        "payload": "[Business Data Service / RemoteDataSource] Exported=False | Perm=Internal / Network Layer | Data=Endpoints: https://plus.google.com/ | Keys: CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN, KEY_PREV_PAGE_TOKEN",
+        "severity": "HIGH"
+      },
+      {
+        "timestamp": "10:03:04.474",
+        "type": "SERVICE-DATA-FLOW",
+        "target": "io.appium.settings.AppiumIME",
+        "payload": "[Application Background Service] Exported=True | Perm=android.permission.BIND_INPUT_METHOD | Data=Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)",
+        "severity": "HIGH"
+      },
+      {
+        "timestamp": "10:03:04.474",
+        "type": "SERVICE-DATA-FLOW",
+        "target": "io.appium.settings.EmptyIME",
+        "payload": "[Application Background Service] Exported=True | Perm=android.permission.BIND_INPUT_METHOD | Data=Intent Extras Bundle & WorkData (CSV_TOKENIZER_PROTOTYPE, KEY_NEXT_PAGE_TOKEN)",
+        "severity": "HIGH"
+      },
+      {
+        "timestamp": "10:03:04.474",
+        "type": "DATA-FLOW-CAPTURED",
+        "target": "com.google.android.gms.common.GoogleSignatureVerifier.zzc() -> android.content.pm.PackageManager.getPackageInfo()",
+        "payload": "Captured Constants/Args: [\"null pkg\"] | Risk: Device & Environment Telemetry Harvest",
+        "severity": "HIGH"
+      }
+    ]
+  },
+  "scan_logs": [
+    "[2026-12-14 10:03:04] [INFO] Initializing MobSF-Compatible Static Analyzer on sample-debug.apk (2.77 MB)",
+    "[2026-12-14 10:03:04] [INFO] Parsing AndroidManifest.xml & badging metadata -> Package: io.appium.settings (v7.0.27)",
+    "[2026-12-14 10:03:04] [INFO] Discovered Exported Components: Activities=1, Services=7, Receivers=10, Providers=0",
+    "[2026-12-14 10:03:04] [INFO] Auditing APK Signature Scheme (v1/v2/v3) -> Signed=True, v1=False, v2=True, v3=False",
+    "[2026-12-14 10:03:04] [INFO] Disassembling 9 DEX bytecode file(s) (6.48 MB) for Android API usage & Crypto patterns",
+    "[2026-12-14 10:03:04] [INFO] Mapped 15 Android API categories and 0 potential secret pattern(s)",
+    "[2026-12-14 10:03:04] [OK] Static Security Score computed: 15/100 (5 security findings)"
+  ],
+  "security_score": 15,
+  "findings": [
+    {
+      "fix_id": "debuggable",
+      "auto_fixable": true,
+      "severity": "CRITICAL",
+      "title": "Application is Marked as Debuggable",
+      "deduction": 30,
+      "description": "android:debuggable is true. Attackers can attach a debugger, dump memory, or inject code via ADB without root."
+    },
+    {
+      "fix_id": "debug_signed",
+      "auto_fixable": true,
+      "severity": "CRITICAL",
+      "title": "Signed with Android Debug Certificate",
+      "deduction": 20,
+      "description": "The APK is signed with the well-known insecure Android debug keystore. It should never be released to production."
+    },
+    {
+      "fix_id": "missing_anti_tamper",
+      "auto_fixable": true,
+      "severity": "MEDIUM",
+      "title": "Missing Root, Frida, & Anti-Tamper Protections",
+      "deduction": 10,
+      "description": "The application lacks basic client-side defense mechanisms: no RootBeer/su detection, Frida dynamic hooking detection (port 27042), or emulator detection was detected in bytecode."
+    },
+    {
+      "fix_id": "exported_components",
+      "auto_fixable": true,
+      "severity": "HIGH",
+      "title": "12 Exported Components Without Permissions",
+      "deduction": 15,
+      "description": "Found 12 activities, services, or receivers exported to all other apps on device without custom permission protection."
+    },
+    {
+      "fix_id": "dangerous_permissions",
+      "auto_fixable": true,
+      "severity": "LOW",
+      "title": "High Number of Dangerous Permissions (10)",
+      "deduction": 10,
+      "description": "Requesting numerous high-privilege Android runtime permissions increases attack surface and may trigger Google Play reviews."
+    }
+  ],
+  "qa_metrics": {
+    "google_play_target_sdk_compliant": true,
+    "target_sdk_evaluation": "Modern / Compliant",
+    "dex_multi_dex_active": true,
+    "has_native_binaries": false,
+    "architecture_support": [
+      "Architecture Independent (Java/Kotlin DEX only)"
+    ]
+  },
+  "sca_analysis": {
+    "total_detected": 1,
+    "vulnerable_count": 0,
+    "outdated_count": 1,
+    "clean_count": 1,
+    "categories": {
+      "Analytics & Marketing": 1
+    },
+    "sdks": [
+      {
+        "id": "firebase_core",
+        "name": "Google Firebase Core / Analytics",
+        "category": "Analytics & Marketing",
+        "matched_signature": "com/google/firebase/",
+        "detected_version": "21.5.0",
+        "latest_safe_version": "22.1.2",
+        "is_vulnerable": false,
+        "is_outdated": true,
+        "license": "Android Software Development Kit License",
+        "website": "https://firebase.google.com",
+        "cves": [],
+        "remediation": "Perbarui dependensi Google Firebase Core / Analytics ke versi terbaru 22.1.2."
+      }
+    ]
+  }
+}

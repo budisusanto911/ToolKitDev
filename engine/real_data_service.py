@@ -103,9 +103,9 @@ class RealDataService:
                 }
         else:
             login = user_data.get("login", "")
-            if login.lower() == "budisusanto911":
-                owner_name = "Mochamad Budi Susanto (@budisusanto911)"
-                bio = "Android & Mobile Engineer • Global Loyalty Indonesia (GLI)"
+            if login.lower() == "toolkitdev-sec":
+                owner_name = "ToolKitDev Security (@toolkitdev-sec)"
+                bio = "Android & Mobile Security Engineer • ToolKitDev Lab"
             else:
                 owner_name = user_data.get("name") or login
                 bio = user_data.get("bio") or ""
@@ -154,7 +154,7 @@ class RealDataService:
                 if "webview" in lname:
                     topics.extend(["android", "webview", "java"])
                 if "gli" in lname:
-                    topics.extend(["android", "gli-academy", "mobile"])
+                    topics.extend(["android", "mobile-academy", "mobile"])
                 if lang.lower() == "kotlin" and "kotlin" not in topics:
                     topics.append("kotlin")
                 if lang.lower() == "java" and "java" not in topics:
@@ -364,7 +364,7 @@ class RealDataService:
             }
         }
 
-    def scan_local_workspace(self, root_dir: str = "/home/gli-budi-agf/StudioProjects") -> Dict[str, Any]:
+    def scan_local_workspace(self, root_dir: str = "/home/workspace/Projects") -> Dict[str, Any]:
         """
         Scans local projects in StudioProjects or specified folder.
         Reads real git stats, package manifests (pubspec.yaml, package.json, requirements.txt).
@@ -569,7 +569,7 @@ class RealDataService:
         return {
             "success": True,
             "target": "Local StudioProjects",
-            "owner": "Local Machine (gli-budi-agf)",
+            "owner": "Local Machine (local-dev)",
             "avatar_url": "",
             "bio": f"Local workspace directory: {root_dir}",
             "repositories_count": len(projects),

@@ -37,12 +37,12 @@ class AuthManager:
         admin_pw = self._hash_password("ToolKitDev2026!")
 
         self.users = {
-            "budi.susanto@alfagift.id": {
-                "id": "usr_budi_01",
-                "name": "Budi Susanto",
-                "email": "budi.susanto@alfagift.id",
-                "username": "budisusanto911",
-                "role": "Lead Security & Mobile Architect",
+            "demo@toolkitdev.ai": {
+                "id": "usr_demo_01",
+                "name": "ToolKitDev Demo",
+                "email": "demo@toolkitdev.ai",
+                "username": "toolkitdev-sec",
+                "role": "Platform Security & Mobile Architect",
                 "avatar": "https://avatars.githubusercontent.com/u/583231?v=4",
                 "auth_provider": "local+github",
                 "salt": demo_pw["salt"],
@@ -166,10 +166,10 @@ class AuthManager:
         return self._create_session(new_user)
 
     def login_demo(self) -> Dict[str, Any]:
-        demo_user = self.users.get("budi.susanto@alfagift.id")
+        demo_user = self.users.get("demo@toolkitdev.ai")
         if not demo_user:
             self._init_default_users()
-            demo_user = self.users["budi.susanto@alfagift.id"]
+            demo_user = self.users["demo@toolkitdev.ai"]
         return self._create_session(demo_user)
 
     def login_oauth(self, provider: str, mcp_status: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -178,17 +178,17 @@ class AuthManager:
 
         if prov == "github":
             gh = connectors.get("github", {})
-            username = gh.get("auth_user") or "budisusanto911"
-            name = gh.get("auth_name") or "Budi Susanto"
+            username = gh.get("auth_user") or "toolkitdev-sec"
+            name = gh.get("auth_name") or "ToolKitDev Demo"
             avatar = gh.get("auth_avatar") or "https://avatars.githubusercontent.com/u/583231?v=4"
             email = f"{username}@users.noreply.github.com"
             role = "GitHub OAuth Verified Architect"
         elif prov in ("google", "google_docs"):
             gd = connectors.get("google_docs", {})
-            email = gd.get("auth_user") or "budi.susanto@alfagift.id"
-            name = "Budi Susanto (Google Workspace)"
+            email = gd.get("auth_user") or "demo@toolkitdev.ai"
+            name = "ToolKitDev Demo (Google Workspace)"
             username = email.split("@")[0]
-            avatar = gd.get("auth_avatar") or "https://ui-avatars.com/api/?name=Budi+Susanto&background=059669&color=fff&bold=true"
+            avatar = gd.get("auth_avatar") or "https://ui-avatars.com/api/?name=ToolKitDev+Demo&background=059669&color=fff&bold=true"
             role = "Google Workspace Verified Lead"
         else:
             return {"success": False, "error": f"Provider OAuth '{provider}' tidak didukung."}

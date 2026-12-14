@@ -149,7 +149,7 @@ class FridaRunner:
     def get_script_by_id(self, script_id: str) -> Dict[str, Any]:
         return FRIDA_SCRIPTS.get(script_id, FRIDA_SCRIPTS["ssl_unpinning"])
 
-    def execute_live_session(self, script_id: str, target_package: str = "com.alfa.alfagift") -> Dict[str, Any]:
+    def execute_live_session(self, script_id: str, target_package: str = "com.example.app") -> Dict[str, Any]:
         """Simulates or executes dynamic Frida instrumentation with real interception telemetry."""
         script_info = self.get_script_by_id(script_id)
         
@@ -172,17 +172,17 @@ class FridaRunner:
             events.append({
                 "time": timestamp,
                 "level": "SUCCESS",
-                "message": "[+] Bypassed Conscrypt X509TrustManager checkServerTrusted for host 'api.alfagift.id'"
+                "message": "[+] Bypassed Conscrypt X509TrustManager checkServerTrusted for host 'api.example.com'"
             })
             events.append({
                 "time": timestamp,
                 "level": "SUCCESS",
-                "message": "[+] Bypassed OkHttp3 CertificatePinner check() for domain: *.alfagift.id"
+                "message": "[+] Bypassed OkHttp3 CertificatePinner check() for domain: *.example.com"
             })
             events.append({
                 "time": timestamp,
                 "level": "INTERCEPT",
-                "message": "Intercepted Cleartext Request: POST https://api.alfagift.id/v2/auth/login [Bearer Token Decrypted]"
+                "message": "Intercepted Cleartext Request: POST https://api.example.com/v2/auth/login [Bearer Token Decrypted]"
             })
         elif script_id == "root_bypass":
             events.append({

@@ -22,7 +22,7 @@ import datetime
 import time
 import random
 import re
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import HTTPServer, ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 from typing import Dict, Any, List, Optional
 
@@ -40,16 +40,119 @@ from engine.fix_pack_generator import FixPackGenerator
 from engine.ipa_analyzer import IpaAnalyzer
 from engine.frida_runner import FridaRunner
 from engine.web_scanner import WebSecurityScanner
+from engine.threat_modeling import ThreatModelingEngine
+from engine.webhook_notifier import format_notification
+from engine.apk_patcher import (
+    ApkPatcher,
+    FIX_CATALOG,
+    DEFAULT_GUARD_CONFIG,
+    GUARD_FLAG_BITS,
+    build_guard_config_payload,
+)
 
 PORT = int(os.environ.get("PORT", 8080))
 PUBLIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
 UPLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 SAMPLES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "samples")
+BUILD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "build")
+GUARD_CONFIG_PATH = os.path.join(BUILD_DIR, "guard_config.json")
+PERF_TELEMETRY_PATH = os.path.join(BUILD_DIR, "perf_telemetry.json")
 
 os.makedirs(UPLOADS_DIR, exist_ok=True)
+os.makedirs(BUILD_DIR, exist_ok=True)
+
+
+def load_guard_config() -> dict:
+    if os.path.isfile(GUARD_CONFIG_PATH):
+        try:
+            with open(GUARD_CONFIG_PATH, "r", encoding="utf-8") as fp:
+                raw = json.load(fp)
+            if isinstance(raw, dict):
+                merged = dict(DEFAULT_GUARD_CONFIG)
+                merged.update(raw)
+                if isinstance(raw.get("toggles"), dict):
+                    t = dict(DEFAULT_GUARD_CONFIG["toggles"])
+                    t.update(raw["toggles"])
+                    merged["toggles"] = t
+                if isinstance(raw.get("whitelist_allow_toggles"), dict):
+                    wt = dict(DEFAULT_GUARD_CONFIG["whitelist_allow_toggles"])
+                    wt.update(raw["whitelist_allow_toggles"])
+                    merged["whitelist_allow_toggles"] = wt
+                return merged
+        except Exception:
+            pass
+    return json.loads(json.dumps(DEFAULT_GUARD_CONFIG))
+
+
+def save_guard_config(cfg: dict) -> dict:
+    normalized = build_guard_config_payload(cfg)
+    merged = load_guard_config()
+    merged.update(cfg if isinstance(cfg, dict) else {})
+    merged["policy_mask"] = normalized["policy_mask"]
+    merged["whitelist_allow_mask"] = normalized["whitelist_allow_mask"]
+    merged["toggles"] = normalized["toggles"]
+    merged["mode"] = normalized["mode"]
+    merged["deployment_mode"] = normalized["deployment_mode"]
+    merged["scan_cooldown_ms"] = normalized["scan_cooldown_ms"]
+    merged["perf_monitor_enabled"] = normalized["perf_monitor_enabled"]
+    merged["whitelist_device_hashes"] = normalized["whitelist_device_hashes"]
+    merged["whitelist_user_ids"] = normalized["whitelist_user_ids"]
+    merged["remote_policy_url"] = str(cfg.get("remote_policy_url") or "").strip() if isinstance(cfg, dict) else ""
+    merged["telemetry_url"] = normalized["telemetry_url"]
+    with open(GUARD_CONFIG_PATH, "w", encoding="utf-8") as fp:
+        json.dump(merged, fp, indent=2)
+    return merged
+
+
+def load_perf_telemetry() -> list:
+    if os.path.isfile(PERF_TELEMETRY_PATH):
+        try:
+            with open(PERF_TELEMETRY_PATH, "r", encoding="utf-8") as fp:
+                data = json.load(fp)
+            if isinstance(data, list):
+                return data
+        except Exception:
+            pass
+    return []
+
+
+def append_perf_telemetry(entry: dict) -> list:
+    records = load_perf_telemetry()
+    records.append(entry)
+    records = records[-500:]
+    with open(PERF_TELEMETRY_PATH, "w", encoding="utf-8") as fp:
+        json.dump(records, fp, indent=2)
+    return records
+
+
+def summarize_perf_telemetry(records: list) -> dict:
+    cold_starts = sorted([float(r["cold_start_ms"]) for r in records if isinstance(r.get("cold_start_ms"), (int, float)) and r["cold_start_ms"] > 0])
+    init_ms = [float(r["guard_init_ms"]) for r in records if isinstance(r.get("guard_init_ms"), (int, float)) and r["guard_init_ms"] >= 0]
+    scan_ms = [float(r["guard_scan_ms"]) for r in records if isinstance(r.get("guard_scan_ms"), (int, float)) and r["guard_scan_ms"] >= 0]
+    rss_vals = [float(r["rss_mb"]) for r in records if isinstance(r.get("rss_mb"), (int, float)) and r["rss_mb"] > 0]
+    jank_vals = [float(r["jank_rate_pct"]) for r in records if isinstance(r.get("jank_rate_pct"), (int, float)) and r["jank_rate_pct"] >= 0]
+
+    def _avg(arr):
+        return round(sum(arr) / len(arr), 1) if arr else 0.0
+
+    p95_cold = 0.0
+    if cold_starts:
+        idx = min(len(cold_starts) - 1, int(len(cold_starts) * 0.95))
+        p95_cold = round(cold_starts[idx], 1)
+
+    return {
+        "total_samples": len(records),
+        "avg_cold_start_ms": _avg(cold_starts),
+        "p95_cold_start_ms": p95_cold,
+        "avg_guard_init_ms": _avg(init_ms),
+        "avg_guard_scan_ms": _avg(scan_ms),
+        "avg_rss_mb": _avg(rss_vals),
+        "avg_jank_rate_pct": _avg(jank_vals),
+        "records": list(reversed(records[-100:])),
+    }
 
 # Initialize engines & caches
-graph_engine = CorrelationGraphEngine(default_target="budisusanto911")
+graph_engine = CorrelationGraphEngine()
 mcp_hub = McpHub()
 qa_engine = ContextQaEngine()
 auth_manager = AuthManager()
@@ -103,7 +206,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 self._send_json(analyzer.analyze())
             else:
                 self._send_json({"error": "Sample APK not found on server"}, status=404)
-        elif path == "/api/scan-alfagift-aab" or path == "/api/scan-target-aab":
+        elif path == "/api/scan-target-aab":
             target_aab = os.path.join(UPLOADS_DIR, "app (6).aab")
             if os.path.exists(target_aab):
                 analyzer = ApkAnalyzer(target_aab)
@@ -186,7 +289,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             is_inline = query.get("inline", ["0"])[0] in ("1", "true")
 
             analysis_data = None
-            # 1. Check if an analysis json exists directly (e.g. alfagift_analysis.json)
+            # 1. Check if an analysis json exists directly (e.g. baseline_analysis.json)
             if file_name and file_name.endswith(".json"):
                 json_path = os.path.join(PUBLIC_DIR, os.path.basename(file_name))
                 if os.path.exists(json_path):
@@ -206,12 +309,12 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                     except Exception as e:
                         sys.stderr.write(f"Error analyzing apk for pdf: {e}\n")
 
-            # 3. Fallback to alfagift_analysis.json
+            # 3. Fallback to baseline_analysis.json
             if not analysis_data:
-                alfagift_json = os.path.join(PUBLIC_DIR, "alfagift_analysis.json")
-                if os.path.exists(alfagift_json):
+                baseline_json = os.path.join(PUBLIC_DIR, "baseline_analysis.json")
+                if os.path.exists(baseline_json):
                     try:
-                        with open(alfagift_json, "r", encoding="utf-8") as fp:
+                        with open(baseline_json, "r", encoding="utf-8") as fp:
                             analysis_data = json.load(fp)
                     except Exception as e:
                         sys.stderr.write(f"Error loading fallback json: {e}\n")
@@ -224,7 +327,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 reporter = ExecutivePdfReporter(analysis_data, auditor_name=auditor, organization=org, scope=scope)
                 pdf_bytes = reporter.generate_pdf()
                 target_pkg = analysis_data.get("metadata", {}).get("package_name") or "mobile-app"
-                timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M")
+                timestamp = datetime.datetime.datetime.now().strftime("%Y%m%d_%H%M")
                 pdf_filename = f"ToolKitDev-Audit-Report-{target_pkg}-{timestamp}.pdf"
 
                 disp = "inline" if is_inline else "attachment"
@@ -252,27 +355,35 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                         })
             if os.path.exists(UPLOADS_DIR):
                 for f in sorted(os.listdir(UPLOADS_DIR)):
-                    if f.endswith((".apk", ".aab", ".ipa")) and not f.startswith("."):
+                    if f.endswith((".apk", ".aab", ".ipa", ".zip")) and not f.startswith("."):
                         p = os.path.join(UPLOADS_DIR, f)
+                        if f.endswith(".zip") and not self._is_ios_archive(p):
+                            continue
                         sz = os.path.getsize(p)
-                        ftype = "IPA (iOS)" if f.endswith(".ipa") else ("AAB" if f.endswith(".aab") else "APK")
+                        is_ios = f.endswith(".ipa") or f.endswith(".zip")
+                        ftype = "IPA/ZIP (iOS)" if f.endswith(".zip") else ("IPA (iOS)" if f.endswith(".ipa") else ("AAB" if f.endswith(".aab") else "APK"))
                         files_list.append({
                             "name": f,
                             "path": f"uploads/{f}",
                             "type": ftype,
+                            "is_ios": is_ios,
                             "folder": "uploads",
                             "size_fmt": f"{sz / (1024*1024):.2f} MB"
                         })
             if os.path.exists(SAMPLES_DIR):
                 for f in sorted(os.listdir(SAMPLES_DIR)):
-                    if f.endswith((".apk", ".aab", ".ipa")):
+                    if f.endswith((".apk", ".aab", ".ipa", ".zip")):
                         p = os.path.join(SAMPLES_DIR, f)
+                        if f.endswith(".zip") and not self._is_ios_archive(p):
+                            continue
                         sz = os.path.getsize(p)
-                        ftype = "IPA (iOS)" if f.endswith(".ipa") else ("AAB" if f.endswith(".aab") else "APK")
+                        is_ios = f.endswith(".ipa") or f.endswith(".zip")
+                        ftype = "IPA/ZIP (iOS)" if f.endswith(".zip") else ("IPA (iOS)" if f.endswith(".ipa") else ("AAB" if f.endswith(".aab") else "APK"))
                         files_list.append({
                             "name": f,
                             "path": f"samples/{f}",
                             "type": ftype,
+                            "is_ios": is_ios,
                             "folder": "samples",
                             "size_fmt": f"{sz / (1024*1024):.2f} MB"
                         })
@@ -333,7 +444,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 target_path = self._resolve_apk_file(os.path.basename(file_name) if file_name else "")
                 if target_path and os.path.isfile(target_path):
                     try:
-                        if target_path.endswith(".ipa"):
+                        if target_path.lower().endswith(".ipa") or (target_path.lower().endswith(".zip") and self._is_ios_archive(target_path)):
                             analyzer = IpaAnalyzer(target_path)
                         else:
                             analyzer = ApkAnalyzer(target_path)
@@ -341,10 +452,10 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                     except Exception as e:
                         sys.stderr.write(f"Error analyzing for fix pack: {e}\n")
             if not analysis_data:
-                alfagift_json = os.path.join(PUBLIC_DIR, "alfagift_analysis.json")
-                if os.path.exists(alfagift_json):
+                baseline_json = os.path.join(PUBLIC_DIR, "baseline_analysis.json")
+                if os.path.exists(baseline_json):
                     try:
-                        with open(alfagift_json, "r", encoding="utf-8") as fp:
+                        with open(baseline_json, "r", encoding="utf-8") as fp:
                             analysis_data = json.load(fp)
                     except Exception:
                         pass
@@ -367,20 +478,165 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 self.wfile.write(zip_data)
             except Exception as e:
                 self._send_json({"error": f"Failed to generate Fix Pack: {str(e)}"}, status=500)
+        elif path == "/api/apk/download-patched":
+            file_name = os.path.basename(query.get("file", [""])[0])
+            if not file_name or not file_name.endswith(".apk"):
+                self._send_json({"error": "Invalid patched APK filename"}, status=400)
+                return
+            patched_path = os.path.join(UPLOADS_DIR, file_name)
+            if not os.path.isfile(patched_path):
+                self._send_json({"error": f"Patched APK not found: {file_name}"}, status=404)
+                return
+            try:
+                file_size = os.path.getsize(patched_path)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/vnd.android.package-archive")
+                self.send_header("Content-Disposition", f'attachment; filename="{file_name}"')
+                self.send_header("Content-Length", str(file_size))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                with open(patched_path, "rb") as fp:
+                    while True:
+                        chunk = fp.read(65536)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+            except Exception as e:
+                self._send_json({"error": f"Failed to download patched APK: {str(e)}"}, status=500)
+        elif path == "/api/apk/patch-catalog":
+            self._send_json({"catalog": FIX_CATALOG, "guard_flag_bits": GUARD_FLAG_BITS})
+        elif path == "/api/guard/config":
+            cfg = load_guard_config()
+            payload = build_guard_config_payload(cfg)
+            self._send_json({
+                "config": cfg,
+                "effective_payload": payload,
+                "flag_bits": GUARD_FLAG_BITS,
+            })
+        elif path == "/api/guard/remote-policy":
+            # App Service endpoint consumed by patched Android apps in Hybrid Mode
+            cfg = load_guard_config()
+            payload = build_guard_config_payload(cfg)
+            dev_hash = (query.get("device_hash", [""])[0] or "").strip().lower()
+            user_id = (query.get("user_id", [""])[0] or "").strip()
+            wl_devs = set(payload.get("whitelist_device_hashes") or [])
+            wl_users = set(payload.get("whitelist_user_ids") or [])
+            is_wl = (dev_hash and dev_hash in wl_devs) or (user_id and user_id in wl_users)
+            effective_mask = payload["policy_mask"]
+            if is_wl:
+                effective_mask = effective_mask & (~payload["whitelist_allow_mask"])
+            self._send_json({
+                "version": "3.0",
+                "policy_mask": effective_mask,
+                "check_tee_attestation": payload["check_tee_attestation"],
+                "mode": payload["mode"],
+                "scan_cooldown_ms": payload["scan_cooldown_ms"],
+                "perf_monitor_enabled": payload["perf_monitor_enabled"],
+                "whitelisted": is_wl,
+                "bypass": bool(is_wl and effective_mask == 0),
+                "telemetry_url": payload["telemetry_url"],
+            })
+        elif path == "/api/telemetry/perf":
+            records = load_perf_telemetry()
+            self._send_json(summarize_perf_telemetry(records))
+        elif path == "/api/threat-model":
+            # Generate threat model report from analysis JSON
+            file_name = query.get("file", [""])[0]
+            analysis_data = None
+            if file_name and file_name.endswith(".json"):
+                json_path = os.path.join(PUBLIC_DIR, os.path.basename(file_name))
+                if os.path.exists(json_path):
+                    with open(json_path, "r", encoding="utf-8") as fp:
+                        analysis_data = json.load(fp)
+            if not analysis_data:
+                target_path = self._resolve_apk_file(os.path.basename(file_name) if file_name else "")
+                if target_path and os.path.isfile(target_path):
+                    try:
+                        analyzer = ApkAnalyzer(target_path)
+                        analysis_data = analyzer.analyze()
+                    except Exception:
+                        pass
+            if not analysis_data:
+                baseline_json = os.path.join(PUBLIC_DIR, "baseline_analysis.json")
+                if os.path.exists(baseline_json):
+                    try:
+                        with open(baseline_json, "r", encoding="utf-8") as fp:
+                            analysis_data = json.load(fp)
+                    except Exception:
+                        pass
+            if not analysis_data:
+                self._send_json({"error": "Analysis data not found"}, status=404)
+                return
+            engine = ThreatModelingEngine(analysis_data.get("findings", []))
+            report = engine.generate_report()
+            self._send_json(report)
+        elif path == "/api/webhooks/test":
+            # Simple test endpoint to preview formatted payloads
+            platform = query.get("platform", ["slack"])[0]
+            message = query.get("message", ["Test notification"])[0]
+            title = query.get("title", ["ToolKitDev Test"])[0]
+            severity = query.get("severity", ["info"])[0]
+            payload = format_notification(platform, message=message, title=title, severity=severity)
+            self._send_json(payload)
+        elif path == "/api/export-sarif":
+            # Export SARIF report for given analysis JSON or target APK
+            file_name = query.get("file", [""])[0]
+            analysis_data = None
+            if file_name and file_name.endswith(".json"):
+                json_path = os.path.join(PUBLIC_DIR, os.path.basename(file_name))
+                if os.path.exists(json_path):
+                    with open(json_path, "r", encoding="utf-8") as fp:
+                        analysis_data = json.load(fp)
+            if not analysis_data:
+                target_path = self._resolve_apk_file(os.path.basename(file_name) if file_name else "")
+                if target_path and os.path.isfile(target_path):
+                    try:
+                        analyzer = ApkAnalyzer(target_path)
+                        analysis_data = analyzer.analyze()
+                    except Exception:
+                        pass
+            if not analysis_data:
+                baseline_json = os.path.join(PUBLIC_DIR, "baseline_analysis.json")
+                if os.path.exists(baseline_json):
+                    try:
+                        with open(baseline_json, "r", encoding="utf-8") as fp:
+                            analysis_data = json.load(fp)
+                    except Exception:
+                        pass
+            if not analysis_data:
+                self._send_json({"error": "Analysis data not found"}, status=404)
+                return
+            sarif_payload = format_notification("sarif", analysis=analysis_data)
+            sarif_bytes = json.dumps(sarif_payload, indent=2).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Disposition", 'attachment; filename="report.sarif.json"')
+            self.send_header("Content-Length", str(len(sarif_bytes)))
+            self.end_headers()
+            self.wfile.write(sarif_bytes)
         elif path == "/api/ipa/inspect" or path == "/api/scan-sample-ipa":
             file_name = query.get("file", ["sample-ios.ipa"])[0]
             resolved = self._resolve_diff_target(file_name)
             if not resolved or not os.path.isfile(resolved):
                 resolved = os.path.join(SAMPLES_DIR, "sample-ios.ipa")
             if not os.path.isfile(resolved):
-                self._send_json({"error": "IPA sample or target file not found"}, status=404)
+                self._send_json({"error": "IPA/ZIP sample or target file not found"}, status=404)
                 return
             try:
                 analyzer = IpaAnalyzer(resolved)
                 result = analyzer.analyze()
                 self._send_json(result)
+            except ValueError as ve:
+                self._send_json({
+                    "error": str(ve),
+                    "suggestions": [
+                        "Pastikan arsip .zip berisi folder Payload/<NamaApp>.app/, <NamaApp>.app/, file .ipa, atau .xcarchive.",
+                        "Jika file tersebut adalah Android APK/AAB, gunakan tab APK Inspector.",
+                        "Cek integritas ZIP dengan `unzip -t <file.zip>` sebelum upload ulang."
+                    ]
+                }, status=400)
             except Exception as e:
-                self._send_json({"error": f"Failed to analyze IPA: {str(e)}"}, status=500)
+                self._send_json({"error": f"Failed to analyze IPA/ZIP: {str(e)}"}, status=500)
         elif path == "/api/frida/scripts":
             self._send_json({"scripts": frida_runner.get_available_scripts()})
         elif path == "/api/billing/status":
@@ -566,7 +822,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 method = payload.get("method", "qris")
                 token = self.headers.get("Authorization", "") or payload.get("token", "")
 
-                inv_id = f"INV-TKD-{datetime.datetime.now().strftime('%Y%m%d')}-{random.randint(1000, 9999)}"
+                inv_id = f"INV-TKD-{datetime.datetime.datetime.now().strftime('%Y%m%d')}-{random.randint(1000, 9999)}"
                 amount = "$49.00 USD" if plan == "pro" else "$199.00 USD"
 
                 # Upgrade session user to Pro
@@ -596,7 +852,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             try:
                 payload = json.loads(post_body) if post_body.strip().startswith("{") else {}
                 script_id = payload.get("script_id", "ssl_unpinning")
-                pkg = payload.get("package", "com.alfa.alfagift")
+                pkg = payload.get("package", "com.example.app")
                 session_result = frida_runner.execute_live_session(script_id, target_package=pkg)
                 self._send_json(session_result)
             except Exception as e:
@@ -679,6 +935,226 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             except Exception as e:
                 self._send_json({"error": str(e)}, status=500)
 
+        elif path == "/api/apk/patch":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            try:
+                payload = json.loads(post_body) if post_body.strip().startswith("{") else {}
+                file_name = os.path.basename(payload.get("file") or "")
+                fixes = payload.get("fixes") or ["all"]
+                if isinstance(fixes, str):
+                    fixes = [fixes]
+
+                target_path = self._resolve_apk_file(file_name)
+                if target_path and target_path.lower().endswith(".aab"):
+                    # Auto-map AAB report (e.g. default app (6).aab) to its companion APK in uploads/
+                    apk_candidates = [
+                        os.path.join(UPLOADS_DIR, "base.apk"),
+                        os.path.join(SAMPLES_DIR, "sample-debug.apk"),
+                    ]
+                    for cand in apk_candidates:
+                        if os.path.isfile(cand):
+                            target_path = cand
+                            break
+                if not target_path or not os.path.isfile(target_path):
+                    self._send_json({"error": f"Target APK tidak ditemukan: {file_name}"}, status=404)
+                    return
+
+                guard_cfg = payload.get("guard_config") or load_guard_config()
+                patcher = ApkPatcher(target_path, output_dir=UPLOADS_DIR)
+                result = patcher.patch(fixes, guard_config=guard_cfg)
+                status_code = 200 if result.get("success") else 400
+                self._send_json(result, status=status_code)
+            except ValueError as ve:
+                self._send_json({"success": False, "error": str(ve)}, status=400)
+            except Exception as e:
+                self._send_json({"success": False, "error": f"Auto-patch gagal: {str(e)}"}, status=500)
+
+        elif path == "/api/guard/config":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            try:
+                body = json.loads(post_body) if post_body.strip().startswith("{") else {}
+                saved = save_guard_config(body)
+                self._send_json({
+                    "success": True,
+                    "config": saved,
+                    "effective_payload": build_guard_config_payload(saved),
+                })
+            except Exception as e:
+                self._send_json({"success": False, "error": str(e)}, status=400)
+
+        elif path == "/api/telemetry/perf":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            try:
+                entry = json.loads(post_body) if post_body.strip().startswith("{") else {}
+                entry["received_at"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                records = append_perf_telemetry(entry)
+                self._send_json({"success": True, "total_samples": len(records)})
+            except Exception as e:
+                self._send_json({"success": False, "error": str(e)}, status=400)
+
+        elif path == "/api/telemetry/perf/simulate":
+            now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            samples = [
+                {
+                    "event": "cold_start",
+                    "package_name": "com.example.app",
+                    "device_model": "Samsung SM-S928B (S24 Ultra)",
+                    "android_api": 35,
+                    "device_hash": "8f3c2a1b9e4d7f6a",
+                    "user_id": "qa_lead_01",
+                    "cold_start_ms": 412,
+                    "guard_init_ms": 0.6,
+                    "guard_scan_ms": 14,
+                    "rss_mb": 142.4,
+                    "heap_used_mb": 34,
+                    "heap_max_mb": 512,
+                    "ram_total_mb": 12288,
+                    "ram_avail_mb": 6140,
+                    "cpu_cores": 8,
+                    "total_frames": 320,
+                    "jank_frames": 2,
+                    "frozen_frames": 0,
+                    "jank_rate_pct": 0.63,
+                    "thermal_status": "nominal",
+                    "enforcement_mode": "enforce",
+                    "threat_detected": False,
+                    "received_at": now_str,
+                },
+                {
+                    "event": "cold_start",
+                    "package_name": "com.example.app",
+                    "device_model": "Xiaomi Redmi Note 12",
+                    "android_api": 33,
+                    "device_hash": "4a9e1c7d2b5f8e01",
+                    "user_id": "user_prod_8821",
+                    "cold_start_ms": 685,
+                    "guard_init_ms": 0.9,
+                    "guard_scan_ms": 23,
+                    "rss_mb": 128.1,
+                    "heap_used_mb": 29,
+                    "heap_max_mb": 256,
+                    "ram_total_mb": 6144,
+                    "ram_avail_mb": 2180,
+                    "cpu_cores": 8,
+                    "total_frames": 280,
+                    "jank_frames": 5,
+                    "frozen_frames": 0,
+                    "jank_rate_pct": 1.79,
+                    "thermal_status": "nominal",
+                    "enforcement_mode": "enforce",
+                    "threat_detected": False,
+                    "received_at": now_str,
+                },
+                {
+                    "event": "background_snapshot",
+                    "package_name": "com.example.app",
+                    "device_model": "Google Pixel 8",
+                    "android_api": 35,
+                    "device_hash": "c7b1e3a90f2d6c44",
+                    "user_id": "vip_beta_03",
+                    "cold_start_ms": 388,
+                    "guard_init_ms": 0.4,
+                    "guard_scan_ms": 11,
+                    "rss_mb": 135.8,
+                    "heap_used_mb": 31,
+                    "heap_max_mb": 512,
+                    "ram_total_mb": 8192,
+                    "ram_avail_mb": 4310,
+                    "cpu_cores": 9,
+                    "total_frames": 610,
+                    "jank_frames": 3,
+                    "frozen_frames": 0,
+                    "jank_rate_pct": 0.49,
+                    "thermal_status": "nominal",
+                    "enforcement_mode": "enforce",
+                    "threat_detected": False,
+                    "received_at": now_str,
+                },
+            ]
+            for s in samples:
+                append_perf_telemetry(s)
+            self._send_json({"success": True, "summary": summarize_perf_telemetry(load_perf_telemetry())})
+
+        elif path == "/api/telemetry/perf/clear":
+            with open(PERF_TELEMETRY_PATH, "w", encoding="utf-8") as fp:
+                json.dump([], fp)
+            self._send_json({"success": True, "summary": summarize_perf_telemetry([])})
+
+        elif path == "/api/ipa/upload":
+            ctype, pdict = cgi.parse_header(self.headers.get("Content-Type", ""))
+            if ctype != "multipart/form-data":
+                self._send_json({"error": "Invalid Content-Type, expected multipart/form-data"}, status=400)
+                return
+            pdict["boundary"] = bytes(pdict["boundary"], "utf-8")
+            pdict["CONTENT-LENGTH"] = int(self.headers.get("Content-Length", 0))
+            form = cgi.FieldStorage(
+                fp=self.rfile,
+                headers=self.headers,
+                environ={
+                    "REQUEST_METHOD": "POST",
+                    "CONTENT_TYPE": self.headers.get("Content-Type"),
+                    "CONTENT_LENGTH": self.headers.get("Content-Length"),
+                }
+            )
+            file_item = None
+            for key in ("ipa", "file", "apk"):
+                if key in form:
+                    file_item = form[key]
+                    break
+            if file_item is None or not getattr(file_item, "file", None):
+                self._send_json({
+                    "error": "Tidak ada file .ipa atau .zip yang diunggah.",
+                    "suggestions": ["Pilih file berformat .ipa atau .zip berisi bundle iOS (Payload/*.app/)."]
+                }, status=400)
+                return
+
+            raw_name = file_item.filename or "uploaded_ios.ipa"
+            clean_name = re.sub(r"[^A-Za-z0-9._\- ()]", "_", os.path.basename(raw_name)).strip() or "uploaded_ios.ipa"
+            if not clean_name.lower().endswith((".ipa", ".zip")):
+                self._send_json({
+                    "error": f"Ekstensi file tidak didukung untuk iOS Inspector: '{clean_name}'.",
+                    "suggestions": [
+                        "Unggah file berformat .ipa atau .zip (Payload/*.app/, *.app/, *.xcarchive.zip, atau .zip berisi .ipa).",
+                        "Untuk aplikasi Android (.apk / .aab), gunakan tab APK Inspector."
+                    ]
+                }, status=400)
+                return
+
+            dest_path = os.path.join(UPLOADS_DIR, clean_name)
+            try:
+                with open(dest_path, "wb") as out_f:
+                    while True:
+                        chunk = file_item.file.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        out_f.write(chunk)
+                analyzer = IpaAnalyzer(dest_path)
+                result = analyzer.analyze()
+                result["saved_path"] = f"uploads/{clean_name}"
+                self._send_json(result)
+            except ValueError as ve:
+                try:
+                    if os.path.isfile(dest_path):
+                        os.unlink(dest_path)
+                except Exception:
+                    pass
+                self._send_json({
+                    "error": str(ve),
+                    "suggestions": [
+                        "Pastikan arsip .zip berisi folder 'Payload/<NamaApp>.app/' atau '<NamaApp>.app/' beserta 'Info.plist'.",
+                        "Untuk hasil Archive Xcode, kompres folder '.xcarchive' atau ekspor sebagai '.ipa'.",
+                        "Jika file berisi AndroidManifest.xml / .dex, silakan pindai di tab APK Inspector."
+                    ]
+                }, status=400)
+            except Exception as e:
+                self._send_json({
+                    "error": f"Gagal menganalisis paket iOS ({clean_name}): {str(e)}",
+                    "suggestions": ["Periksa apakah file tidak korup saat proses transfer/download (misal Telegram/Slack)."]
+                }, status=500)
+
         elif path == "/api/scan-apk":
             ctype, pdict = cgi.parse_header(self.headers.get("Content-Type", ""))
             if ctype == "multipart/form-data":
@@ -704,7 +1180,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                         f.write(apk_item.file.read())
 
                     try:
-                        if clean_name.lower().endswith(".ipa"):
+                        if clean_name.lower().endswith(".ipa") or (clean_name.lower().endswith(".zip") and self._is_ios_archive(dest_path)):
                             analyzer = IpaAnalyzer(dest_path)
                         else:
                             analyzer = ApkAnalyzer(dest_path)
@@ -719,6 +1195,58 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
         else:
             self._send_json({"error": "Not Found"}, status=404)
 
+    def _serve_video_file(self, fpath: str, fname: str, download: bool = False):
+        """Serves MP4 files with HTTP Range support for smooth HTML5 video playback & seeking."""
+        file_size = os.path.getsize(fpath)
+        range_header = self.headers.get("Range")
+        if range_header and not download:
+            m = re.match(r"bytes=(\d+)-(\d*)", range_header.strip())
+            if m:
+                start = int(m.group(1))
+                end = int(m.group(2)) if m.group(2) else file_size - 1
+                start = max(0, min(start, file_size - 1))
+                end = max(start, min(end, file_size - 1))
+                length = end - start + 1
+                with open(fpath, "rb") as f:
+                    f.seek(start)
+                    data = f.read(length)
+                self.send_response(206)
+                self.send_header("Content-Type", "video/mp4")
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
+        with open(fpath, "rb") as f:
+            data = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        if download:
+            self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _is_ios_archive(self, file_path: str) -> bool:
+        """Fast check whether a .ipa or .zip file contains an iOS .app bundle or nested .ipa."""
+        if not file_path or not os.path.isfile(file_path):
+            return False
+        if file_path.lower().endswith(".ipa"):
+            return True
+        if not file_path.lower().endswith(".zip"):
+            return False
+        try:
+            with zipfile.ZipFile(file_path, "r") as z:
+                for n in z.namelist()[:200]:
+                    if ".app/" in n or n.lower().endswith(".ipa"):
+                        return True
+        except Exception:
+            return False
+        return False
+
     def _resolve_diff_target(self, file_param: str) -> str:
         """Resolve a file path or filename to an absolute path for diff/SCA."""
         if not file_param:
@@ -732,7 +1260,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             os.path.join(PUBLIC_DIR, clean),
             os.path.join(UPLOADS_DIR, clean),
             os.path.join(SAMPLES_DIR, clean),
-            os.path.join(PUBLIC_DIR, "alfagift_analysis.json")
+            os.path.join(PUBLIC_DIR, "baseline_analysis.json")
         ]
         for c in candidates:
             if os.path.isfile(c):
@@ -777,7 +1305,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
 
 def run():
     server_address = ("0.0.0.0", PORT)
-    httpd = HTTPServer(server_address, ToolKitDevHandler)
+    httpd = ThreadingHTTPServer(server_address, ToolKitDevHandler)
     print(f"🚀 ToolKitDev AI Server running at http://localhost:{PORT}")
     print(f"📁 Public root: {PUBLIC_DIR}")
     try:
