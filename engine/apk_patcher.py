@@ -2002,7 +2002,11 @@ class ApkPatcher:
                             with open(fpath, "rb") as fp:
                                 raw = fp.read()
                             # Quick pre-filter
-                            if not any(marker in raw for marker in (b"AIza", b"AKIA", b"ghp_", b"gho_", b"ghu_", b"ghs_", b"xox", b"PRIVATE KEY", b"eyJ")):
+                            if not any(marker in raw for marker in (
+                                b"AIza", b"GOCSPX-", b"AKIA", b"ghp_", b"gho_", b"ghu_", b"ghs_",
+                                b"xox", b"sk_live_", b"rk_live_", b"SG.", b"firebaseio.com",
+                                b"PRIVATE KEY", b"eyJ", b"secret_key", b"client_secret", b"jwt_secret", b"encryption_key"
+                            )):
                                 continue
                             new_raw = raw
                             file_hits = 0

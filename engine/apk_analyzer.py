@@ -59,12 +59,18 @@ DANGEROUS_PERMISSIONS = {
 }
 
 SECRET_PATTERNS = [
-    ("Google API Key / Firebase", re.compile(rb"AIza[0-9A-Za-z\\-_]{35}")),
+    ("Google API Key / Firebase", re.compile(rb"AIza[0-9A-Za-z_-]{35}")),
+    ("Google OAuth Client Secret", re.compile(rb"GOCSPX-[0-9A-Za-z_-]{28}")),
     ("AWS Access Key ID", re.compile(rb"AKIA[0-9A-Z]{16}")),
     ("GitHub Token", re.compile(rb"gh[pous]_[0-9A-Za-z]{36}")),
-    ("Slack Webhook / Token", re.compile(rb"xox[baprs]-[0-9A-Za-z\\-_]{10,48}")),
+    ("Slack Webhook / Token", re.compile(rb"xox[baprs]-[0-9A-Za-z_-]{10,48}")),
+    ("Stripe Live / Restricted Key", re.compile(rb"(?:sk|rk)_live_[0-9A-Za-z]{24,}")),
+    ("SendGrid API Key", re.compile(rb"SG\.[0-9A-Za-z_-]{22}\.[0-9A-Za-z_-]{43}")),
+    ("Firebase Realtime DB URL", re.compile(rb"https://[a-z0-9-]{4,}\.firebaseio\.com")),
+    ("Basic Auth URI Credential", re.compile(rb"https?://[A-Za-z0-9_.-]{3,}:[A-Za-z0-9_!@#$%^&*.-]{6,}@[A-Za-z0-9.-]+")),
     ("JWT Token", re.compile(rb"eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
     ("Private Key Header", re.compile(rb"-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----")),
+    ("Hardcoded Config Secret", re.compile(rb'"(?:api_?key|secret_?key|client_?secret|jwt_?secret|encryption_?key|auth_?token)"\s*:\s*"[A-Za-z0-9_./+=-]{12,}"', re.IGNORECASE)),
     ("Generic Bearer Secret", re.compile(rb"bearer [a-zA-Z0-9_\-\.]{24,}", re.IGNORECASE)),
 ]
 
@@ -2527,10 +2533,14 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
             with zipfile.ZipFile(self.apk_path, "r") as z:
                 scan_targets = [
                     n for n in z.namelist()
-                    if n.endswith(".dex") or n.endswith("resources.arsc") or
-                       "assets/" in n or n.endswith(".json") or n.endswith(".bundle") or n.endswith(".js")
+                    if n.endswith((".dex", ".json", ".properties", ".bundle", ".js", ".cfg", ".conf", ".yaml", ".yml"))
+                       or n.endswith("resources.arsc")
+                       or ("assets/" in n and not n.endswith((".png", ".jpg", ".jpeg", ".webp", ".ttf", ".otf", ".mp3", ".mp4", ".so")))
                 ]
-                for target in scan_targets[:25]:
+                for target in scan_targets[:400]:
+                    info = z.getinfo(target)
+                    if info.file_size > 25 * 1024 * 1024:
+                        continue
                     content = z.read(target)
                     for label, pattern in SECRET_PATTERNS:
                         matches = pattern.findall(content)

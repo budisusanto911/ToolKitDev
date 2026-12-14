@@ -738,9 +738,9 @@ function renderForceGraph(container, graphData) {
         const dx = n2.x - n1.x;
         const dy = n2.y - n1.y;
         const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-        const minDist = (n1.radius + n2.radius) + 30;
+        const minDist = (n1.radius + n2.radius) + 64;
         if (dist < minDist) {
-          const force = (minDist - dist) / dist * 0.06;
+          const force = (minDist - dist) / dist * 0.08;
           n1.vx -= dx * force;
           n1.vy -= dy * force;
           n2.vx += dx * force;
@@ -756,7 +756,7 @@ function renderForceGraph(container, graphData) {
       const dx = t.x - s.x;
       const dy = t.y - s.y;
       const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-      const targetDist = l.type === "correlations" ? 110 : 80;
+      const targetDist = l.type === "correlations" ? 155 : 115;
       const force = (dist - targetDist) * 0.004;
       s.vx += (dx / dist) * force;
       s.vy += (dy / dist) * force;
@@ -903,13 +903,13 @@ function showNodeDrawer(node) {
   title.innerText = `${node.label} (${node.type.toUpperCase()})`;
   
   let detailsHtml = `
-    <div style="font-size:12.5px; color:#cbd5e1; display:flex; flex-direction:column; gap:8px;">
-      <p>${node.desc || node.detail || 'Komponen relasi sistem aktif.'}</p>
-      ${node.stars ? `<div>⭐ <strong>Stars:</strong> ${node.stars}</div>` : ''}
-      ${node.vulns ? `<div>⚠️ <strong>Celah Keamanan:</strong> <span style="color:#ef4444; font-weight:700;">${node.vulns} vulnerabilities</span></div>` : ''}
-      ${node.cve ? `<div>🛡️ <strong>CVE Reference:</strong> <code>${node.cve}</code></div>` : ''}
+    <div style="font-size:12.5px; color:#1e293b; display:flex; flex-direction:column; gap:8px;">
+      <p style="color:#475569; line-height:1.5; margin:0;">${node.desc || node.detail || 'Komponen relasi sistem aktif.'}</p>
+      ${node.stars ? `<div style="color:#334155;">⭐ <strong style="color:#0f172a;">Stars:</strong> ${node.stars}</div>` : ''}
+      ${node.vulns ? `<div style="color:#334155;">⚠️ <strong style="color:#0f172a;">Celah Keamanan:</strong> <span style="color:#dc2626; font-weight:700;">${node.vulns} vulnerabilities</span></div>` : ''}
+      ${node.cve ? `<div style="color:#334155;">🛡️ <strong style="color:#0f172a;">CVE Reference:</strong> <code style="background:#f1f5f9; color:#0f172a; padding:2px 6px; border-radius:4px;">${node.cve}</code></div>` : ''}
       <div style="margin-top:6px;">
-        <button class="btn btn-outline" style="width:100%; font-size:11.5px;" onclick="askAiAboutNode('${node.label}')">
+        <button class="btn btn-outline" style="width:100%; font-size:12px; font-weight:600; background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8; padding:8px 12px;" onclick="askAiAboutNode('${node.label}')">
           Tanya AI tentang komponen ini
         </button>
       </div>
@@ -1287,11 +1287,25 @@ function renderApkReport(data) {
       btnFixSecrets.addEventListener("click", () => runApkAutoPatch(["hardcoded_secrets"], `${data.secrets_found.length} Hardcoded Secrets / Tokens`));
     }
   } else {
+    const guardBtnHtml = isPatchableApk
+      ? `<div style="margin-top:10px; display:flex; justify-content:center;">
+           <button type="button" class="btn-autofix-item" id="btnGuardSecretsClean" title="Pasang penjagaan proaktif (deep scan & redaksi secret, blokir allowBackup & debuggable agar credential tidak bisa diekstrak)">
+             🛡️ Pasang Penjagaan Secret &amp; Anti-Backup Guard
+           </button>
+         </div>`
+      : "";
     secretList.innerHTML = `
       <div style="padding:16px; text-align:center; color:#10b981; font-size:12.5px; background:rgba(16,185,129,0.06); border-radius:8px;">
-        ✓ Tidak ditemukan hardcoded API key, AWS token, atau private keys pada file binary.
+        <div>✓ Tidak ditemukan hardcoded API key, AWS token, atau private keys pada file binary.</div>
+        ${guardBtnHtml}
       </div>
     `;
+    const btnGuardClean = document.getElementById("btnGuardSecretsClean");
+    if (btnGuardClean) {
+      btnGuardClean.addEventListener("click", () =>
+        runApkAutoPatch(["hardcoded_secrets", "allow_backup", "debuggable"], "Penjagaan Secret & Anti-Ekstraksi Credential")
+      );
+    }
   }
 
   // Permissions Table
@@ -4388,7 +4402,7 @@ const MCP_PROVIDER_CONFIG = {
     scopes: "files:read",
     icon: `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 2a4 4 0 0 0-4 4 4 4 0 0 0 4 4h4V2H8zm8 0h-4v8h4a4 4 0 0 0 4-4 4 4 0 0 0-4-4zM8 10a4 4 0 0 0-4 4 4 4 0 0 0 4 4h4v-8H8zm8 0v8a4 4 0 0 0 4-4 4 4 0 0 0-4-4h-4zm-8 8a4 4 0 0 0 4 4v-4H8z"/></svg>`,
     tokenPlaceholder: "Figma Personal Access Token (figd_...) atau OAuth Token",
-    targetPlaceholder: "cth: GLI Mobile Design System & UI Kit v3.0",
+    targetPlaceholder: "cth: ToolKitDev Mobile Design System & UI Kit v3.0",
     helperText: "Dapatkan Access Token di Settings -> Personal access tokens pada akun Figma Anda.",
     docLink: "https://www.figma.com/developers/api#access-tokens"
   }
@@ -4448,6 +4462,8 @@ async function refreshMcpHubStatus(showToast = false) {
     if (showToast) {
       alert("✅ Status MCP Hub dan sinkronisasi OAuth berhasil diperbarui!");
     }
+    const histInput = document.getElementById("histSearchInput");
+    searchHistoricalFeatures(histInput ? histInput.value : "");
   } catch (e) {
     console.warn("Fallback to static /mcp_status.json:", e);
     try {
@@ -4770,10 +4786,32 @@ window.disconnectMcpConnector = async function(connectorKey) {
 
 async function searchHistoricalFeatures(query) {
   try {
-    const res = await fetch(`/api/history?q=${encodeURIComponent(query)}`);
-    const feats = await res.json();
     const container = document.getElementById("histResultsList");
     if (!container) return;
+
+    const connectedCount = Object.values(currentMcpConnectors || {}).filter(c => c && c.status === "connected").length;
+    if (connectedCount === 0) {
+      container.innerHTML = `
+        <div style="padding:28px 20px; text-align:center; border:1px dashed var(--border-light); border-radius:12px; background:var(--bg-input); color:var(--text-secondary);">
+          <div style="font-size:22px; margin-bottom:6px;">🔌</div>
+          <div style="font-weight:600; color:var(--text-primary); margin-bottom:4px;">Belum Ada Konektor MCP yang Terhubung</div>
+          <div style="font-size:12.5px;">Hubungkan konektor <strong>GitHub MCP</strong>, <strong>ADR</strong>, <strong>Google Docs</strong>, atau <strong>Figma</strong> di atas untuk melacak riwayat PR &amp; implementasi fitur.</div>
+        </div>
+      `;
+      return;
+    }
+
+    const res = await fetch(`/api/history?q=${encodeURIComponent(query)}`);
+    const feats = await res.json();
+
+    if (!Array.isArray(feats) || feats.length === 0) {
+      container.innerHTML = `
+        <div style="padding:20px; text-align:center; color:var(--text-secondary); font-size:13px;">
+          Tidak ada riwayat fitur yang cocok dengan pencarian Anda.
+        </div>
+      `;
+      return;
+    }
 
     container.innerHTML = feats.map(f => `
       <div class="history-card">
@@ -6906,6 +6944,8 @@ function initUpgradePremiumModal() {
    ========================================================================= */
 function initRedTeamAndThreatModel() {
   const targetSelect = document.getElementById("threatModelTargetSelect");
+  const btnUploadApk = document.getElementById("btnThreatUploadApk");
+  const uploadInput = document.getElementById("threatUploadApkInput");
   const btnRun = document.getElementById("btnRunThreatModel");
   const btnSarif = document.getElementById("btnDownloadSarif");
   const btnPreviewWebhook = document.getElementById("btnPreviewWebhook");
@@ -6914,6 +6954,63 @@ function initRedTeamAndThreatModel() {
   const webhookMessage = document.getElementById("webhookMessageInput");
   const webhookPreview = document.getElementById("webhookPayloadPreview");
   const webhookStatus = document.getElementById("webhookStatusIndicator");
+
+  async function refreshThreatTargetOptions(preferValue) {
+    if (!targetSelect) return;
+    const prevVal = preferValue || targetSelect.value;
+    try {
+      const res = await fetch("/api/apk/diff-list");
+      if (!res.ok) return;
+      const data = await res.json();
+      const files = (data.files || []).filter(f => !f.is_ios);
+      if (files.length > 0) {
+        targetSelect.innerHTML = files
+          .map(f => `<option value="${escapeHtml(f.path)}">${escapeHtml(f.name)} (${escapeHtml(f.size_fmt)})</option>`)
+          .join("");
+        if (prevVal && targetSelect.querySelector(`option[value="${CSS.escape(prevVal)}"]`)) {
+          targetSelect.value = prevVal;
+        }
+      }
+    } catch (e) {
+      console.error("Gagal memuat daftar APK untuk Threat Modeling:", e);
+    }
+  }
+
+  refreshThreatTargetOptions();
+  const redteamNav = document.querySelector('.sidebar-nav .nav-item[data-tab="redteam-threat"]');
+  if (redteamNav) {
+    redteamNav.addEventListener("click", () => refreshThreatTargetOptions());
+  }
+
+  if (btnUploadApk && uploadInput) {
+    btnUploadApk.addEventListener("click", () => uploadInput.click());
+    uploadInput.addEventListener("change", async () => {
+      const file = uploadInput.files && uploadInput.files[0];
+      if (!file) return;
+      const origHtml = btnUploadApk.innerHTML;
+      btnUploadApk.disabled = true;
+      btnUploadApk.innerHTML = `<span>Uploading...</span>`;
+      try {
+        const fd = new FormData();
+        fd.append("apk", file);
+        const res = await fetch("/api/scan-apk", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || "Upload APK gagal");
+        }
+        const uploadedName = data?.file_info?.file_name || file.name;
+        await refreshThreatTargetOptions(`uploads/${uploadedName}`);
+        showToast(`APK '${uploadedName}' berhasil ditambahkan!`, "success");
+        await loadThreatModel();
+      } catch (err) {
+        showToast(`Gagal upload APK: ${err.message}`, "error");
+      } finally {
+        btnUploadApk.disabled = false;
+        btnUploadApk.innerHTML = origHtml;
+        uploadInput.value = "";
+      }
+    });
+  }
 
   // Threat Model Loader
   async function loadThreatModel() {
@@ -6952,13 +7049,13 @@ function initRedTeamAndThreatModel() {
             const strideStr = mappings.map(m => m.stride).join(", ");
             const techStr = mappings.flatMap(m => m.techniques).join(", ");
             const tr = document.createElement("tr");
-            tr.style.borderBottom = "1px solid var(--border-color, #334155)";
+            tr.style.borderBottom = "1px solid var(--border-light)";
             tr.innerHTML = `
-              <td style="padding:10px; font-weight:600; font-family:'JetBrains Mono', monospace; font-size:12px; color:#38bdf8;">${fid}</td>
-              <td style="padding:10px;"><span class="badge" style="background:rgba(59,130,246,0.15); color:#60a5fa; font-size:11.5px; padding:3px 8px; border-radius:4px;">${strideStr || 'Information Disclosure'}</span></td>
-              <td style="padding:10px; font-family:'JetBrains Mono', monospace; font-size:12px; color:#a5f3fc;">${techStr || 'T1406'}</td>
-              <td style="padding:10px; font-weight:700; color:#f87171;">${scores.inherent}</td>
-              <td style="padding:10px; font-weight:700; color:#34d399;">${scores.residual}</td>
+              <td style="padding:10px; font-weight:600; font-family:'JetBrains Mono', monospace; font-size:12px; color:#0284c7;">${fid}</td>
+              <td style="padding:10px;"><span class="badge" style="background:rgba(37,99,235,0.12); color:#2563eb; font-weight:600; font-size:11.5px; padding:3px 8px; border-radius:4px;">${strideStr || 'Information Disclosure'}</span></td>
+              <td style="padding:10px; font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--text-primary);">${techStr || 'T1406'}</td>
+              <td style="padding:10px; font-weight:700; color:#dc2626;">${scores.inherent}</td>
+              <td style="padding:10px; font-weight:700; color:#059669;">${scores.residual}</td>
             `;
             tbody.appendChild(tr);
           });

@@ -20,10 +20,10 @@ HISTORICAL_FEATURES = [
         "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#14",
         "commit_hash": "e7b219f",
-        "files_modified": ["app/src/main/java/com/budi/pokemon/data/repository/PokemonRepositoryImpl.kt", "domain/usecase/GetPokemonListUseCase.kt", "data/local/RoomDatabase.kt"],
-        "rationale": "Mengimplementasikan Clean Architecture 3-layer (Domain, Data, Presentation) dengan StateFlow dan Room offline caching pada pokemon_budi agar aplikasi tetap cepat dan responsif saat koneksi offline.",
+        "files_modified": ["app/src/main/java/com/example/sampleapp/data/repository/SampleRepositoryImpl.kt", "domain/usecase/GetCatalogListUseCase.kt", "data/local/RoomDatabase.kt"],
+        "rationale": "Mengimplementasikan Clean Architecture 3-layer (Domain, Data, Presentation) dengan StateFlow dan Room offline caching pada sample-mobile-app agar aplikasi tetap cepat dan responsif saat koneksi offline.",
         "adr_reference": "ADR-004: MVVM Clean Architecture with Kotlin Coroutines & Flow",
-        "figma_frame": "Figma: GLI Mobile Pokemon App Screen & Detail View (Frame #301)",
+        "figma_frame": "Figma: Sample Mobile App Screen & Detail View (Frame #301)",
         "google_doc_ref": "PRD - Android Clean Architecture Guideline §2.4"
     },
     {
@@ -37,7 +37,7 @@ HISTORICAL_FEATURES = [
         "rationale": "Menonaktifkan cleartext HTTP traffic, menerapkan Certificate Pinning, dan menegakkan android:exported='false' pada intent receiver internal untuk mencegah eksploitasi inter-app injection sesuai audit OWASP Mobile M1/M2.",
         "adr_reference": "ADR-014: Mobile Zero-Trust & Certificate Pinning",
         "figma_frame": "N/A (Security Architecture Configuration)",
-        "google_doc_ref": "PRD - GLI Mobile Security & Play Store Compliance §1.3"
+        "google_doc_ref": "PRD - ToolKitDev Mobile Security & Play Store Compliance §1.3"
     },
     {
         "id": "feat-localization-wrapper",
@@ -72,7 +72,7 @@ HISTORICAL_FEATURES = [
         "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#5",
         "commit_hash": "9b2c3fa",
-        "files_modified": ["com/budi/septiwebview/MainActivity.java", "com/budi/septiwebview/SecureWebClient.java"],
+        "files_modified": ["com/example/webview/MainActivity.java", "com/example/webview/SecureWebClient.java"],
         "rationale": "Mengamankan interaksi JavascriptInterface WebView dengan sanitasi URL origin whitelist ketat dan penanganan file picker upload multi-file aman di Android 13+.",
         "adr_reference": "ADR-002: Hardened Hybrid WebView Architecture",
         "figma_frame": "Figma: Hybrid Webview Loyalty Portal (Frame #45)",
@@ -93,16 +93,16 @@ HISTORICAL_FEATURES = [
     },
     {
         "id": "feat-gli-testing",
-        "title": "GLI Academy Sample Architecture & Unit Testing with Mockito",
+        "title": "Mobile Engineering Academy Sample Architecture & Unit Testing with Mockito",
         "implemented_at": "2023-11-10",
         "author": "ToolKitDev Security (@toolkitdev-sec)",
         "pr_number": "#11",
         "commit_hash": "3d9a184",
         "files_modified": ["app/src/test/java/com/gli/academy/MainViewModelTest.kt", "data/repository/FakeUserRepository.kt"],
-        "rationale": "Menyediakan baseline arsitektur pengujian otomatis (Unit Testing, Mockito, CoroutineTestRule) sebagai kurikulum standard bagi mobile engineer GLI Academy.",
+        "rationale": "Menyediakan baseline arsitektur pengujian otomatis (Unit Testing, Mockito, CoroutineTestRule) sebagai kurikulum standard bagi mobile engineer Mobile Engineering Academy.",
         "adr_reference": "ADR-008: Automated Unit Testing Architecture with Coroutines Dispatcher Rule",
-        "figma_frame": "Figma: GLI Academy Internal Training Portal (Frame #55)",
-        "google_doc_ref": "Engineering Standards - GLI Mobile Testing Guidebook §1.1"
+        "figma_frame": "Figma: Mobile Engineering Academy Internal Training Portal (Frame #55)",
+        "google_doc_ref": "Engineering Standards - ToolKitDev Mobile Testing Guidebook §1.1"
     }
 ]
 

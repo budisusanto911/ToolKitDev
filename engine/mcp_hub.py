@@ -56,7 +56,7 @@ class McpHub:
                 "auth_scopes": ["documents.readonly", "drive.readonly", "userinfo.profile"],
                 "endpoint": "mcp://docs.google.com/workspace",
                 "capabilities": ["search_documents", "get_prd_section", "extract_acceptance_criteria"],
-                "active_document": "PRD - GLI Mobile Loyalty App Architecture & Security",
+                "active_document": "PRD - Enterprise Mobile App Architecture & Security",
                 "synced_items": 18,
                 "last_synced": "12 mins ago",
                 "oauth_provider": "google"
@@ -70,7 +70,7 @@ class McpHub:
                 "auth_scopes": ["files:read"],
                 "endpoint": "mcp://api.figma.com/v1",
                 "capabilities": ["get_component_tree", "get_color_tokens", "diff_code_vs_design"],
-                "active_file": "GLI Mobile Design System & UI Kit v3.0 (Tokens & Layout)",
+                "active_file": "ToolKitDev Mobile Design System & UI Kit v3.0 (Tokens & Layout)",
                 "synced_items": 128,
                 "last_synced": "1 hour ago",
                 "oauth_provider": "figma"

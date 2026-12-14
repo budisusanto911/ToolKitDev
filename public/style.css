@@ -3868,7 +3868,9 @@ body.dark-theme .chat-input-bar textarea {
 .mcp-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
@@ -3876,11 +3878,27 @@ body.dark-theme .chat-input-bar textarea {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.mcp-header-left > div:last-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.mcp-header-left code {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .mcp-icon-box {
   width: 36px;
   height: 36px;
+  flex-shrink: 0;
   border-radius: 10px;
   background: #f1f5f9;
   display: flex;
@@ -3897,13 +3915,15 @@ body.dark-theme .chat-input-bar textarea {
 }
 
 .mcp-badge {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 3px 8px;
   border-radius: 20px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .mcp-badge.connected {
