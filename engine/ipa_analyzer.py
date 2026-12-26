@@ -20,8 +20,13 @@ from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional, Tuple
 
 
+from engine.ios_release import inspect_release, effective_global, FAIL, REVIEW
+
+
 class IpaAnalyzer:
-    def __init__(self, ipa_path: str):
+    def __init__(self, ipa_path: str, mode='unknown', aasa=None, distribution='unknown'):
+        self.distribution = distribution
+        self.mode, self.aasa = mode, aasa
         self.ipa_path = ipa_path
         self.filename = os.path.basename(ipa_path)
         self.filesize = os.path.getsize(ipa_path) if os.path.isfile(ipa_path) else 0
@@ -181,6 +186,8 @@ class IpaAnalyzer:
             # 3. Inventory Frameworks, App Extensions, Privacy Manifest, Certs, Env Configs
             self._inventory_bundle_assets(z, namelist)
 
+            release = inspect_release(z, self.app_dir_name, self.mode, self.aasa, self.distribution)
+
             # 4. Extract and inspect Mach-O main binary
             macho_analysis = self._inspect_macho_binary(z, namelist)
 
@@ -200,6 +207,21 @@ class IpaAnalyzer:
         # 6. Evaluate findings, issue suggestions, and security score
         findings, score, posture = self._evaluate_security_posture(macho_analysis, secrets, endpoints)
 
+        for row in release["checks"]:
+            if row["status"] == FAIL:
+                findings.append(dict(row, title=row["id"], category="iOS Release", description=row["evidence"], affected_items=[row["target"]]))
+            elif row["id"] == "IOS-URL-SCHEME" and row["status"] == REVIEW:
+                findings.append(dict(row, title="URL scheme perlu ditinjau", category="Deep Linking",
+                                     description=f"{row['evidence']}:// terdaftar pada komponen ini. "
+                                                 "Nama scheme umum atau dipakai beberapa komponen; "
+                                                 "ini perlu pemeriksaan manual, bukan bukti kerentanan.",
+                                     affected_items=[row["target"]]))
+        new_failures = {row["id"] for row in release["checks"] if row["status"] == FAIL}
+        if "IOS-ATS" in new_failures and any(f["id"] == "IOS-ATS-CLEARTEXT" for f in findings):
+            new_failures.remove("IOS-ATS")
+        score = max(5, score - 10 * len(new_failures))
+        posture = "GOOD" if score >= 80 else "MODERATE" if score >= 50 else "CRITICAL RISK"
+
         # Provisioning expiration status
         is_expired = False
         exp_val = self.provision_data.get("ExpirationDate")
@@ -209,6 +231,7 @@ class IpaAnalyzer:
 
         return {
             "platform": "ios",
+            "release_audit": release,
             "file_info": {
                 "name": self.filename,
                 "size_bytes": self.filesize,
@@ -715,7 +738,7 @@ class IpaAnalyzer:
         ats = self.info_plist.get("NSAppTransportSecurity", {})
         if not isinstance(ats, dict):
             ats = {}
-        arbitrary_loads = bool(ats.get("NSAllowsArbitraryLoads", False))
+        arbitrary_loads = effective_global(self.info_plist)
         web_arbitrary = bool(ats.get("NSAllowsArbitraryLoadsInWebContent", False))
         exceptions = ats.get("NSExceptionDomains", {})
         exc_keys = list(exceptions.keys()) if isinstance(exceptions, dict) else []
@@ -847,7 +870,7 @@ class IpaAnalyzer:
 
         # 1. ATS NSAllowsArbitraryLoads Check
         ats = self.info_plist.get("NSAppTransportSecurity", {})
-        if isinstance(ats, dict) and ats.get("NSAllowsArbitraryLoads", False):
+        if effective_global(self.info_plist):
             findings.append({
                 "id": "IOS-ATS-CLEARTEXT",
                 "title": "App Transport Security (ATS) Dinonaktifkan Secara Penuh",
@@ -868,37 +891,6 @@ class IpaAnalyzer:
                     "    <key>NSAllowsArbitraryLoads</key>\n"
                     "    <false/>\n"
                     "</dict>"
-                ),
-            })
-            score -= 25
-
-        # 2. Entitlement get-task-allow / Development Profile
-        if self.entitlements.get("get-task-allow", False):
-            aps_env = self.entitlements.get("aps-environment", "")
-            prof_name = self.provision_data.get("Name", "N/A")
-            affected = [f"get-task-allow = true", f"Profile: {prof_name}"]
-            if aps_env == "development":
-                affected.append("aps-environment = development")
-            findings.append({
-                "id": "IOS-DEBUG-ATTACH",
-                "title": "Aplikasi Debuggable / Menggunakan Provisioning Profile Development (get-task-allow: true)",
-                "severity": "CRITICAL",
-                "category": "Platform Interaction (MASVS-PLATFORM-2)",
-                "affected_items": affected,
-                "description": (
-                    "Entitlement get-task-allow=true aktif pada build ini. Penyerang atau perangkat yang terhubung via USB "
-                    "dapat langsung menempelkan debugger (LLDB / Frida) untuk membaca memori, token sesi, dan membypass autentikasi."
-                ),
-                "remediation": (
-                    "Gunakan App Store / Ad-Hoc / Enterprise Distribution Provisioning Profile untuk build rilis/UAT "
-                    "sehingga get-task-allow bernilai false dan aps-environment bernilai production."
-                ),
-                "code_fix": (
-                    "# Xcode Build Settings (Release):\n"
-                    "CODE_SIGN_STYLE = Manual\n"
-                    "CODE_SIGN_IDENTITY = Apple Distribution\n"
-                    "# Verifikasi sebelum rilis:\n"
-                    "codesign -d --entitlements :- Payload/*.app | grep get-task-allow"
                 ),
             })
             score -= 25
@@ -1106,47 +1098,8 @@ class IpaAnalyzer:
             })
             score -= 15
 
-        # 11. Mach-O ARC
-        if not macho.get("has_arc", True):
-            findings.append({
-                "id": "IOS-MACHO-NO-ARC",
-                "title": "Automatic Reference Counting (ARC) Tidak Diimplementasikan",
-                "severity": "MEDIUM",
-                "category": "Memory Safety (MASVS-CODE-3)",
-                "affected_items": [self.executable_name or "Main Mach-O"],
-                "description": "Biner tidak menggunakan ARC modern, meningkatkan risiko memory corruption.",
-                "remediation": "Aktifkan CLANG_ENABLE_OBJC_ARC = YES di Build Settings Xcode.",
-                "code_fix": "CLANG_ENABLE_OBJC_ARC = YES",
-            })
-            score -= 10
-
-        # 12. Rootless Jailbreak & Anti-Debugger Gap Check
-        has_modern_jb = any(k in self.jailbreak_checks for k in ("Rootless JB (/var/jb)", "Dopamine", "Palera1n", "ElleKit", "PT_DENY_ATTACH"))
-        if self.executable_bytes and not has_modern_jb:
-            findings.append({
-                "id": "IOS-JAILBREAK-HARDENING-GAP",
-                "title": "Proteksi Anti-Jailbreak Rootless (iOS 15–18) & Anti-Debugger (PT_DENY_ATTACH) Belum Lengkap",
-                "severity": "MEDIUM",
-                "category": "Resilience (MASVS-RESILIENCE-1)",
-                "affected_items": [
-                    f"Terdeteksi saat ini: {', '.join(self.jailbreak_checks) if self.jailbreak_checks else 'Tidak ada'}",
-                    "Belum terdeteksi: /var/jb (Dopamine/Palera1n rootless), ElleKit, PT_DENY_ATTACH / sysctl P_TRACED",
-                ],
-                "description": (
-                    "Pemeriksaan jailbreak klasik (Cydia/MobileSubstrate) saja dapat dibypass pada jailbreak rootless "
-                    "modern (Dopamine, Palera1n, ElleKit, Shadow/Choicy) dan Frida/LLDB attach."
-                ),
-                "remediation": (
-                    "Tambahkan pemeriksaan path rootless (/var/jb, /var/lib/dpkg, ElleKit), dyld image scan, "
-                    "deteksi port Frida 27042, dan proteksi ptrace(PT_DENY_ATTACH) / sysctl P_TRACED di native Swift/C."
-                ),
-                "code_fix": (
-                    "// Anti-Debugger + Rootless Jailbreak Check (Swift/C):\n"
-                    "let rootlessPaths = [\"/var/jb\", \"/var/jb/usr/bin/su\", \"/var/jb/Library/MobileSubstrate/DynamicLibraries\", \"/usr/lib/ellekit.dylib\"]\n"
-                    "// Panggil ptrace(PT_DENY_ATTACH, 0, 0, 0) via dlsym pada build #if !DEBUG"
-                ),
-            })
-            score -= 6
+        # ARC and jailbreak controls cannot be disproved by the absence of string
+        # symbols in one executable. Keep the observed signals in bundle_diagnostics.
 
         # 13. Hardcoded Secrets / API Keys
         if secrets:

@@ -15,7 +15,36 @@ import os
 import io
 import sys
 import json
-import cgi
+try:
+    import cgi
+except ModuleNotFoundError:  # Python 3.13 removed the legacy cgi module.
+    from email.message import Message
+
+    class _CgiCompatibility:
+        @staticmethod
+        def parse_header(value):
+            msg = Message()
+            msg['content-type'] = value or ''
+            params = msg.get_params() or []
+            if not params:
+                return value.split(';', 1)[0].strip(), {}
+            return params[0][0], {key: val for key, val in params[1:]}
+
+        @staticmethod
+        def FieldStorage(fp, headers, environ):
+            from email.parser import BytesParser
+            from email.policy import default
+            from types import SimpleNamespace
+            size = int(headers.get("Content-Length", 0))
+            if not 0 < size <= 256 * 1024**2:
+                raise ValueError("Ukuran upload di luar batas")
+            prefix = ("Content-Type: " + headers["Content-Type"] + "\r\n\r\n").encode("ascii")
+            message = BytesParser(policy=default).parsebytes(prefix + fp.read(size))
+            return {part.get_param("name", header="content-disposition"):
+                    SimpleNamespace(filename=part.get_filename(), file=io.BytesIO(part.get_payload(decode=True)))
+                    for part in message.iter_parts() if part.get_filename()}
+
+    cgi = _CgiCompatibility()
 import zipfile
 import tempfile
 import datetime
@@ -33,7 +62,10 @@ from engine.correlation_graph import CorrelationGraphEngine
 from engine.mcp_hub import McpHub
 from engine.context_qa import ContextQaEngine
 from engine.auth_manager import AuthManager
-from engine.pdf_reporter import ExecutivePdfReporter
+try:
+    from engine.pdf_reporter import ExecutivePdfReporter
+except ModuleNotFoundError:
+    ExecutivePdfReporter = None
 from engine.apk_comparator import ApkComparator
 from engine.sca_scanner import ScaScanner
 from engine.fix_pack_generator import FixPackGenerator
@@ -218,6 +250,10 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             if not target_url:
                 self._send_json({"error": "Query parameter 'url' wajib disertakan."}, status=400)
                 return
+            if ExecutivePdfReporter is None:
+                self._send_json({"error": "PDF export requires reportlab. Install dependencies from requirements.txt."}, status=503)
+                return
+
             try:
                 scanner = WebSecurityScanner(target_url)
                 self._send_json(scanner.scan())
@@ -623,7 +659,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 self._send_json({"error": "IPA/ZIP sample or target file not found"}, status=404)
                 return
             try:
-                analyzer = IpaAnalyzer(resolved)
+                analyzer = self._ios_analyzer(resolved, query)
                 result = analyzer.analyze()
                 self._send_json(result)
             except ValueError as ve:
@@ -1125,22 +1161,16 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
 
             dest_path = os.path.join(UPLOADS_DIR, clean_name)
             try:
-                with open(dest_path, "wb") as out_f:
-                    while True:
-                        chunk = file_item.file.read(1024 * 1024)
-                        if not chunk:
-                            break
-                        out_f.write(chunk)
-                analyzer = IpaAnalyzer(dest_path)
-                result = analyzer.analyze()
+                with tempfile.TemporaryDirectory(dir=UPLOADS_DIR) as staging:
+                    staged = os.path.join(staging, clean_name)
+                    with open(staged, "wb") as out_f:
+                        import shutil
+                        shutil.copyfileobj(file_item.file, out_f)
+                    result = self._ios_analyzer(staged, parse_qs(parsed.query)).analyze()
+                    os.replace(staged, dest_path)
                 result["saved_path"] = f"uploads/{clean_name}"
                 self._send_json(result)
             except ValueError as ve:
-                try:
-                    if os.path.isfile(dest_path):
-                        os.unlink(dest_path)
-                except Exception:
-                    pass
                 self._send_json({
                     "error": str(ve),
                     "suggestions": [
@@ -1266,6 +1296,12 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             if os.path.isfile(c):
                 return c
         return ""
+
+    @staticmethod
+    def _ios_analyzer(path, params):
+        return IpaAnalyzer(path, params.get("mode", ["unknown"])[0],
+                           json.loads(params.get("aasa", ["null"])[0]),
+                           params.get("distribution", ["unknown"])[0])
 
     def _resolve_apk_file(self, file_name: str) -> str:
         """Resolve an APK/AAB/IPA filename in uploads/ or samples/, falling back to base.apk or sample-debug.apk."""

@@ -10,6 +10,7 @@ import time
 import uuid
 import hashlib
 import secrets
+from urllib.parse import quote
 from typing import Dict, Any, Optional
 
 USERS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "users_auth.json")
@@ -149,7 +150,7 @@ class AuthManager:
 
         pw_data = self._hash_password(password)
         username = clean_email.split("@")[0]
-        avatar_seed = urllib.parse_quote(clean_name)
+        avatar_seed = quote(clean_name)
         new_user = {
             "id": f"usr_{uuid.uuid4().hex[:8]}",
             "name": clean_name,
@@ -216,9 +217,3 @@ class AuthManager:
             del self.sessions[clean_tok]
             self._save_persisted_users()
         return {"success": True}
-
-
-def urllib_parse_quote(text: str) -> str:
-    from urllib.parse import quote
-    return quote(text)
-

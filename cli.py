@@ -17,7 +17,6 @@ from engine.ipa_analyzer import IpaAnalyzer
 from engine.apk_comparator import ApkComparator
 from engine.sca_scanner import ScaScanner
 from engine.fix_pack_generator import FixPackGenerator
-from engine.pdf_reporter import ExecutivePdfReporter
 from engine.web_scanner import WebSecurityScanner
 from engine.threat_modeling import ThreatModelingEngine
 from engine.webhook_notifier import generate_sarif, format_notification
@@ -50,12 +49,16 @@ def cmd_scan(args):
         print(f"{RED}Error: File tidak ditemukan: {file_path}{RESET}", file=sys.stderr)
         return 2
 
-    is_ios = file_path.lower().endswith(".ipa")
-    print(f"{CYAN}➜ Memulai audit headless untuk:{RESET} {BOLD}{file_path}{RESET} ({'iOS IPA' if is_ios else 'Android APK/AAB'})")
+    is_ios = file_path.lower().endswith((".ipa", ".zip"))
+    print(f"{CYAN}➜ Memulai audit headless untuk:{RESET} {BOLD}{file_path}{RESET} ({'iOS IPA' if is_ios else 'Android APK/AAB'})", file=sys.stderr)
 
     try:
         if is_ios:
-            analyzer = IpaAnalyzer(file_path)
+            aasa = None
+            if getattr(args, "aasa", None):
+                with open(args.aasa, encoding="utf8") as stream:
+                    aasa = json.load(stream)
+            analyzer = IpaAnalyzer(file_path, getattr(args, "ios_mode", "unknown"), aasa, getattr(args, "distribution", "unknown"))
         else:
             analyzer = ApkAnalyzer(file_path)
         
@@ -82,6 +85,7 @@ def cmd_scan(args):
     # Export PDF if requested
     if args.export_pdf:
         try:
+            from engine.pdf_reporter import ExecutivePdfReporter
             reporter = ExecutivePdfReporter(result, auditor_name="ToolKitDev CI/CD Runner", organization="Enterprise DevSecOps")
             reporter.save_pdf(args.export_pdf)
             print(f"{GREEN}✓ Laporan Audit PDF berhasil disimpan ke:{RESET} {args.export_pdf}")
@@ -121,7 +125,7 @@ def cmd_scan(args):
         print(f"\n{BOLD}═══════════════════════════════════════════════════════════════════════{RESET}")
         print(f" {BOLD}Aplikasi:{RESET} {app_name} ({pkg})")
         print(f" {BOLD}Security Score:{RESET} {score_color}{BOLD}{score}/100{RESET} ({result.get('security_posture', 'UNKNOWN')})")
-        print(f" {BOLD}Total Temuan:{RESET} {len(findings)} issues")
+        print(f" {BOLD}Total Hasil Audit:{RESET} {len(findings)} temuan & tinjauan")
         print(f"{BOLD}═══════════════════════════════════════════════════════════════════════{RESET}\n")
 
         # Breakdown by severity
@@ -158,13 +162,17 @@ def cmd_scan(args):
         severities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
         if threshold in severities:
             min_idx = severities.index(threshold)
-            failing_findings = [f for f in findings if severities.index(f.get("severity", "LOW")) >= min_idx]
+            failing_findings = [f for f in findings if f.get("severity") in severities
+                                and severities.index(f["severity"]) >= min_idx]
             if failing_findings:
                 print(f"{RED}{BOLD}❌ CI GATE FAILED:{RESET} Ditemukan {len(failing_findings)} celah berstatus {threshold} atau lebih tinggi.", file=sys.stderr)
                 exit_code = 1
 
-    if exit_code == 0:
-        print(f"{GREEN}{BOLD}✓ CI GATE PASSED:{RESET} Biner memenuhi seluruh standar kepatuhan keamanan ToolKitDev.")
+    if exit_code == 0 and args.format != 'json':
+        if args.min_score is not None or args.fail_on:
+            print(f"{GREEN}{BOLD}✓ CI GATE PASSED:{RESET} Tidak ada temuan yang melanggar ambang yang dipilih.")
+        else:
+            print(f"{GREEN}{BOLD}✓ Audit selesai:{RESET} Quality gate belum diatur.")
 
     return exit_code
 
@@ -276,6 +284,7 @@ def cmd_web(args) -> int:
     # Export PDF if requested
     if args.export_pdf:
         try:
+            from engine.pdf_reporter import ExecutivePdfReporter
             reporter = ExecutivePdfReporter(result, auditor_name="ToolKitDev Web SecOps Runner", organization="Enterprise DevSecOps")
             reporter.save_pdf(args.export_pdf)
             print(f"{GREEN}✓ Laporan Audit Web PDF berhasil disimpan ke:{RESET} {args.export_pdf}")
@@ -346,7 +355,6 @@ def cmd_web(args) -> int:
 
 
 def main():
-    print_banner()
 
     parser = argparse.ArgumentParser(
         description="ToolKitDev CLI - Headless Autonomous Mobile & Web Security Runner",
@@ -357,6 +365,9 @@ def main():
     # Command: scan
     p_scan = subparsers.add_parser("scan", help="Pindai file APK, AAB, atau IPA secara headless")
     p_scan.add_argument("target", help="Path ke file .apk, .aab, atau .ipa")
+    p_scan.add_argument("--ios-mode", choices=["unknown", "debug", "release"], default="unknown")
+    p_scan.add_argument("--aasa", help="Salinan JSON AASA lokal")
+    p_scan.add_argument("--distribution", choices=["unknown", "app-store"], default="unknown")
     p_scan.add_argument("--fail-on", choices=["CRITICAL", "HIGH", "MEDIUM", "LOW"], help="Gagalkan exit code jika ada temuan pada tingkat ini")
     p_scan.add_argument("--min-score", type=int, help="Ambang batas minimum security score (0-100)")
     p_scan.add_argument("--format", choices=["table", "json"], default="table", help="Format output stdout")
@@ -388,6 +399,8 @@ def main():
     p_sca.add_argument("--format", choices=["table", "json"], default="table", help="Format output stdout")
 
     args = parser.parse_args()
+    if getattr(args, 'format', None) != 'json':
+        print_banner()
 
     if not args.command:
         parser.print_help()

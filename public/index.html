@@ -2254,6 +2254,10 @@
             </div>
 
             <!-- iOS Upload Dropzone (.ipa & .zip) -->
+            <label>Tujuan build <select id="iosBuildMode"><option value="unknown">Belum ditentukan</option><option value="debug">Debug</option><option value="release">Rilis</option></select></label>
+            <label>Salinan AASA lokal (opsional, satu domain atau JSON pemetaan domain) <input id="iosAasa" type="file" accept=".json,application/json"></label>
+            <label><input id="iosAppStore" type="checkbox"> Paket berasal dari App Store</label>
+            <section class="card" id="iosReleaseResults" aria-live="polite"></section>
             <div id="iosDropZone" style="border:2px dashed #94a3b8; border-radius:12px; padding:18px 20px; margin-bottom:16px; background:rgba(2,132,199,0.04); cursor:pointer; transition:all 0.2s ease; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
               <div style="display:flex; align-items:center; gap:14px;">
                 <div style="width:42px; height:42px; border-radius:10px; background:rgba(2,132,199,0.12); color:#0284c7; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
@@ -2326,8 +2330,8 @@
                 <div class="diff-kpi-sub">ASLR enabled</div>
               </div>
               <div class="diff-kpi-card">
-                <div class="diff-kpi-label">Temuan Keamanan MASVS</div>
-                <div class="diff-kpi-val" id="iosKpiFindings" style="color:#f59e0b; font-size:15px; margin-top:4px;">2 Celah Teridentifikasi</div>
+                <div class="diff-kpi-label">Hasil Audit Keamanan</div>
+                <div class="diff-kpi-val" id="iosKpiFindings" style="color:#f59e0b; font-size:15px; margin-top:4px;">Temuan &amp; Tinjauan</div>
                 <div class="diff-kpi-sub">1 Critical, 1 High</div>
               </div>
             </div>
@@ -2407,8 +2411,8 @@
             <div id="iosPanelFindings" class="ios-subpanel" style="display:none;">
               <div class="diff-panel-card">
                 <div class="diff-panel-head">
-                  <span class="diff-badge-status diff-badge-danger">OWASP MASVS Findings</span>
-                  <h4 style="margin:0; font-size:14px;">Daftar Kerentanan &amp; Langkah Remediasi iOS</h4>
+                  <span class="diff-badge-status diff-badge-danger">Hasil Audit iOS</span>
+                  <h4 style="margin:0; font-size:14px;">Temuan, Hal yang Perlu Ditinjau &amp; Saran Perbaikan</h4>
                 </div>
                 <div style="padding:16px;" id="iosFindingsContainer">
                   <!-- Populated dynamically -->
@@ -3191,7 +3195,7 @@
   </dialog>
 
   <div id="topbarToastContainer" class="topbar-toast-container" aria-live="polite"></div>
-  <script src="/app.js?v=7.0"></script>
+  <script src="/app.js?v=7.1"></script>
   <script src="/guard_policy.js?v=1.0"></script>
 </body>
 </html>

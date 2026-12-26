@@ -6443,6 +6443,14 @@ function hideIosUploadError() {
   if (alertEl) alertEl.style.display = "none";
 }
 
+async function iosReleaseParams() {
+  const params = new URLSearchParams({mode: document.getElementById("iosBuildMode").value});
+  if (document.getElementById("iosAppStore").checked) params.set("distribution", "app-store");
+  const file = document.getElementById("iosAasa").files[0];
+  if (file) params.set("aasa", JSON.stringify(JSON.parse(await file.text())));
+  return params;
+}
+
 async function uploadAndInspectIpa(file) {
   const statusEl = document.getElementById("iosUploadStatus");
   const btnChoose = document.getElementById("btnChooseIosFile");
@@ -6468,7 +6476,7 @@ async function uploadAndInspectIpa(file) {
     const fd = new FormData();
     fd.append("ipa", file);
 
-    const res = await fetch("/api/ipa/upload", {
+    const res = await fetch("/api/ipa/upload?" + await iosReleaseParams(), {
       method: "POST",
       body: fd
     });
@@ -6533,7 +6541,9 @@ async function runIpaInspection(filePath) {
   hideIosUploadError();
   try {
     showToast("Menganalisis biner Mach-O, Sertifikat, ATS, dan Entitlements iOS...", "info");
-    const res = await fetch(`/api/ipa/inspect?file=${encodeURIComponent(filePath)}`);
+    const params = await iosReleaseParams();
+    params.set("file", filePath);
+    const res = await fetch("/api/ipa/inspect?" + params);
     const data = await res.json();
     if (!res.ok) {
       showIosUploadError(data.error || "Gagal menganalisis file IPA/ZIP.", data.suggestions || []);
@@ -6549,6 +6559,30 @@ async function runIpaInspection(filePath) {
 }
 
 function renderIpaResults(data) {
+  const panel = document.getElementById("iosReleaseResults");
+  panel.replaceChildren();
+  if (data.release_audit) {
+    const heading = document.createElement("h4");
+    heading.textContent = "Pemeriksaan rilis · " + Object.entries(data.release_audit.summary).map(([key, n]) => key + " " + n).join(" · ");
+    panel.append(heading);
+    for (const target of data.release_audit.targets) {
+      const section = document.createElement("details");
+      const title = document.createElement("summary");
+      title.textContent = [target.path, target.bundle_id, target.executable].filter(Boolean).join(" · ");
+      section.append(title);
+      if (Object.keys(target.signed_entitlements || {}).length) {
+        const signed = document.createElement("p");
+        signed.textContent = "Entitlements dari tanda tangan · " + JSON.stringify(target.signed_entitlements);
+        section.append(signed);
+      }
+      for (const row of data.release_audit.checks.filter(item => item.target === target.path)) {
+        const line = document.createElement("p");
+        line.textContent = [row.id, row.status, row.evidence, row.remediation, row.verification].join(" · ");
+        section.append(line);
+      }
+      panel.append(section);
+    }
+  }
   const meta = data.metadata || {};
   const ats = data.app_transport_security || {};
   const entitlements = data.entitlements || {};
@@ -6596,7 +6630,7 @@ function renderIpaResults(data) {
       kpiAts.textContent = "VULNERABLE (Allows Plaintext)";
       kpiAts.style.color = "#ef4444";
     } else {
-      kpiAts.textContent = "SECURE (HTTPS Enforced)";
+      kpiAts.textContent = ats.status === "WARNING" ? "Periksa pengecualian ATS" : "ATS default";
       kpiAts.style.color = "#10b981";
     }
     const sub = kpiAts.nextElementSibling;
@@ -6605,15 +6639,10 @@ function renderIpaResults(data) {
 
   const kpiDebug = document.getElementById("iosKpiDebug");
   if (kpiDebug) {
-    if (entitlements["get-task-allow"]) {
-      kpiDebug.textContent = "get-task-allow: TRUE (CRITICAL)";
-      kpiDebug.style.color = "#ef4444";
-    } else {
-      kpiDebug.textContent = "get-task-allow: FALSE (Secure)";
-      kpiDebug.style.color = "#10b981";
-    }
+    const debug = data.release_audit?.checks.find(r => r.id === "IOS-DEBUG" && r.target + "/" === data.file_info?.app_dir);
+    kpiDebug.textContent = debug?.status || "Belum terverifikasi";
     const sub = kpiDebug.nextElementSibling;
-    if (sub) sub.textContent = entitlements["get-task-allow"] ? `Profile: ${data.provisioning?.profile_name || 'Development'}` : "Production / non-debuggable";
+    if (sub) sub.textContent = debug?.evidence || "Entitlement bertanda tangan belum tersedia";
   }
 
   const kpiMacho = document.getElementById("iosKpiMacho");
@@ -6632,9 +6661,10 @@ function renderIpaResults(data) {
 
   const kpiFind = document.getElementById("iosKpiFindings");
   if (kpiFind) {
-    kpiFind.textContent = `${findings.length} Celah Teridentifikasi`;
+    const reviewCount = findings.filter(f => f.status === "Perlu tinjauan").length;
+    kpiFind.textContent = `${findings.length} Temuan & Tinjauan`;
     const sub = kpiFind.nextElementSibling;
-    if (sub) sub.textContent = `${owasp.CRITICAL || 0} Critical, ${owasp.HIGH || 0} High, ${owasp.MEDIUM || 0} Medium`;
+    if (sub) sub.textContent = `${owasp.CRITICAL || 0} Critical, ${owasp.HIGH || 0} High, ${owasp.MEDIUM || 0} Medium · ${reviewCount} perlu tinjauan`;
   }
 
   renderIpaSubPanels(iosState.activeSubTab);
@@ -6687,7 +6717,7 @@ function renderIpaSubPanels(tabId) {
         <div style="background:#f8fafc; border-radius:6px; padding:10px 12px; font-size:12px; color:#475569;">
           ${ats.allows_arbitrary_loads
             ? '⚠️ <strong>Peringatan Keamanan Kritis:</strong> Flag <code>NSAllowsArbitraryLoads: true</code> mengizinkan seluruh koneksi HTTP plaintext tanpa enkripsi TLS, memaparkan kredensial pengguna ke serangan Man-in-the-Middle (MITM).'
-            : '✓ Konfigurasi ATS telah mengamankan lalu lintas data dengan mewajibkan enkripsi TLS 1.2+ untuk seluruh network calls.'}
+            : 'Aturan global menggunakan nilai default. Lihat pemeriksaan per komponen untuk pengecualian yang berlaku.'}
         </div>
       `;
     }
@@ -6775,7 +6805,7 @@ function renderIpaSubPanels(tabId) {
 
           <div style="border:1px solid #e2e8f0; border-radius:8px; padding:12px; background:#f8fafc;">
             <div style="font-size:12px; color:#64748b;">ARC (Memory Safety)</div>
-            <div style="font-size:16px; font-weight:700; color:${macho.has_arc ? '#10b981' : '#ef4444'}; margin:4px 0;">${macho.has_arc ? '✓ ARC ENABLED' : '✗ ARC DISABLED'}</div>
+            <div style="font-size:16px; font-weight:700; color:${macho.has_arc ? '#0284c7' : '#64748b'}; margin:4px 0;">${macho.has_arc ? 'ARC SYMBOL DETECTED' : 'ARC NOT VERIFIED'}</div>
             <div style="font-size:11px; opacity:0.8;">Automatic Reference Counting</div>
           </div>
 
@@ -6876,7 +6906,7 @@ function renderIpaSubPanels(tabId) {
           <div style="background:#ffffff; border:1px solid #e2e8f0; border-left:4px solid ${f.severity === 'CRITICAL' ? '#ef4444' : f.severity === 'HIGH' ? '#f97316' : '#3b82f6'}; border-radius:8px; padding:14px; margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
               <strong style="font-size:14px; color:#0f172a;">${idx + 1}. ${escapeHtml(f.title)}</strong>
-              <span class="badge ${f.severity === 'CRITICAL' ? 'badge-danger' : f.severity === 'HIGH' ? 'badge-warning' : 'badge-info'}">${f.severity}</span>
+              <span class="badge ${f.severity === 'CRITICAL' ? 'badge-danger' : f.severity === 'HIGH' ? 'badge-warning' : 'badge-info'}">${escapeHtml(f.status === 'Perlu tinjauan' ? f.status : f.severity)}</span>
             </div>
             <div style="font-size:11.5px; color:#64748b; margin-bottom:6px;">Kategori: ${escapeHtml(f.category)} • Rule: <code>${escapeHtml(f.id || 'IOS-SEC')}</code></div>
             ${affectedHtml}
@@ -6888,7 +6918,7 @@ function renderIpaSubPanels(tabId) {
             </div>
           </div>
         `;
-      }).join("") : `<div style="color:#15803d; font-size:13px;">✓ Tidak ditemukan celah keamanan kritis pada biner iOS ini.</div>`;
+      }).join("") : `<div style="color:#15803d; font-size:13px;">Tidak ada temuan atau tinjauan yang perlu ditampilkan.</div>`;
     }
   }
 }
