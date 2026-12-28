@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ToolKitDev &amp; RuntimeGuard — Presentation (Soft Light)</title>
+<title>ToolKitDev &amp; RuntimeGuard — Presentasi (Soft Light)</title>
 <style>
 :root{
-  --bg:#f4f3ee;--paper:#fbfaf6;--ink:#26332f;--muted:#6d766f;--line:#e3e2d9;
-  --sage:#8fa38d;--sage-dark:#516d56;--sage-pale:#e8eee5;--sand:#ece6da;
-  --blue:#5e7c8c;--blue-pale:#e7eff3;--orange:#b8764b;--orange-pale:#f6ece4;
-  --rose:#a8575c;--rose-pale:#f6e8e9;
+  --bg:#f4f3ee;--paper:#fbfaf6;--ink:#26332f;--muted:#656f68;--line:#e3e2d9;
+  --sage:#8fa38d;--sage-dark:#4e6a53;--sage-pale:#e8eee5;--sand:#ece6da;
+  --blue:#547485;--blue-pale:#e7eff3;--orange:#b57044;--orange-pale:#f6ece4;
+  --rose:#a65358;--rose-pale:#f6e8e9;
   --shadow:0 24px 70px rgba(40,50,43,.10);
   --radius:24px;--mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
 }
@@ -76,10 +76,10 @@ code,.mono{font-family:var(--mono);font-size:.88em}
 }
 .eyebrow:before{content:"";width:22px;height:1.5px;background:var(--sage-dark)}
 h1,h2,h3,p{margin-top:0}
-h1{font-size:clamp(36px,4.8vw,64px);line-height:1.01;letter-spacing:-.055em;max-width:760px;margin:18px 0 14px;font-weight:750}
-h2{font-size:clamp(24px,2.8vw,38px);line-height:1.08;letter-spacing:-.045em;margin:10px 0 8px;font-weight:750}
+h1{font-size:clamp(36px,4.8vw,64px);line-height:1.02;letter-spacing:-.055em;max-width:760px;margin:18px 0 14px;font-weight:750}
+h2{font-size:clamp(24px,2.75vw,37px);line-height:1.1;letter-spacing:-.042em;margin:10px 0 8px;font-weight:750}
 h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
-.lead{font-size:clamp(13px,1.25vw,15.5px);line-height:1.5;color:var(--muted);max-width:860px;margin-bottom:14px;flex-shrink:0}
+.lead{font-size:clamp(13px,1.25vw,15.5px);line-height:1.52;color:var(--muted);max-width:880px;margin-bottom:14px;flex-shrink:0}
 .muted{color:var(--muted)}
 .tiny{font-size:11px;color:var(--muted);line-height:1.45}
 .accent{color:var(--sage-dark)}
@@ -98,7 +98,7 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
 .cover{background:linear-gradient(125deg,#fbfaf6 0%,#f4f3ec 65%,#e7eee3 100%)}
 .cover:after{
   content:"";position:absolute;width:420px;height:420px;
-  border:1px solid rgba(81,109,86,.16);border-radius:50%;
+  border:1px solid rgba(78,106,83,.16);border-radius:50%;
   right:-110px;bottom:-180px;
   box-shadow:0 0 0 42px rgba(143,163,141,.05),0 0 0 90px rgba(143,163,141,.04);
   pointer-events:none;
@@ -112,7 +112,7 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
   display:grid;place-items:center;color:#f8f7f1;font-size:26px;font-weight:800;
   box-shadow:0 18px 40px rgba(38,51,47,.24);
 }
-.dot{position:absolute;width:11px;height:11px;background:var(--orange);border-radius:50%;top:22px;left:50%;box-shadow:0 0 0 7px rgba(184,118,75,.18)}
+.dot{position:absolute;width:11px;height:11px;background:var(--orange);border-radius:50%;top:22px;left:50%;box-shadow:0 0 0 7px rgba(181,112,68,.18)}
 .cover-meta{
   display:flex;gap:24px;flex-wrap:wrap;margin-top:auto;padding-top:12px;
   border-top:1px solid rgba(38,51,47,.08);font-size:11px;color:var(--muted);letter-spacing:.03em;
@@ -143,7 +143,7 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
 .pill{
   display:inline-flex;align-items:center;gap:6px;background:var(--sage-pale);
   color:var(--sage-dark);padding:4px 9px;border-radius:999px;font-size:9.5px;
-  font-weight:700;letter-spacing:.05em;text-transform:uppercase;width:fit-content;white-space:nowrap;
+  font-weight:700;letter-spacing:.04em;text-transform:uppercase;width:fit-content;white-space:nowrap;
 }
 .pill:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
 .pill.warm{background:var(--orange-pale);color:var(--orange)}
@@ -161,7 +161,7 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
 .panel.rose .bullet .icon{background:var(--rose-pale);color:var(--rose)}
 .panel.blue .bullet .icon{background:var(--blue-pale);color:var(--blue)}
 .bullet strong{font-size:12.8px;display:block;margin:1px 0 2px;color:var(--ink)}
-.bullet span{font-size:12px;color:var(--muted);line-height:1.44;display:block}
+.bullet span{font-size:12px;color:var(--muted);line-height:1.45;display:block}
 
 /* Compact Menu Cards */
 .menu-card{
@@ -172,7 +172,7 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
 .menu-card:hover{transform:translateY(-2px);border-color:#c6d1c3}
 .menu-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .menu-title{font-size:13.5px;font-weight:730;color:var(--ink)}
-.menu-desc{font-size:11.8px;color:var(--muted);line-height:1.45;margin:0}
+.menu-desc{font-size:11.9px;color:var(--muted);line-height:1.46;margin:0}
 .menu-desc strong{color:var(--ink)}
 .menu-foot{
   margin-top:auto;padding-top:6px;border-top:1px dashed var(--line);
@@ -182,13 +182,13 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
 /* Note Strip */
 .note-strip{
   background:var(--sand);border:1px solid #dfd7c8;border-radius:13px;
-  padding:11px 16px;font-size:12.2px;color:var(--ink);line-height:1.45;
+  padding:11px 16px;font-size:12.2px;color:var(--ink);line-height:1.46;
   display:flex;align-items:center;justify-content:space-between;gap:14px;flex-shrink:0;
 }
 .note-strip.sage{background:var(--sage-pale);border-color:#d2dfd0}
 .note-strip.warm{background:var(--orange-pale);border-color:#e6d2c1}
 
-/* Timeline Steps (from reference) */
+/* Timeline Steps */
 .steps{display:flex;align-items:stretch;gap:12px}
 .step{flex:1;border-top:2px solid #cbd6c8;padding:15px 10px 0;position:relative;display:flex;flex-direction:column;gap:5px}
 .step:before{
@@ -197,18 +197,18 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
 }
 .step .phase{font:700 10px var(--mono);color:var(--sage-dark);letter-spacing:.08em}
 .step h3{font-size:14px;margin:0}
-.step p{font-size:11.8px;color:var(--muted);line-height:1.44;margin:0}
+.step p{font-size:11.9px;color:var(--muted);line-height:1.45;margin:0}
 
-/* Conceptual Architecture Columns */
+/* Architecture Columns */
 .architecture{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:stretch;position:relative}
 .arch-col{border:1px solid var(--line);background:#f7f6f0;border-radius:16px;padding:14px 14px;position:relative}
 .arch-col.mid{background:#edf2ea;border-color:#d4e0d0}
-.arch-label{font:700 10px var(--mono);letter-spacing:.12em;color:var(--sage-dark);margin-bottom:10px}
+.arch-label{font:700 10px var(--mono);letter-spacing:.1em;color:var(--sage-dark);margin-bottom:10px}
 .arch-item{
   padding:9px 11px;border:1px solid #e4e3da;background:#fffefa;border-radius:10px;
-  font-size:12px;font-weight:650;margin:7px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:12px;font-weight:650;margin:7px 0;display:flex;flex-direction:column;gap:2px;
 }
-.arch-item small{font:600 9.5px var(--mono);color:var(--muted)}
+.arch-item small{font:500 11px inherit;color:var(--muted);line-height:1.35}
 
 /* Clean Editorial Table */
 .soft-table{
@@ -222,17 +222,17 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
 }
 .soft-table td{
   padding:8.5px 12px;border-bottom:1px solid #ecebe3;color:var(--muted);
-  vertical-align:top;line-height:1.42;
+  vertical-align:top;line-height:1.44;
 }
 .soft-table tr:last-child td{border-bottom:none}
 .soft-table td strong{color:var(--ink)}
 
-/* Score & Chart Visual (Slide 09 / 12) */
-.metric-row{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding:8px 0;font-size:12.5px}
+/* Metrics */
+.metric-row{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding:8px 0;font-size:12.4px}
 .metric-row:last-child{border-bottom:none}
-.metric-row strong{font-size:16px;letter-spacing:-.03em;color:var(--ink)}
+.metric-row strong{font-size:15px;letter-spacing:-.02em;color:var(--ink)}
 
-/* Row Stack (Testing 4 layers) */
+/* Row Stack */
 .row-stack{display:grid;gap:10px}
 .row-item{
   background:#fffefa;border:1px solid var(--line);border-radius:14px;
@@ -248,11 +248,11 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
   background:#fffefa;border:1px solid var(--line);border-radius:14px;
   padding:13px 15px;display:flex;flex-direction:column;gap:5px;
 }
-.faq-q{font-size:12.8px;font-weight:730;color:var(--ink);line-height:1.3}
-.faq-a{font-size:11.8px;color:var(--muted);line-height:1.45;margin:0}
+.faq-q{font-size:12.8px;font-weight:730;color:var(--ink);line-height:1.32}
+.faq-a{font-size:11.9px;color:var(--muted);line-height:1.46;margin:0}
 .faq-a strong{color:var(--sage-dark)}
 
-/* Closing Slide (Dark Forest Ink from reference) */
+/* Closing Slide */
 .closing{background:var(--ink);color:#f7f6f0}
 .closing .eyebrow{color:#b6c8b1}.closing .eyebrow:before{background:#b6c8b1}
 .closing .lead{color:#c0cac2}
@@ -281,7 +281,7 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
 .nav button:disabled{opacity:.35;cursor:not-allowed;transform:none}
 .hint{font-size:10.5px;color:#8a938b}
 
-/* Modals (TOC & Presenter Notes) */
+/* Modals */
 .overlay{
   position:fixed;inset:0;background:rgba(38,51,47,.36);backdrop-filter:blur(7px);
   z-index:20;display:none;align-items:center;justify-content:center;padding:20px;
@@ -302,7 +302,7 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
 .toc-item:hover,.toc-item.current{border-color:#bfd0bc;background:#e8eee5}
 .toc-item span{font:700 11px var(--mono);color:var(--sage-dark);width:26px}
 .toc-item b{font-size:13px;color:var(--ink)}
-.notes{font-size:13.5px;color:var(--ink);line-height:1.68;white-space:pre-wrap}
+.notes{font-size:13.8px;color:var(--ink);line-height:1.72;white-space:pre-wrap}
 .close{border:0;background:#eceee7;border-radius:10px;width:32px;height:32px;font-size:18px;display:grid;place-items:center}
 
 /* Animations */
@@ -337,11 +337,11 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">✳</div>
-      <div>TOOLKITDEV / DEVSECOPS<small>Presentation system · Soft light</small></div>
+      <div>TOOLKITDEV / KEAMANAN APLIKASI<small>Presentasi Produk · Bahasa Sederhana</small></div>
     </div>
     <div class="top-actions">
       <button class="ui-btn" id="tocBtn">☷ <span class="desktop-label">Daftar isi</span></button>
-      <button class="ui-btn" id="notesBtn">◷ <span class="desktop-label">Presenter notes</span></button>
+      <button class="ui-btn" id="notesBtn">◷ <span class="desktop-label">Skrip Bicara</span></button>
       <button class="ui-btn" id="autoBtn">▶ <span class="desktop-label">Auto-Play</span></button>
       <button class="ui-btn" id="printBtn">↗ <span class="desktop-label">Export PDF</span></button>
       <button class="ui-btn primary" id="fullBtn">⛶ <span class="desktop-label">Present</span></button>
@@ -355,12 +355,19 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
            SLIDE 01: COVER
       ========================================================== -->
       <section class="slide cover active"
-        data-title="ToolKitDev &amp; RuntimeGuard — Overview"
-        data-notes="Buka presentasi dengan posisi utama ToolKitDev: satu platform lokal terpadu untuk audit kode, Android APK/AAB, iOS IPA, pembungkusan RuntimeGuard v3.1 (C Native Syscall), Emulator Live Test Lab, dan CI/CD Quality Gate — 100% lokal tanpa cloud pihak ketiga.">
-        <div class="eyebrow reveal">Mobile DevSecOps / Runtime Security Platform</div>
+        data-title="Apa Itu ToolKitDev &amp; RuntimeGuard?"
+        data-notes="SKRIP BICARA (tinggal dibaca):
+Halo semuanya. Hari ini saya mau perkenalkan ToolKitDev & RuntimeGuard.
+Simpelnya, ini adalah satu alat bantu web yang jalan di komputer kita sendiri. Gunanya ada tiga:
+1. Mengecek apakah aplikasi Android & iPhone kita sudah aman sebelum dirilis.
+2. Memasang pelindung otomatis di APK Android supaya susah dibajak atau dioprek di HP yang di-root.
+3. Memantau langsung apakah pelindung itu bikin aplikasi jadi lemot atau tetap cepat.
+
+Semua proses jalan lokal di kantor kita, jadi file aplikasi tidak pernah dikirim ke internet atau cloud luar.">
+        <div class="eyebrow reveal">Platform Keamanan Aplikasi Mobile &amp; Kode</div>
         <h1 class="reveal d2">ToolKitDev &amp;<br><span class="accent">RuntimeGuard.</span></h1>
         <p class="lead reveal d3">
-          Satu platform lokal terpadu untuk mengaudit <strong>Android (APK/AAB)</strong>, <strong>iOS (IPA/ZIP)</strong>, dan <strong>Repositori Kode</strong>, membungkus APK dengan perisai aktif <strong>RuntimeGuard v3.1</strong>, serta memantau performa &amp; kepatuhan secara real-time.
+          Satu alat bantu web yang jalan di komputer sendiri untuk <strong>mengecek celah keamanan aplikasi Android &amp; iOS sebelum rilis</strong>, <strong>memasang pelindung otomatis di APK</strong>, dan <strong>memastikan aplikasi tetap cepat</strong> saat dipakai pengguna.
         </p>
 
         <div class="cover-art" aria-hidden="true">
@@ -373,32 +380,31 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
         <div class="grid4 reveal d3" style="margin-top:6px;">
           <div class="panel white">
             <div class="num">01 — CEK OTOMATIS</div>
-            <h3>Audit Multi-Platform</h3>
-            <p>Bedah APK/AAB, iOS IPA, SDK/CVE, &amp; korelasi repo dalam hitungan detik.</p>
+            <h3>Langsung Ketahuan</h3>
+            <p>Upload file aplikasi, dalam hitungan detik langsung keluar skor (0–100) &amp; daftar celahnya.</p>
           </div>
           <div class="panel sage">
-            <div class="num">02 — PERISAI AKTIF</div>
-            <h3>RuntimeGuard v3.1</h3>
-            <p>Auto-Patch celah + suntik C Native Syscall pelindung Root, Frida, &amp; Hook.</p>
+            <div class="num">02 — PERISAI OTOMATIS</div>
+            <h3>APK Dibungkus Aman</h3>
+            <p>APK Android langsung dipasang pelindung agar tahan HP Root, Emulator, &amp; alat peretas.</p>
           </div>
           <div class="panel warm">
-            <div class="num">03 — OFFLINE-FIRST</div>
+            <div class="num">03 — JALAN OFFLINE</div>
             <h3>100% Lokal &amp; Mandiri</h3>
-            <p>Audit tanpa kirim APK ke cloud. Proteksi di HP tetap jalan walau tanpa internet.</p>
+            <p>File tidak dikirim ke cloud luar. Di HP user, pelindung tetap bekerja walau tanpa internet.</p>
           </div>
           <div class="panel white">
-            <div class="num">04 — ZERO-BLOAT</div>
-            <h3>Ringan &amp; Anti-Lemot</h3>
-            <p>Python Stdlib + Vanilla Web + Native C. Scan async setelah layar app tampil.</p>
+            <div class="num">04 — ANTI-LEMOT</div>
+            <h3>Ringan &amp; Cepat</h3>
+            <p>Pengecekan di HP jalan setelah layar muncul, jadi aplikasi tetap terasa enteng saat dibuka.</p>
           </div>
         </div>
 
         <div class="cover-meta reveal d3">
-          <div><b>11 MENU UTAMA</b>Dashboard Lengkap</div>
-          <div><b>18 ENGINE AUDIT</b>Otonom &amp; Modular</div>
-          <div><b>5 LAYER STACK</b>Web · Python · Java · C · CLI</div>
-          <div><b>12/12 TEST PASS</b>Automated Verification</div>
-          <div><b>36.000+ LOC</b>Production-Ready</div>
+          <div><b>11 MENU WEB</b>Semua Kebutuhan Jadi Satu</div>
+          <div><b>ANDROID &amp; iOS</b>APK, AAB, IPA, &amp; Repo Kode</div>
+          <div><b>100% LOKAL</b>Rahasia Perusahaan Aman</div>
+          <div><b>12/12 TES LOLOS</b>Sudah Teruji Otomatis</div>
         </div>
         <div class="slide-no">01 / 15</div>
       </section>
@@ -407,53 +413,61 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
            SLIDE 02: FUNGSI SEMUA MENU (BAGIAN 1: MENU 1 - 6)
       ========================================================== -->
       <section class="slide"
-        data-title="Fungsi Semua Menu Web (Bagian 1: Audit Kode &amp; Mobile)"
-        data-notes="Jelaskan 6 menu pertama dari sisi praktis: Dashboard untuk manajemen, Correlation Graph untuk peta repo & CVE, APK Inspector untuk bedah & Auto-Patch Android, APK Diff untuk mencegah regresi antar versi, SCA untuk audit library pihak ketiga, dan iOS Inspector untuk audit IPA/ZIP.">
-        <div class="eyebrow">01 / Fungsi Semua Menu Web (Bagian 1 dari 2)</div>
-        <h2>Peta Menu Web — <span class="accent">Analisis Kode &amp; Mobile.</span></h2>
-        <p class="lead">Bayangkan Web Dashboard ini seperti <strong>"Meja Pemeriksaan Dokter"</strong> untuk seluruh repositori dan aplikasi mobile Anda:</p>
+        data-title="Fungsi Menu Web (Bagian 1: Cek Kode &amp; Aplikasi HP)"
+        data-notes="SKRIP BICARA:
+Di sebelah kiri web kita ada 11 menu. Biar gampang, bayangkan web ini seperti 'Meja Pemeriksaan Dokter' buat aplikasi kita.
+Ini 6 menu yang pertama:
+1. Dashboard: halaman ringkasan buat bos atau lead — langsung kelihatan skor dan kondisi semua proyek.
+2. Correlation Graph: peta yang memperlihatkan hubungan antar proyek kode dan library yang dipakai bareng.
+3. APK Inspector: ini menu paling utama — tempat kita upload file APK Android, cek semua lubangnya, lalu klik 1 tombol untuk menutup celah & memasang pelindung.
+4. APK Version Diff: tempat membandingkan APK versi lama vs versi baru, supaya update baru tidak malah menambah bug keamanan.
+5. SDK & Dependency SCA: ibarat cek tanggal kedaluwarsa bahan makanan — mengecek semua library pihak ketiga di dalam APK apakah ada yang punya lubang keamanan.
+6. iOS Inspector: sama seperti APK Inspector, tapi khusus mengecek aplikasi iPhone (.ipa / .zip).">
+        <div class="eyebrow">01 / Fungsi Menu Web (Bagian 1 dari 2)</div>
+        <h2>Menu untuk <span class="accent">mengecek kode &amp; aplikasi HP.</span></h2>
+        <p class="lead">Bayangkan Web Dashboard ini seperti <strong>"Ruang Periksa Dokter"</strong> untuk aplikasi kita — berikut kegunaan 6 menu pertamanya:</p>
 
         <div class="slide-content">
           <div class="grid3 reveal">
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">1. Dashboard</div><span class="pill">Command Center</span></div>
-              <p class="menu-desc">Ringkasan eksekutif dalam satu layar: jumlah repo aktif, Security Score, paket SBOM, skor APK terakhir, grafik aktivitas audit, &amp; tombol ekspor cepat.</p>
-              <div class="menu-foot">Output: Pantauan instan untuk Lead &amp; Manajemen</div>
+              <div class="menu-top"><div class="menu-title">1. Dashboard</div><span class="pill">Ringkasan Utama</span></div>
+              <p class="menu-desc">Halaman depan untuk melihat kondisi secara cepat: jumlah proyek, skor keamanan, tren mingguan, dan tombol unduh laporan tanpa perlu buka menu satu per satu.</p>
+              <div class="menu-foot">Cocok untuk: Lead &amp; Manajemen pantau cepat</div>
             </div>
 
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">2. Correlation Graph</div><span class="pill blue">Repo &amp; CVE</span></div>
-              <p class="menu-desc">Memindai <strong>GitHub Live</strong> atau <strong>Workspace Lokal</strong>, menghitung 3 skor (Security, Maintenance, Innovation), peta relasi repo–library–topik–CVE, &amp; cek <strong>OSV.dev</strong>.</p>
-              <div class="menu-foot">Sub-tab: Overview · Security · Dependencies · Correlations</div>
+              <div class="menu-top"><div class="menu-title">2. Correlation Graph</div><span class="pill blue">Peta Proyek</span></div>
+              <p class="menu-desc">Menggambar peta hubungan antar proyek kode (GitHub / folder lokal) dan library-nya, lalu mencocokkan dengan daftar celah keamanan resmi dunia (<em>CVE / OSV.dev</em>).</p>
+              <div class="menu-foot">Gunanya: Tahu proyek mana terdampak library bermasalah</div>
             </div>
 
             <div class="menu-card">
               <div class="menu-top"><div class="menu-title">3. APK Inspector</div><span class="pill">Bedah &amp; Patch</span></div>
-              <p class="menu-desc">Bongkar <span class="code-pill">.apk</span>/<span class="code-pill">.aab</span>: Manifest, Exported Components, sertifikat, Secret Hunter, Smali/Java, <strong>Frida Telemetry</strong>, <strong>Auto-Patch 1-Klik</strong>, Fix Pack ZIP, &amp; PDF.</p>
-              <div class="menu-foot">Output: Audit mendalam + APK terproteksi siap instal</div>
+              <p class="menu-desc"><strong>Mesin rontgen + ruang operasi APK Android.</strong> Cek izin HP, kunci rahasia yang lupa dihapus, jalur internet, lalu klik <strong>1 tombol</strong> untuk menutup celah &amp; pasang pelindung.</p>
+              <div class="menu-foot">Gunanya: Audit lengkap + hasilkan APK siap instal yang aman</div>
             </div>
 
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">4. APK Version Diff</div><span class="pill warm">Delta Audit</span></div>
-              <p class="menu-desc">Membandingkan 2 rilis APK (<strong>Versi Lama vs Update Baru</strong>) untuk mendeteksi penurunan skor, tambahan izin berbahaya, komponen terbuka baru, &amp; perubahan API.</p>
-              <div class="menu-foot">Output: Cegah rilis baru membawa regresi keamanan</div>
+              <div class="menu-top"><div class="menu-title">4. APK Version Diff</div><span class="pill warm">Bandingkan Versi</span></div>
+              <p class="menu-desc">Membandingkan <strong>APK versi lama vs versi baru</strong>. Langsung kelihatan kalau versi baru turun skornya, nambah izin berbahaya, atau lupa mengunci halaman tertentu.</p>
+              <div class="menu-foot">Gunanya: Pastikan update baru lebih aman dari versi lama</div>
             </div>
 
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">5. SDK &amp; Dependency SCA</div><span class="pill rose">Supply Chain</span></div>
-              <p class="menu-desc"><em>Software Composition Analysis</em> — memindai bytecode DEX untuk mendata 20+ SDK pihak ketiga (Networking, Analytics, Crypto, UI), versi usang, lisensi, &amp; CVE aktif.</p>
-              <div class="menu-foot">Output: Inventaris library bebas CVE sebelum rilis</div>
+              <div class="menu-top"><div class="menu-title">5. SDK &amp; Dependency SCA</div><span class="pill rose">Cek Library Luar</span></div>
+              <p class="menu-desc">Ibarat <em>cek kedaluwarsa bahan makanan</em>. Memeriksa semua library/SDK pihak ketiga di dalam APK (Analytics, Network, Maps, dll), mana yang usang atau punya celah.</p>
+              <div class="menu-foot">Gunanya: Cegah kebobolan gara-gara plugin pihak ketiga</div>
             </div>
 
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">6. iOS (.ipa) Inspector</div><span class="pill blue">Multi-Platform</span></div>
-              <p class="menu-desc">Audit binary iOS dari <span class="code-pill">.ipa</span> atau <span class="code-pill">.zip</span>: cek ATS (plaintext), Entitlements (<span class="code-pill">get-task-allow</span>), Mach-O (PIE, Stack Canaries, ARC), cert expiry, privacy, &amp; Fix Pack.</p>
-              <div class="menu-foot">Output: Audit keamanan iOS setara Android sebelum App Store</div>
+              <div class="menu-top"><div class="menu-title">6. iOS (.ipa) Inspector</div><span class="pill blue">Cek Aplikasi iPhone</span></div>
+              <p class="menu-desc">Khusus file iPhone (<span class="code-pill">.ipa</span> / <span class="code-pill">.zip</span>): cek apakah jalur internet masih polos (HTTP), bisa ditempel debugger, sertifikat kedaluwarsa, + kasih panduan perbaikannya.</p>
+              <div class="menu-foot">Gunanya: Pastikan aplikasi iPhone aman sebelum masuk App Store</div>
             </div>
           </div>
 
           <div class="note-strip sage reveal d2">
-            <span><strong>Catatan Cakupan:</strong> Audit, skor keamanan, daftar celah, Fix Pack kode perbaikan, &amp; laporan PDF mendukung penuh <strong>Android (APK/AAB)</strong> dan <strong>iOS (IPA/ZIP)</strong>. Fitur pembungkusan otomatis (Auto-Patch &amp; RuntimeGuard) khusus Android APK.</span>
+            <span><strong>Catatan Singkat:</strong> Pemeriksaan keamanan, skor, saran perbaikan kode, &amp; laporan PDF jalan penuh untuk <strong>Android dan iOS</strong>. Khusus fitur <strong>bungkus pelindung otomatis</strong> hanya untuk Android APK (karena aturan tanda tangan Apple tertutup).</span>
           </div>
         </div>
         <div class="slide-no">02 / 15</div>
@@ -463,48 +477,54 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
            SLIDE 03: FUNGSI SEMUA MENU (BAGIAN 2: MENU 7 - 11 + GLOBAL)
       ========================================================== -->
       <section class="slide"
-        data-title="Fungsi Semua Menu Web (Bagian 2: AI, SecOps &amp; Guard)"
-        data-notes="Lanjutkan ke 5 menu sisanya + fitur global: MCP Hub untuk konteks arsitektur lintas PR/Figma/Docs, Compliance untuk audit OJK/ISO/SOC2, Red Team STRIDE + SARIF + Webhook, Guard Policy v3 + Emulator Live Test Lab + Perf Monitor, Settings, serta Floating AI Chatbot.">
-        <div class="eyebrow">02 / Fungsi Semua Menu Web (Bagian 2 dari 2)</div>
-        <h2>Konteks AI, SecOps, <span class="accent">Guard Policy &amp; Tools Global.</span></h2>
-        <p class="lead">Melengkapi audit biner, 5 menu lanjutan dan perangkat global menangani kepatuhan regulasi, threat modeling, kendali perisai runtime, &amp; pengujian live:</p>
+        data-title="Fungsi Menu Web (Bagian 2: AI, Kepatuhan &amp; Pelindung HP)"
+        data-notes="SKRIP BICARA:
+Lanjut ke 5 menu berikutnya dan fitur tambahannya:
+7. MCP & Context Hub: ibarat 'colokan penghubung' supaya AI bisa ikut baca GitHub, dokumen PRD, dan desain Figma. Jadi AI paham konteks proyeknya.
+8. Security & Compliance: daftar centang untuk audit standar resmi seperti OJK, UU PDP, ISO 27001, dan OWASP.
+9. AI Red Team & STRIDE: memetakan dari sisi mana saja aplikasi kita bisa diserang peretas, dan bisa langsung kirim pesan peringatan ke Slack, Discord, atau Jira.
+10. Guard Policy & Perf: ini pusat kendali pelindung HP — kita bisa centang ancaman apa yang mau diblokir, masukkan HP tim QA ke daftar pengecualian (Whitelist), tes langsung APK di Emulator Android dari browser, dan lihat grafik kecepatan buka app.
+11. Settings & Fitur Global: pengaturan dasar, plus di pojok layar selalu ada tombol 'Tanya AI' kalau kita bingung arti temuan teknis dan mau minta contoh kode perbaikannya.">
+        <div class="eyebrow">02 / Fungsi Menu Web (Bagian 2 dari 2)</div>
+        <h2>Menu untuk <span class="accent">AI, kepatuhan, &amp; kontrol pelindung HP.</span></h2>
+        <p class="lead">Selain mengecek file aplikasi, 5 menu ini membantu tim memahami konteks proyek, memenuhi standar audit, dan mengatur pelindung HP:</p>
 
         <div class="slide-content">
           <div class="grid3 reveal">
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">7. MCP &amp; Context Hub</div><span class="pill blue">OAuth 2.0 MCP</span></div>
-              <p class="menu-desc">Menghubungkan konteks proyek via <em>Model Context Protocol</em> (GitHub, ADR Docs, Google Docs PRD, Figma) + pencarian riwayat fitur terdahulu lintas PR &amp; alasan bisnisnya.</p>
-              <div class="menu-foot">Fungsi: AI paham konteks utuh proyek, bukan potongan kode</div>
+              <div class="menu-top"><div class="menu-title">7. MCP &amp; Context Hub</div><span class="pill blue">Koneksi Dokumen</span></div>
+              <p class="menu-desc"><em>MCP</em> ibarat <strong>colokan penghubung</strong> agar AI bisa ikut membaca GitHub, catatan arsitektur, Google Docs PRD, &amp; Figma — sekaligus melacak sejarah fitur lama dibuat kapan &amp; kenapa.</p>
+              <div class="menu-foot">Gunanya: AI menjawab sesuai konteks proyek, bukan asal tebak</div>
             </div>
 
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">8. Security &amp; Compliance</div><span class="pill">Regulasi</span></div>
-              <p class="menu-desc">Memetakan status kesiapan aplikasi terhadap standar industri &amp; regulator: <strong>SOC 2 Type II</strong>, <strong>ISO 27001</strong>, <strong>GDPR / UU PDP</strong>, <strong>PCI-DSS v4.0</strong>, &amp; <strong>OWASP MASVS</strong>.</p>
-              <div class="menu-foot">Fungsi: Bukti kepatuhan siap audit internal &amp; eksternal</div>
+              <div class="menu-top"><div class="menu-title">8. Security &amp; Compliance</div><span class="pill">Syarat Audit</span></div>
+              <p class="menu-desc">Papan cek kesiapan aplikasi terhadap aturan resmi &amp; regulator: <strong>OJK, UU PDP (Perlindungan Data Pribadi), PCI-DSS, ISO 27001, SOC 2,</strong> dan <strong>OWASP</strong>.</p>
+              <div class="menu-foot">Gunanya: Bukti siap pakai kalau ada audit internal / eksternal</div>
             </div>
 
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">9. AI Red Team &amp; STRIDE</div><span class="pill rose">Threat Model</span></div>
-              <p class="menu-desc">Pemetaan ancaman <strong>STRIDE</strong> &amp; taktik <strong>MITRE ATT&amp;CK for Mobile</strong> (Inherent vs Residual Risk), ekspor <strong>SARIF v2.1.0</strong> (GitHub Security), &amp; Webhook ke <strong>Slack, Discord, Jira</strong>.</p>
-              <div class="menu-foot">Fungsi: Integrasi langsung ke alur kerja SecOps &amp; SIEM</div>
+              <div class="menu-top"><div class="menu-title">9. AI Red Team &amp; STRIDE</div><span class="pill rose">Simulasi Serangan</span></div>
+              <p class="menu-desc"><em>STRIDE</em> adalah metode mengelompokkan cara peretas menyerang (penyamaran akun, ubah data, curi info). Hasilnya bisa dikirim otomatis ke <strong>Slack, Discord, atau tiket Jira</strong>.</p>
+              <div class="menu-foot">Gunanya: Tim langsung dapat notifikasi bahaya &amp; prioritas kerja</div>
             </div>
 
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">10. Guard Policy &amp; Perf (v3)</div><span class="pill">RASP &amp; Lab</span></div>
-              <p class="menu-desc">Kendali 12 proteksi <strong>RuntimeGuard</strong> (Enforce/Warn/Monitor), <strong>Whitelist Device/User</strong>, <strong>Emulator Live Test Lab (ADB + Live Screenshot + Logcat)</strong>, &amp; pantauan <strong>Cold Start / RAM / Jank</strong>.</p>
-              <div class="menu-foot">Fungsi: Atur perisai, uji live di emulator, &amp; jaga anti-lemot</div>
+              <div class="menu-top"><div class="menu-title">10. Guard Policy &amp; Perf</div><span class="pill">Kontrol Pelindung</span></div>
+              <p class="menu-desc">Tempat centang <strong>12 ancaman yang mau diblokir</strong>, atur pengecualian (<strong>Whitelist</strong>) untuk HP tim QA, <strong>tes APK langsung di Emulator lewat browser</strong>, &amp; lihat grafik kecepatan buka app.</p>
+              <div class="menu-foot">Gunanya: Atur ketegasan pelindung + uji langsung tanpa ribet</div>
             </div>
 
             <div class="menu-card">
-              <div class="menu-top"><div class="menu-title">11. Settings</div><span class="pill warm">Konfigurasi</span></div>
-              <p class="menu-desc">Pengaturan target GitHub default, path workspace lokal, GitHub PAT opsional (naikkan API rate limit 60 → 5.000 req/jam), serta kontrol cache database CVE OSV.dev.</p>
-              <div class="menu-foot">Fungsi: Kustomisasi ruang kerja sesuai kebutuhan tim</div>
+              <div class="menu-top"><div class="menu-title">11. Settings</div><span class="pill warm">Pengaturan</span></div>
+              <p class="menu-desc">Mengatur target akun GitHub bawaan, lokasi folder proyek di komputer lokal, token GitHub (kalau proyeknya banyak), dan pengaturan cache pengecekan celah.</p>
+              <div class="menu-foot">Gunanya: Menyesuaikan alat dengan lingkungan kerja tim</div>
             </div>
 
             <div class="menu-card" style="background:#edf2ea;border-color:#cddbc8;">
-              <div class="menu-top"><div class="menu-title">⚡ Fitur Global &amp; CLI</div><span class="pill">Selalu Aktif</span></div>
-              <p class="menu-desc"><strong>Floating AI Forensic Chatbot</strong> (tanya temuan APK, skrip Frida, &amp; kode perbaikan via SSE), <strong>Global Search (⌘K)</strong>, <strong>Export (HTML/PDF/JSON/CSV)</strong>, <strong>Login Gate (PBKDF2-SHA256)</strong>, &amp; <strong>Headless CLI</strong>.</p>
-              <div class="menu-foot">Bonus: Siap dipakai manual di browser atau otomatis di CI/CD</div>
+              <div class="menu-top"><div class="menu-title">⚡ Fitur Tambahan (Selalu Ada)</div><span class="pill">Asisten &amp; Export</span></div>
+              <p class="menu-desc">Tombol <strong>Tanya AI</strong> di pojok (bisa tanya cara perbaikan dalam bahasa santai), cari cepat (<span class="code-pill">⌘K</span>), unduh laporan <strong>PDF/HTML/CSV</strong>, Login aman, &amp; mode terminal (<em>CLI</em>) untuk otomasi.</p>
+              <div class="menu-foot">Gunanya: Membantu yang non-teknis maupun tim developer</div>
             </div>
           </div>
         </div>
@@ -512,58 +532,65 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
       </section>
 
       <!-- =========================================================
-           SLIDE 04: ALUR PENGGUNAAN WEB DASHBOARD
+           SLIDE 04: CARA PAKAI WEB DASHBOARD
       ========================================================== -->
       <section class="slide"
-        data-title="Alur Penggunaan Web Dashboard (4 Langkah)"
-        data-notes="Tunjukkan betapa mudahnya alur kerja: cukup 4 langkah dari upload sampai unduh hasil. Tekankan tidak perlu setting server manual di APK dan tersedia 3 tingkat ketegasan (Enforce, Warn, Monitor).">
+        data-title="Cara Pakainya Gimana? (Cuma 4 Langkah)"
+        data-notes="SKRIP BICARA:
+Cara pakainya gampang banget, cuma 4 langkah:
+Pertama, upload file APK atau iPA lewat browser.
+Kedua, langsung lihat skor keamanan dan daftar masalahnya.
+Ketiga, atur pelindungnya (mau blokir keras atau sekadar peringatan, plus daftar HP QA kalau perlu) lalu klik tombol tutup celah.
+Keempat, unduh hasilnya. Kalau Android dapat APK yang sudah dilindungi dan langsung bisa diinstal. Kalau iOS atau buat laporan ke atasan, bisa unduh PDF dan panduan perbaikannya.
+
+Enaknya lagi, kita tidak perlu setting alamat server manual di kode aplikasi, semua sudah ditanam otomatis saat membungkus APK.">
         <div class="eyebrow">03 / Cara Pakai Web Dashboard</div>
-        <h2>Empat langkah menuju <span class="accent">rilis yang aman.</span></h2>
-        <p class="lead">Dirancang agar Developer, QA, maupun Security Engineer bisa langsung mengaudit dan melindungi aplikasi tanpa konfigurasi rumit:</p>
+        <h2>Cuma empat langkah <span class="accent">sampai aplikasi siap rilis.</span></h2>
+        <p class="lead">Dibuat sesederhana mungkin supaya QA, Programmer, maupun Tim Keamanan bisa langsung pakai tanpa harus hafal perintah rumit:</p>
 
         <div class="slide-content">
           <div class="steps reveal">
             <div class="step">
               <div class="phase">LANGKAH 01</div>
-              <h3>Upload / Pilih Target</h3>
-              <p>Tarik &amp; lepas file <span class="code-pill">.apk</span>, <span class="code-pill">.aab</span>, <span class="code-pill">.ipa</span>, atau pilih repositori GitHub / folder lokal.</p>
-              <span class="pill" style="margin-top:auto;">Input</span>
+              <h3>Upload File Aplikasi</h3>
+              <p>Tarik file <span class="code-pill">.apk</span> (Android) atau <span class="code-pill">.ipa</span> (iPhone) ke browser, atau pilih proyek kode yang mau dicek.</p>
+              <span class="pill" style="margin-top:auto;">Pilih Target</span>
             </div>
             <div class="step">
               <div class="phase">LANGKAH 02</div>
-              <h3>Audit &amp; Skor Otomatis</h3>
-              <p>Sistem menghitung skor 0–100, daftar celah OWASP MASVS, CVE SDK, alur Frida, &amp; STRIDE.</p>
-              <span class="pill blue" style="margin-top:auto;">Analyze</span>
+              <h3>Lihat Skor &amp; Celah</h3>
+              <p>Dalam hitungan detik keluar skor 0–100, daftar celah mana yang bahaya, dan saran cara memperbaikinya.</p>
+              <span class="pill blue" style="margin-top:auto;">Hasil Cek</span>
             </div>
             <div class="step">
               <div class="phase">LANGKAH 03</div>
-              <h3>Atur Policy &amp; Patch</h3>
-              <p>Pilih 12 proteksi RuntimeGuard, atur Whitelist QA/VIP, klik Auto-Patch, &amp; tes di Emulator Lab.</p>
-              <span class="pill warm" style="margin-top:auto;">Harden</span>
+              <h3>Atur &amp; Tutup Celah</h3>
+              <p>Pilih ancaman yang mau diblokir, masukkan HP QA ke Whitelist, klik <strong>Tutup Celah</strong>, lalu coba di Emulator.</p>
+              <span class="pill warm" style="margin-top:auto;">Lindungi</span>
             </div>
             <div class="step">
               <div class="phase">LANGKAH 04</div>
-              <h3>Unduh &amp; Rilis Aman</h3>
-              <p>Android: unduh APK terproteksi siap instal. iOS &amp; Manajemen: unduh Fix Pack ZIP, PDF Audit, atau SARIF.</p>
-              <span class="pill" style="margin-top:auto;">Deliver</span>
+              <h3>Unduh Hasilnya</h3>
+              <p>Android: unduh APK baru yang sudah dilindungi. iOS &amp; Manajemen: unduh laporan PDF resmi &amp; paket perbaikan kode.</p>
+              <span class="pill" style="margin-top:auto;">Siap Rilis</span>
             </div>
           </div>
 
           <div class="grid2 reveal d2">
             <div class="panel white">
-              <div class="num">ZERO-TOUCH CONFIGURATION</div>
-              <h3>Tanpa Ribet Setting Server Manual</h3>
+              <div class="num">PRAKTIS TANPA RIBET</div>
+              <h3>Tidak Perlu Bongkar Kode Asli</h3>
               <div class="bullet-list">
-                <div class="bullet"><div class="icon">✓</div><div><strong>Otomatis Tertanam di APK</strong><span>Policy mask, whitelist, &amp; URL telemetry otomatis ditanam ke <span class="code-pill">assets/tkd_guard_config.json</span>.</span></div></div>
-                <div class="bullet"><div class="icon">✓</div><div><strong>Langsung Siap Instal</strong><span>Otomatis <span class="code-pill">zipalign</span> 16KB + re-sign Enterprise Keystore (v1/v2/v3) tanpa ubah source code asli.</span></div></div>
+                <div class="bullet"><div class="icon">✓</div><div><strong>Pengaturan Otomatis Tertanam</strong><span>Aturan blokir, daftar Whitelist, &amp; alamat server laporan langsung dimasukkan otomatis ke dalam APK.</span></div></div>
+                <div class="bullet"><div class="icon">✓</div><div><strong>Langsung Bisa Diinstal di HP</strong><span>APK hasil perbaikan langsung ditandatangani ulang secara resmi, tinggal instal di HP atau Emulator.</span></div></div>
               </div>
             </div>
             <div class="panel sage">
-              <div class="num">3 TINGKAT KETEGASAN</div>
-              <h3>Fleksibel Sesuai Tahap Rollout</h3>
+              <div class="num">3 PILIHAN KETEGASAN</div>
+              <h3>Bisa Disesuaikan Kebutuhan Tahap Rilis</h3>
               <div class="bullet-list">
-                <div class="bullet"><div class="icon">1</div><div><strong>Enforce (Blokir)</strong><span>Menolak jalan &amp; menampilkan dialog keamanan jika HP terdeteksi Root/Frida/Tamper.</span></div></div>
-                <div class="bullet"><div class="icon">2</div><div><strong>Warn / Monitor</strong><span>Tampilkan peringatan (Warn) atau catat senyap ke dashboard (Monitor) tanpa menutup app.</span></div></div>
+                <div class="bullet"><div class="icon">1</div><div><strong>Mode Blokir (Enforce)</strong><span>Aplikasi menolak berjalan jika HP terdeteksi tidak aman (cocok untuk rilis produksi).</span></div></div>
+                <div class="bullet"><div class="icon">2</div><div><strong>Mode Peringatan / Pantau (Warn / Monitor)</strong><span>Cuma muncul pesan peringatan atau catat diam-diam di dashboard tanpa menutup aplikasi (cocok buat uji coba awal).</span></div></div>
               </div>
             </div>
           </div>
@@ -572,318 +599,356 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
       </section>
 
       <!-- =========================================================
-           SLIDE 05: BAHASA PEMROGRAMAN & TECH STACK LENGKAP
+           SLIDE 05: BAHASA PEMROGRAMAN & ALAT YANG DIPAKAI
       ========================================================== -->
       <section class="slide"
-        data-title="Bahasa Pemrograman &amp; Arsitektur Teknologi"
-        data-notes="Slide ini menjawab pertanyaan 'di web ini pakai bahasa apa dan selainnya'. Tunjukkan bahwa setiap lapisan memakai bahasa yang paling kuat untuk tugasnya — total 5 layer, hanya 1 dependency Python opsional (reportlab), dan zero node_modules.">
-        <div class="eyebrow">04 / Bahasa Pemrograman &amp; Tech Stack</div>
-        <h2>Lima lapisan teknologi <span class="accent">yang tepat guna.</span></h2>
-        <p class="lead">ToolKitDev tidak memaksakan satu bahasa untuk semua tugas — setiap layer dipilih agar ringan, kebal bypass, dan mudah diaudit (±36.000+ baris kode):</p>
+        data-title="Web &amp; Sistem Ini Pakai Bahasa Apa Saja?"
+        data-notes="SKRIP BICARA:
+Kalau ada yang tanya 'web dan alat ini dibuat pakai bahasa apa saja?', jawabannya kita pakai 4 bahasa utama yang masing-masing punya peran berbeda — ibarat membangun rumah, tukang fondasi dan tukang cat beda keahliannya:
+1. Tampilan webnya pakai HTML, CSS, dan JavaScript murni (tanpa framework berat seperti React).
+2. Otak server dan mesin pengeceknya pakai Python 3 — nyaris semua pakai fitur bawaan Python saja, cuma 1 tambahan opsional buat cetak PDF.
+3. Pengatur pelindung di dalam HP Android pakai Java (disisipkan langsung sebagai file .dex).
+4. Mesin inti anti-hack di HP Android pakai Bahasa C supaya paling dekat ke sistem inti HP dan susah dibohongi peretas.
+5. Alat bantu pendukungnya pakai perkakas resmi Android (APKTool, AAPT2, apksigner, ADB Emulator) dan GitHub Actions untuk otomasi.">
+        <div class="eyebrow">04 / Bahasa Pemrograman &amp; Alat Pendukung</div>
+        <h2>Web ini dibuat pakai <span class="accent">bahasa apa saja?</span></h2>
+        <p class="lead">Setiap bagian memakai bahasa yang paling pas dengan tugasnya — supaya sistemnya ringan, aman, dan gampang dirawat:</p>
 
         <div class="slide-content">
           <table class="soft-table reveal">
             <thead>
               <tr>
-                <th style="width:18%;">Lapisan</th>
-                <th style="width:24%;">Bahasa &amp; Teknologi</th>
-                <th style="width:24%;">Modul di Repositori</th>
-                <th style="width:34%;">Peran &amp; Tanggung Jawab</th>
+                <th style="width:19%;">Bagian Sistem</th>
+                <th style="width:24%;">Bahasa / Alat yang Dipakai</th>
+                <th style="width:23%;">Ibarat Perannya</th>
+                <th style="width:34%;">Fungsi Nyatanya</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>1. Frontend Web</strong></td>
-                <td><strong>HTML5, Vanilla CSS3, Vanilla JS (ES6+)</strong></td>
-                <td><span class="code-pill">index.html</span>, <span class="code-pill">style.css</span>, <span class="code-pill">app.js</span>, <span class="code-pill">guard_policy.js</span>, <span class="code-pill">report.html</span></td>
-                <td>Antarmuka 11 menu dashboard, force-directed graph, streaming AI chat (SSE), laporan PDF cetak, &amp; Emulator Lab — <strong>tanpa React/Vue/npm</strong>.</td>
+                <td><strong>1. Tampilan Web</strong></td>
+                <td><strong>HTML, CSS, &amp; JavaScript Murni</strong><br><span class="tiny">(Tanpa React / Vue / npm)</span></td>
+                <td><strong>Wajah &amp; Ruang Kontrol</strong></td>
+                <td>Menampilkan semua 11 menu dashboard, grafik, tombol upload, chat AI, laporan PDF, dan layar Emulator live di browser.</td>
               </tr>
               <tr>
-                <td><strong>2. Backend &amp; CLI</strong></td>
-                <td><strong>Python 3 (Standard Library First)</strong></td>
-                <td><span class="code-pill">server.py</span>, <span class="code-pill">cli.py</span>, <span class="code-pill">test_suite.py</span> + <strong>18 modul <span class="code-pill">engine/</span></strong></td>
-                <td>HTTP API Server multithread, pembedah APK/AAB/IPA/Mach-O, APK Patcher, SCA CVE, STRIDE, PDF binary (opsional <span class="code-pill">reportlab</span>), &amp; CI/CD Gate.</td>
+                <td><strong>2. Otak Server &amp; Mesin Audit</strong></td>
+                <td><strong>Python 3</strong><br><span class="tiny">(Fitur bawaan standar + 1 lib PDF opsional)</span></td>
+                <td><strong>Mesin Pabrik &amp; Penguji</strong></td>
+                <td>Membongkar isi APK/iPA, mencari celah &amp; password bocor, menambal APK otomatis, dan jadi robot pengecek di CI/CD.</td>
               </tr>
               <tr>
-                <td><strong>3. Android Guard</strong></td>
-                <td><strong>Java + Prebuilt DEX / Smali</strong></td>
-                <td><span class="code-pill">RuntimeGuard.java</span> (1.707 LOC) → <span class="code-pill">guard.dex</span> &amp; <span class="code-pill">smali/</span></td>
-                <td>Orkestrasi lifecycle Android, post-first-frame idle scan, Hardware TEE Attestation, evaluator Policy/Whitelist, dialog UI, &amp; FrameMetrics perf monitor.</td>
+                <td><strong>3. Pengatur Pelindung HP</strong></td>
+                <td><strong>Java</strong> → file <span class="code-pill">guard.dex</span></td>
+                <td><strong>Manajer Keamanan di HP</strong></td>
+                <td>Mengatur kapan pengecekan jalan agar tidak lemot, mengecek Whitelist, menampilkan pop-up blokir, &amp; mencatat kecepatan app.</td>
               </tr>
               <tr>
-                <td><strong>4. Native Core</strong></td>
-                <td><strong>C (Android NDK + Raw Linux Syscalls)</strong></td>
-                <td><span class="code-pill">tkdguard.c</span> (1.518 LOC) → <span class="code-pill">libtkdguard.so</span> (4 ABI)</td>
-                <td>Deteksi level kernel via direct syscall (<span class="code-pill">SYS_openat</span>, <span class="code-pill">SYS_faccessat</span>, <span class="code-pill">SYS_getdents64</span>), active Frida probe, &amp; scan <span class="code-pill">/proc/self/smaps</span>.</td>
+                <td><strong>4. Mesin Inti Anti-Hack HP</strong></td>
+                <td><strong>Bahasa C</strong> → <span class="code-pill">libtkdguard.so</span></td>
+                <td><strong>Satpam Lapangan (Level Inti)</strong></td>
+                <td>Mengecek Root, Frida, &amp; modifikasi memori langsung ke sistem inti HP (kernel Linux) supaya tidak bisa ditipu alat peretas.</td>
               </tr>
               <tr>
-                <td><strong>5. Toolchain &amp; Protokol</strong></td>
-                <td><strong>APKTool, AAPT2, ADB, Frida JS, SARIF, YAML</strong></td>
-                <td><span class="code-pill">apktool.jar</span>, <span class="code-pill">apksigner</span>, <span class="code-pill">zipalign</span>, <span class="code-pill">emulator</span>, GitHub Actions</td>
-                <td>Bongkar/rakit APK, obfuscate <span class="code-pill">res/</span>, signing v1+v2+v3, kendali Emulator live, skrip Frida, OSV.dev/GitHub API, MCP, Webhook, &amp; SARIF v2.1.0.</td>
+                <td><strong>5. Perkakas Pendukung</strong></td>
+                <td><strong>APKTool, AAPT2, apksigner, ADB Emulator, Frida, YAML</strong></td>
+                <td><strong>Perkakas Bengkel Resmi</strong></td>
+                <td>Bongkar-pasang APK, acak struktur folder, tanda tangan digital resmi, jalankan Emulator Android, &amp; otomasi GitHub Actions.</td>
               </tr>
             </tbody>
           </table>
 
           <div class="note-strip sage reveal d2">
-            <span><strong>Fakta Dependency Minimalis:</strong> File <span class="code-pill">requirements.txt</span> hanya berisi <strong>1 library opsional</strong> (<span class="code-pill">reportlab&gt;=3.6.0</span>). Tidak ada <span class="code-pill">package.json</span>, tidak ada ratusan MB <span class="code-pill">node_modules</span>, dan tidak perlu instal database eksternal.</span>
+            <span><strong>Nilai Plus Sederhana:</strong> Tidak perlu instal ratusan paket tambahan (tidak ada <span class="code-pill">node_modules</span>, tidak butuh database berat seperti MySQL/PostgreSQL). Cukup ada <strong>Python 3</strong>, seluruh web dan mesin audit langsung jalan!</span>
           </div>
         </div>
         <div class="slide-no">05 / 15</div>
       </section>
 
       <!-- =========================================================
-           SLIDE 06: KENAPA PAKAI BAHASA INI? (WEB & BACKEND)
+           SLIDE 06: KENAPA PAKAI PYTHON & WEB MURNI?
       ========================================================== -->
       <section class="slide"
-        data-title="Kenapa Python 3 &amp; Vanilla Web? (Justifikasi Arsitektur)"
-        data-notes="Tekankan bahwa pemilihan Python Stdlib & Vanilla JS adalah keputusan security engineering: menghindari supply-chain attack dari ribuan paket npm, menghilangkan build step, dan memastikan platform langsung jalan di laptop maupun CI/CD runner.">
-        <div class="eyebrow">05 / Alasan Pemilihan Bahasa (Web &amp; Backend)</div>
-        <h2>Kenapa Python 3 &amp; Vanilla Web? <span class="accent">(Bukan React / Node / Java)</span></h2>
-        <p class="lead">Pilihan stack bukan soal tren — ini keputusan <strong>Security Engineering</strong> agar alat keamanan tetap cepat, kebal celah dependensi, dan berumur panjang:</p>
+        data-title="Kenapa Memilih Python &amp; Web Murni? (Bukan React / Node)"
+        data-notes="SKRIP BICARA:
+Biasanya tim teknis suka tanya: 'Kenapa tidak pakai React atau Next.js? Kenapa backend tidak pakai Node.js atau Java Spring?'
+Alasannya sangat masuk akal:
+Pertama, soal Web Murni tanpa React: proyek React rata-rata menarik 500 sampai 1.500 paket luar (node_modules) yang sering kena bug keamanan. Aneh kan kalau alat buat ngecek keamanan malah penuh celah dari paket luarnya sendiri? Dengan HTML/JS murni, ukurannya enteng, tidak perlu tunggu compile, gampang dibaca auditor, dan tidak akan rusak tiap tahun gara-gara update framework.
+Kedua, soal Python 3: Python itu bahasa nomor satu untuk urusan keamanan dan bongkar file biner. Fitur bawaannya saja sudah bisa membuka isi APK & iPA, gampang menyuruh alat Android (apktool/adb), dan sudah pasti ada di hampir semua laptop maupun server otomatis (CI/CD).">
+        <div class="eyebrow">05 / Alasan Pemilihan Bahasa (Web &amp; Server)</div>
+        <h2>Kenapa pakai Python &amp; Web Murni? <span class="accent">(Bukan React / Node)</span></h2>
+        <p class="lead">Dipilih bukan karena ikut-ikutan tren, tapi karena <strong>paling aman, paling cepat dipasang, dan paling awet dirawat</strong>:</p>
 
         <div class="slide-content">
           <div class="grid2 reveal" style="flex:1;">
             <div class="panel sage">
-              <div class="num">BACKEND, 18 ENGINE &amp; CI/CD CLI</div>
-              <h3>Kenapa Python 3 (Standard Library First)?</h3>
+              <div class="num">OTAK SERVER &amp; MESIN AUDIT</div>
+              <h3>Kenapa Pilih Python 3 (Fitur Bawaan)?</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">◈</div><div><strong>Terbaik untuk Binary Forensics</strong><span>Modul bawaan (<span class="code-pill">zipfile</span>, <span class="code-pill">struct</span>, <span class="code-pill">plistlib</span>, <span class="code-pill">xml</span>, <span class="code-pill">hashlib</span>) langsung membedah APK, AAB, DEX, ELF, &amp; Mach-O iOS tanpa library berat.</span></div></div>
-                <div class="bullet"><div class="icon">⌘</div><div><strong>Orkestrasi Toolchain Sangat Mulus</strong><span>Ringkas dan stabil mengendalikan <span class="code-pill">apktool</span>, <span class="code-pill">aapt2</span>, <span class="code-pill">apksigner</span>, <span class="code-pill">adb</span>, <span class="code-pill">emulator</span>, dan <span class="code-pill">git</span>.</span></div></div>
-                <div class="bullet"><div class="icon">⚡</div><div><strong>Zero Dependency Hell &amp; Siap CI/CD</strong><span>Python 3 sudah tersedia di hampir semua OS &amp; GitHub Actions runner — jalan instan lewat <span class="code-pill">python3 server.py</span> tanpa setup berat JVM/Docker.</span></div></div>
-                <div class="bullet"><div class="icon">◎</div><div><strong>Standar Industri AI &amp; SecOps</strong><span>Paling cepat diintegrasikan dengan AI forensik, STRIDE, SARIF, dan automasi pipeline keamanan.</span></div></div>
+                <div class="bullet"><div class="icon">1</div><div><strong>Paling Jago Bongkar File Aplikasi</strong><span>Tanpa instal banyak plugin, Python bawaan sudah bisa membuka dan memeriksa isi APK, iPA, sertifikat, dan file biner.</span></div></div>
+                <div class="bullet"><div class="icon">2</div><div><strong>Gampang Menjalankan Alat Lain</strong><span>Sangat stabil untuk memanggil alat resmi Android (<span class="code-pill">apktool</span>, <span class="code-pill">aapt2</span>, <span class="code-pill">apksigner</span>, <span class="code-pill">adb</span>, <span class="code-pill">emulator</span>) secara otomatis.</span></div></div>
+                <div class="bullet"><div class="icon">3</div><div><strong>Langsung Jalan Tanpa Setup Ribet</strong><span>Hampir semua laptop &amp; server CI/CD sudah punya Python 3. Ketik 1 baris perintah langsung jalan — tidak perlu setup berat seperti Java Spring/Docker.</span></div></div>
+                <div class="bullet"><div class="icon">4</div><div><strong>Ramah AI &amp; Standar Dunia Keamanan</strong><span>Mayoritas alat keamanan siber dan integrasi AI di dunia memakai Python.</span></div></div>
               </div>
             </div>
 
             <div class="panel white">
-              <div class="num">FRONTEND WEB DASHBOARD</div>
-              <h3>Kenapa Vanilla HTML5 + CSS3 + JS?</h3>
+              <div class="num">TAMPILAN WEB DASHBOARD</div>
+              <h3>Kenapa HTML/CSS/JS Murni (Tanpa React)?</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">🛡</div><div><strong>Bebas Supply-Chain Attack npm</strong><span>Framework seperti React/Next menarik 500–1.500+ paket <span class="code-pill">node_modules</span> yang sering terkena CVE. Alat keamanan tidak boleh penuh celah dari UI-nya sendiri!</span></div></div>
-                <div class="bullet"><div class="icon">↗</div><div><strong>Zero Build Step &amp; Instant Load</strong><span>Tidak perlu <span class="code-pill">npm install</span>, Webpack, atau Vite. File langsung dilayani oleh server Python dalam milidetik.</span></div></div>
-                <div class="bullet"><div class="icon">◉</div><div><strong>Auditabilitas 100% Transparan</strong><span>Auditor keamanan dapat langsung membaca <span class="code-pill">app.js</span> &amp; <span class="code-pill">guard_policy.js</span> tanpa kode hasil bundling yang rumit.</span></div></div>
-                <div class="bullet"><div class="icon">↻</div><div><strong>Zero Framework Churn</strong><span>Web standard browser (DOM, Fetch, SSE, SVG) stabil bertahun-tahun tanpa breaking-change framework.</span></div></div>
+                <div class="bullet"><div class="icon">1</div><div><strong>Bebas Risiko Paket Luar (Supply Chain)</strong><span>Proyek React biasa menarik ratusan hingga ribuan paket <span class="code-pill">node_modules</span> yang sering punya celah keamanan. Alat keamanan harus bersih dari dalam!</span></div></div>
+                <div class="bullet"><div class="icon">2</div><div><strong>Cepat &amp; Tanpa Proses Build</strong><span>Tidak perlu <span class="code-pill">npm install</span> atau tunggu compile lama. Edit file, refresh browser, langsung berubah.</span></div></div>
+                <div class="bullet"><div class="icon">3</div><div><strong>Transparan &amp; Mudah Diaudit</strong><span>Siapa pun (termasuk tim audit keamanan) bisa langsung membaca kodenya apa adanya tanpa kode hasil rakitan yang membingungkan.</span></div></div>
+                <div class="bullet"><div class="icon">4</div><div><strong>Awet Bertahun-Tahun</strong><span>Standar asli browser tidak akan rusak mendadak hanya karena framework ganti versi tiap tahun.</span></div></div>
               </div>
             </div>
           </div>
 
           <div class="note-strip warm reveal d2">
-            <span><strong>Ringkasan Bisnis:</strong> Dibanding stack berat (React + Node.js + Spring Boot + PostgreSQL), stack <strong>Python Stdlib + Vanilla Web</strong> memangkas waktu setup dari <em>jam menjadi 5 detik</em> dan mengurangi risiko celah dependensi secara drastis.</span>
+            <span><strong>Kesimpulan Gampangnya:</strong> Kalau pakai stack berat (React + Node + Java Spring + Database), instalasi bisa makan waktu berjam-jam dan penuh dependensi rawan bug. Dengan <strong>Python + Web Murni</strong>, tinggal jalankan <strong>5 detik langsung siap pakai</strong>.</span>
           </div>
         </div>
         <div class="slide-no">06 / 15</div>
       </section>
 
       <!-- =========================================================
-           SLIDE 07: KENAPA PAKAI BAHASA INI? (NATIVE C & JAVA/DEX)
+           SLIDE 07: KENAPA PELINDUNG HP PAKAI BAHASA C & ZERO-TOUCH DEX?
       ========================================================== -->
       <section class="slide"
-        data-title="Kenapa RuntimeGuard Pakai C (Raw Syscall) &amp; Java/DEX?"
-        data-notes="Jelaskan alasan teknis pertahanan 2 lapis di Android: Java/Kotlin murni mudah dibypass hook Frida/LSPosed, bahkan fungsi libc biasa bisa di-hook PLT/GOT. Karena itu core deteksi ditulis dalam C dengan Direct Raw Linux Syscalls, lalu dibungkus Java Prebuilt DEX agar agnostik bahasa app target.">
-        <div class="eyebrow">06 / Alasan Pemilihan Bahasa (Android RuntimeGuard)</div>
-        <h2>Kenapa Perisai HP Pakai <span class="accent">C Raw Syscall</span> &amp; Prebuilt DEX?</h2>
-        <p class="lead">Mengapa deteksi keamanan di HP tidak cukup ditulis pakai Kotlin/Java biasa, dan mengapa disuntik lewat prebuilt DEX daripada SDK manual?</p>
+        data-title="Kenapa Pelindung HP Pakai Bahasa C &amp; Disisipkan Langsung?"
+        data-notes="SKRIP BICARA:
+Pertanyaan teknis berikutnya: 'Kenapa pelindung di HP harus ditulis pakai Bahasa C, bukan Kotlin atau Java biasa? Dan kenapa disisipkan langsung ke APK?'
+Begini penjelasannya dengan bahasa sederhana:
+1. Kalau pengecekan Root atau Frida ditulis pakai Kotlin/Java biasa, peretas bisa dengan mudah membohonginya pakai alat bernama Frida atau LSPosed — ibarat satpam yang cuma tanya lewat resepsionis, resepsionisnya bisa disuap.
+2. Dengan Bahasa C yang memakai 'Raw Syscall', satpam kita bertanya langsung ke sistem inti HP (kernel Linux) tanpa lewat perantara! Jauh lebih susah ditipu dan jalannya super cepat.
+3. Lalu kenapa disisipkan langsung ke APK (Zero-Touch)? Supaya kita bisa melindungi aplikasi Android apa saja — mau dibuat pakai Kotlin, Flutter, React Native, atau bahkan APK buatan vendor luar — tanpa perlu minta source code aslinya!">
+        <div class="eyebrow">06 / Alasan Pemilihan Bahasa (Pelindung di HP)</div>
+        <h2>Kenapa pelindung HP pakai <span class="accent">Bahasa C</span> &amp; disisipkan langsung?</h2>
+        <p class="lead">Supaya perisai tidak gampang dibohongi alat peretas, dan bisa melindungi aplikasi Android jenis apa pun tanpa ubah kode asli:</p>
 
         <div class="slide-content">
           <div class="grid2 reveal" style="flex:1;">
             <div class="panel rose">
-              <div class="num">NATIVE ANTI-TAMPER CORE (libtkdguard.so)</div>
-              <h3>Kenapa Bahasa C + Direct Raw Linux Syscall?</h3>
+              <div class="num">MESIN INTI ANTI-HACK (libtkdguard.so)</div>
+              <h3>Kenapa Harus Bahasa C? (Bukan Kotlin/Java Biasa)</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">!</div><div><strong>Java/Kotlin Mudah Ditipu Hook</strong><span>Frida, Xposed, &amp; LSPosed bekerja di ART VM. Deteksi berbasis Java murni bisa dibypass peretas dalam 3 baris skrip.</span></div></div>
-                <div class="bullet"><div class="icon">!</div><div><strong>Fungsi libc Biasa Masih Bisa Dicegat</strong><span>Panggilan standar C (<span class="code-pill">fopen</span>/<span class="code-pill">access</span>) masih bisa ditipu lewat PLT/GOT hook.</span></div></div>
-                <div class="bullet"><div class="icon">✓</div><div><strong>Raw Syscall Langsung ke Kernel Linux</strong><span><span class="code-pill">tkdguard.c</span> memanggil langsung <span class="code-pill">SYS_openat</span>, <span class="code-pill">SYS_faccessat</span>, <span class="code-pill">SYS_getdents64</span> + scan memori <span class="code-pill">/proc/self/smaps</span> — jauh lebih kebal terhadap Shamiko, Zygisk, &amp; Frida.</span></div></div>
-                <div class="bullet"><div class="icon">⚡</div><div><strong>Ultra-Cepat &amp; Siap Android 15/16</strong><span>Native di 4 arsitektur CPU (<span class="code-pill">arm64-v8a</span>, <span class="code-pill">armeabi-v7a</span>, <span class="code-pill">x86</span>, <span class="code-pill">x86_64</span>) dengan <strong>16 KB ELF page alignment</strong>.</span></div></div>
+                <div class="bullet"><div class="icon">!</div><div><strong>Kode Biasa Gampang Dibohongi</strong><span>Alat peretas (<em>Frida / LSPosed</em>) bisa memalsukan jawaban kode Kotlin/Java biasa — HP sebenarnya di-root, tapi dilaporkan "aman".</span></div></div>
+                <div class="bullet"><div class="icon">✓</div><div><strong>Bertanya Langsung ke Inti HP (<em>Raw Syscall</em>)</strong><span><em>Raw Syscall</em> artinya mesin Bahasa C kita mengecek langsung ke otak sistem Android (kernel Linux) tanpa perantara — jauh lebih kebal terhadap alat penyembunyi root (Magisk/Shamiko).</span></div></div>
+                <div class="bullet"><div class="icon">⚡</div><div><strong>Super Cepat &amp; Cocok Semua HP</strong><span>Jalan langsung di prosesor HP (mendukung 4 jenis chip HP) dan sudah sesuai syarat baru Google Play untuk <strong>Android 15/16 (16 KB alignment)</strong>.</span></div></div>
               </div>
             </div>
 
             <div class="panel blue">
-              <div class="num">ZERO-TOUCH INJECTION (guard.dex + RuntimeGuard.java)</div>
-              <h3>Kenapa Java + Prebuilt DEX (Tanpa Edit Source Code)?</h3>
+              <div class="num">DISISIPKAN LANGSUNG KE APK (ZERO-TOUCH)</div>
+              <h3>Kenapa Disisipkan ke APK? (Bukan Coding Manual)</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">◈</div><div><strong>Agnostik Bahasa Aplikasi Target</strong><span>Bisa melindungi APK hasil build <strong>Kotlin, Java, Flutter, React Native, Unity, hingga APK vendor pihak ketiga</strong> tanpa butuh source code!</span></div></div>
-                <div class="bullet"><div class="icon">🛡</div><div><strong>Akses API Resmi OS Android</strong><span>Lapisan Java menangani <strong>Hardware TEE Key Attestation</strong>, <strong>FrameMetrics</strong> (pantau jank), lifecycle Activity, &amp; dialog peringatan UI.</span></div></div>
-                <div class="bullet"><div class="icon">✓</div><div><strong>Zero-Touch DEX &amp; Baseline-Profile Safe</strong><span><span class="code-pill">guard.dex</span> disisipkan sebagai DEX tambahan tanpa membongkar ulang seluruh bytecode app asli — optimasi AOT/ART tetap terjaga.</span></div></div>
-                <div class="bullet"><div class="icon">⚡</div><div><strong>Patching Dalam Hitungan Detik</strong><span>Karena <span class="code-pill">guard.dex</span> &amp; <span class="code-pill">libtkdguard.so</span> sudah prebuilt, patching tidak perlu kompilasi Gradle/NDK ulang.</span></div></div>
+                <div class="bullet"><div class="icon">✓</div><div><strong>Bisa Bungkus Aplikasi Apa Saja</strong><span>Mau aplikasinya dibuat pakai <strong>Kotlin, Java, Flutter, React Native, atau APK dari vendor luar</strong>, semuanya tetap bisa dilindungi tanpa perlu minta source code asli!</span></div></div>
+                <div class="bullet"><div class="icon">🛡</div><div><strong>Kerja Bareng Lapisan Java</strong><span>File <span class="code-pill">guard.dex</span> (Java) membantu tugas khusus Android: cek chip keamanan HP (<em>Hardware TEE</em>), tampilkan pop-up blokir, &amp; ukur kelancaran layar.</span></div></div>
+                <div class="bullet"><div class="icon">⚡</div><div><strong>Cepat &amp; Tidak Merusak Optimasi App</strong><span>File pelindung sudah siap pakai — tinggal disisipkan ke APK dalam hitungan detik tanpa merusak optimasi kecepatan bawaan Android.</span></div></div>
               </div>
             </div>
           </div>
 
           <div class="note-strip sage reveal d2">
-            <span><strong>Defense-in-Depth (2 Lapis):</strong> <strong>C Native</strong> menjaga pertahanan level kernel &amp; memori dari bypass, sedangkan <strong>Java/DEX</strong> menangani Hardware TEE Attestation, UI, Whitelist, &amp; Telemetry — tanpa menyentuh source code developer.</span>
+            <span><strong>Ibarat Keamanan Gedung:</strong> <strong>Bahasa C</strong> adalah satpam di ruang mesin yang tidak bisa disuap, sedangkan <strong>Java/DEX</strong> adalah manajer yang mengatur layar peringatan, daftar tamu VIP (Whitelist), &amp; laporan kecepatan — keduanya terpasang tanpa perlu renovasi kode asli.</span>
           </div>
         </div>
         <div class="slide-no">07 / 15</div>
       </section>
 
       <!-- =========================================================
-           SLIDE 08: MEKANISME AUTO-PATCH & PEMBUNGKUSAN APK
+           SLIDE 08: APA YANG TERJADI SAAT KLIK "TUTUP SEMUA CELAH"?
       ========================================================== -->
       <section class="slide"
-        data-title="Mekanisme Auto-Patch &amp; Pengerasan Struktur APK"
-        data-notes="Jelaskan 3 lapisan kerja apk_patcher.py: pengerasan Manifest/Network, obfuscation res/ via aapt2 --shorten-resource-paths + stripping 150+ file metadata, serta suntik RuntimeGuard v3.1 + zipalign 16KB + signing v1/v2/v3 + auto-rescan.">
-        <div class="eyebrow">07 / Auto-Patch &amp; Pembungkusan APK</div>
-        <h2>Tiga lapisan pengerasan <span class="accent">otomatis pada APK.</span></h2>
-        <p class="lead">Mesin <span class="code-pill">apk_patcher.py</span> menerapkan hingga <strong>14 jenis perbaikan keamanan</strong>, membersihkan struktur APK, menyuntikkan RuntimeGuard, lalu memverifikasi ulang otomatis:</p>
+        data-title="Apa yang Dilakukan Saat Klik 'Tutup Semua Celah'?"
+        data-notes="SKRIP BICARA:
+Saat kita klik tombol 'Tutup Semua Celah Otomatis' pada APK Android, apa saja sih yang sebenarnya dikerjakan sistem di belakang layar?
+Bayangkan seperti merapikan rumah sebelum ditinggali:
+Pertama, kita kunci pintu belakang: matikan mode debug, matikan backup lewat kabel USB (allowBackup), blokir jalur internet HTTP yang tidak dienkripsi, tutup halaman rahasia/debug yang lupa dikunci, dan pangkas izin HP yang berlebihan.
+Kedua, kita rapikan & samarkan isi APK: nama folder gambar/layout (res/) diacak menjadi nama pendek pakai alat resmi Google (aapt2), dan lebih dari 150 file sisa build/SDK yang tidak perlu dibuang bersih supaya peretas susah membaca struktur aplikasinya.
+Ketiga, kita masukkan pelindung RuntimeGuard, tanda tangani ulang APK secara resmi, lalu sistem otomatis mengecek ulang APK barunya untuk membuktikan skornya benar-benar naik!">
+        <div class="eyebrow">07 / Proses Perbaikan &amp; Pembungkusan APK</div>
+        <h2>Apa yang terjadi saat klik <span class="accent">"Tutup Semua Celah"?</span></h2>
+        <p class="lead">Ibarat <strong>"mengunci pintu belakang + merapikan barang + memasang satpam"</strong> secara otomatis hanya dalam belasan detik:</p>
 
         <div class="slide-content">
           <div class="architecture reveal">
             <div class="arch-col">
-              <div class="arch-label">01 / MANIFEST &amp; NETWORK</div>
-              <div class="arch-item">Matikan debuggable &amp; allowBackup <small>XML</small></div>
-              <div class="arch-item">Blokir HTTP Cleartext &amp; User CA <small>TLS</small></div>
-              <div class="arch-item">Tutup Debug &amp; Sensitive Activity <small>IPC</small></div>
-              <div class="arch-item">Pangkas Dangerous Permissions <small>&le; 5</small></div>
+              <div class="arch-label">01 / KUNCI PINTU BELAKANG</div>
+              <div class="arch-item">Matikan Mode Debug &amp; Backup USB<small>Supaya data HP tidak bisa disedot lewat kabel komputer.</small></div>
+              <div class="arch-item">Wajibkan Jalur Internet Aman (HTTPS)<small>Blokir trafik HTTP polos &amp; sertifikat palsu penyadap.</small></div>
+              <div class="arch-item">Tutup Halaman Debug / Sensitif<small>Kunci halaman rahasia (seperti MoEDebugger) agar tak bisa dibuka app lain.</small></div>
+              <div class="arch-item">Pangkas Izin HP Berlebihan<small>Hapus izin berbahaya berlebih agar tetap rapi &amp; aman.</small></div>
             </div>
 
             <div class="arch-col mid">
-              <div class="arch-label">02 / STRUKTUR &amp; HARDENING</div>
-              <div class="arch-item">Obfuscate jalur res/ (aapt2) <small>SHORTEN</small></div>
-              <div class="arch-item">Hapus 150+ metadata build/SDK <small>STRIP</small></div>
-              <div class="arch-item">Redaksi Secret &amp; API Keys <small>ON-DEMAND</small></div>
-              <div class="arch-item">Upgrade Weak Crypto → AES/GCM <small>ON-DEMAND</small></div>
+              <div class="arch-label">02 / SAMARKAN &amp; BERSIHKAN ISI APK</div>
+              <div class="arch-item">Acak Nama Folder Resource (<span class="code-pill">res/</span>)<small>Pakai <span class="code-pill">aapt2 --shorten-resource-paths</span> biar struktur susah dibaca.</small></div>
+              <div class="arch-item">Buang 150+ File Sisa Build / SDK<small>Hapus <span class="code-pill">DebugProbesKt.bin</span>, <span class="code-pill">*.proto</span>, &amp; file info versi library.</small></div>
+              <div class="arch-item">Redaksi Kunci Rahasia (Opsional)<small>Tersedia tombol khusus bila ingin menghapus kunci bocor di APK.</small></div>
+              <div class="arch-item">Upgrade Enkripsi Lama (Opsional)<small>Tersedia bila ingin mengganti sandi lama ke AES-GCM.</small></div>
             </div>
 
             <div class="arch-col">
-              <div class="arch-label">03 / RUNTIMEGUARD &amp; SIGNING</div>
-              <div class="arch-item">Suntik libtkdguard.so (4 ABI) <small>16KB</small></div>
-              <div class="arch-item">Suntik guard.dex + Policy JSON <small>ZERO-TOUCH</small></div>
-              <div class="arch-item">Zipalign + Sign v1 / v2 / v3 <small>APKSIGNER</small></div>
-              <div class="arch-item">Auto-Rescan &amp; Skor Baru <small>VERIFIED</small></div>
+              <div class="arch-label">03 / PASANG PELINDUNG &amp; SEGEL</div>
+              <div class="arch-item">Sisipkan Pelindung RuntimeGuard<small>Masukkan mesin C (<span class="code-pill">libtkdguard.so</span>) + <span class="code-pill">guard.dex</span> + buku aturan.</small></div>
+              <div class="arch-item">Rapikan Susunan File (Zipalign 16KB)<small>Agar lancar diinstal di semua HP termasuk Android 15/16.</small></div>
+              <div class="arch-item">Tanda Tangan Digital Resmi Baru<small>Disegel ulang (v1/v2/v3) agar HP mengizinkan instalasi.</small></div>
+              <div class="arch-item">Cek Ulang Otomatis (Auto-Rescan)<small>Langsung memindai APK hasil patch untuk bukti kenaikan skor.</small></div>
             </div>
           </div>
 
           <div class="note-strip reveal d2">
-            <span><strong>Bukti Pembersihan Struktur:</strong> <span class="code-pill">aapt2 optimize --shorten-resource-paths</span> meratakan seluruh path <span class="code-pill">res/</span> menjadi nama pendek acak, dan menghapus <span class="code-pill">DebugProbesKt.bin</span>, <span class="code-pill">*.proto</span>, <span class="code-pill">META-INF/*.version</span>, serta <span class="code-pill">*.properties</span> versi SDK di root APK.</span>
+            <span><strong>Hasil Nyata Bisa Dicek Sendiri:</strong> Kalau APK hasil perbaikan diekstrak, root-nya bersih (cuma file inti + <span class="code-pill">classes4.dex</span> pelindung), folder <span class="code-pill">res/</span> sudah teracak, dan skornya langsung naik!</span>
           </div>
         </div>
         <div class="slide-no">08 / 15</div>
       </section>
 
       <!-- =========================================================
-           SLIDE 09: RUNTIME-SAFE MODE VS SKOR 100%
+           SLIDE 09: KENAPA SKOR TIDAK LANGSUNG 100/100? (MODE AMAN)
       ========================================================== -->
       <section class="slide"
-        data-title="Kenapa Auto-Patch Tidak Langsung 100%? (Mode Runtime-Safe)"
-        data-notes="Slide super penting agar audiens tidak bertanya 'kenapa setelah klik Tutup Semua skor belum langsung 100?'. Jelaskan dengan jujur: bisa 100/100, tapi mode batch sengaja Runtime-Safe agar Firebase API Key & Private Key tidak bikin Force Close di HP. Berikan 2 jalur: jalur audit/demo (klik Redaksi Secret -> 100/100) vs jalur produksi (pindah Private Key ke backend + batasi Firebase Key via Package+SHA1).">
-        <div class="eyebrow">08 / Runtime-Safe Mode vs Skor 100%</div>
-        <h2>Kenapa <em>Tutup Semua</em> tidak <span class="accent-warm">langsung 100/100?</span></h2>
-        <p class="lead"><strong>Bisa mencapai 100 / 100</strong> — namun tombol batch sengaja menggunakan <strong>Mode Runtime-Safe (Anti Force Close)</strong> agar aplikasi tetap stabil dipakai pengguna:</p>
+        data-title="Kenapa Skor Tidak Langsung 100%? (Mode Aman Anti-Crash)"
+        data-notes="SKRIP BICARA:
+Nah, ini pertanyaan yang paling sering muncul waktu demo: 'Kok setelah klik Tutup Semua Celah, skornya naik dari 35 ke 75, belum langsung 100?'
+Jawabannya penting banget dan justru ini keunggulan kita:
+Bisa sebenarnya langsung 100/100! Tapi tombol 'Tutup Semua' sengaja memakai Mode Aman (Runtime-Safe) supaya aplikasi TIDAK mendadak crash (Force Close) saat dipakai user.
+Kenapa? Karena sisa celah seperti kunci Firebase/Google Maps (AIza...) atau Private Key itu sedang dipakai aktif oleh aplikasi. Kalau langsung kita hapus paksa dari dalam APK tanpa ubah kode aslinya, fitur Maps, notifikasi Firebase, atau login bisa error dan bikin app keluar sendiri.
+
+Jadi kita kasih 2 pilihan yang jelas:
+1. Kalau tujuannya buat demo atau bukti audit statis 100/100: tinggal klik 1 tombol tambahan 'Redaksi Semua Secret Otomatis', skor langsung 100/100.
+2. Kalau buat rilis beneran ke user (100/100 & dijamin tidak crash): pindahkan Private Key ke server di kode asli, lalu kunci Firebase API Key di Google Cloud Console supaya cuma aplikasi kita yang bisa pakai.">
+        <div class="eyebrow">08 / Pertanyaan Penting: Mode Aman vs Skor 100%</div>
+        <h2>Kenapa tidak langsung <span class="accent-warm">100 / 100</span> setelah <em>Tutup Semua</em>?</h2>
+        <p class="lead"><strong>Sebenarnya bisa sampai 100 / 100</strong> — tapi tombol batch sengaja memakai <strong>Mode Aman (Anti-Crash)</strong> supaya aplikasi tidak mendadak keluar sendiri (<em>Force Close</em>) di HP user:</p>
 
         <div class="slide-content">
           <div class="grid2 reveal" style="flex:1;">
             <div class="panel warm">
-              <div class="num">KENAPA DILEWATI SAAT BATCH "TUTUP SEMUA"?</div>
-              <h3>Risiko Menimpa Secret &amp; Crypto Paksa di Binary</h3>
+              <div class="num">KENAPA 2 HAL INI SENGAJA DILEWATI DULU?</div>
+              <h3>Kalau Dihapus Paksa, Aplikasi Bisa Error / Crash</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">!</div><div><strong>Firebase / Google API Key (<span class="code-pill">AIza...</span> di <span class="code-pill">resources.arsc</span>)</strong><span>Jika diganti paksa jadi <span class="code-pill">REDACTED</span> di APK, fitur Firebase, Push Notification (FCM), &amp; Google Maps gagal autentikasi.</span></div></div>
-                <div class="bullet"><div class="icon">!</div><div><strong>Private Key (<span class="code-pill">BEGIN PRIVATE KEY</span> di <span class="code-pill">classes.dex</span>)</strong><span>Jika ditimpa di bytecode tanpa ubah kode pemanggilnya, modul enkripsi/signing berisiko <strong>Force Close (crash)</strong> saat parse key.</span></div></div>
-                <div class="bullet"><div class="icon">!</div><div><strong>Weak Crypto (<span class="code-pill">Blowfish/ECB → AES/GCM</span>)</strong><span>Ubah cipher di APK tanpa sinkronisasi server backend dapat membuat dekripsi data API gagal.</span></div></div>
-                <div class="bullet"><div class="icon">✓</div><div><strong>Prinsip Mode Runtime-Safe</strong><span>Batch otomatis hanya mem-patch celah <strong>0% risiko crash</strong> (Manifest, Debug Activity, Permissions, NetSec, Obfuscate <span class="code-pill">res/</span>, Metadata, &amp; RuntimeGuard).</span></div></div>
+                <div class="bullet"><div class="icon">!</div><div><strong>Kunci Google / Firebase (<span class="code-pill">AIza...</span>)</strong><span>Kunci ini dipakai fitur notifikasi Firebase &amp; Google Maps. Kalau ditimpa paksa jadi tulisan <span class="code-pill">REDACTED</span> di dalam APK, fitur Maps/Notifikasi bisa gagal jalan.</span></div></div>
+                <div class="bullet"><div class="icon">!</div><div><strong>Kunci Rahasia (<span class="code-pill">Private Key</span>) di Kode</strong><span>Kalau dihapus paksa dari file APK tanpa mengubah bagian yang memanggilnya, aplikasi berisiko <strong>Force Close</strong> saat fitur itu dibuka.</span></div></div>
+                <div class="bullet"><div class="icon">!</div><div><strong>Algoritma Sandi Lama (<em>Weak Crypto</em>)</strong><span>Kalau sandi di HP diubah sepihak tanpa server ikut diubah, HP dan server jadi tidak saling mengerti datanya.</span></div></div>
+                <div class="bullet"><div class="icon">✓</div><div><strong>Prinsip Mode Aman (<em>Runtime-Safe</em>)</strong><span>Tombol <em>Tutup Semua</em> hanya menutup hal-hal yang <strong>dijamin 100% tidak bikin aplikasi crash</strong>.</span></div></div>
               </div>
             </div>
 
             <div class="panel sage">
-              <div class="num">2 JALUR MENUJU SKOR 100 / 100</div>
-              <h3>Cara Mencapai 100% Sesuai Tujuan Anda</h3>
+              <div class="num">TERUS GIMANA CARANYA BIAR 100 / 100?</div>
+              <h3>Ada 2 Pilihan Sesuai Kebutuhan Anda</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">1</div><div><strong>Jalur Audit / Demo 100% (Langsung dari Web)</strong><span>Klik tombol khusus <strong>⚡ Redaksi Semua Secret Otomatis</strong> → seluruh secret di <span class="code-pill">strings.xml</span> &amp; <span class="code-pill">smali</span> diredaksi dan skor langsung menjadi <strong>100 / 100 (0 Temuan)</strong>.</span></div></div>
-                <div class="bullet"><div class="icon">2</div><div><strong>Jalur Produksi 100% &amp; Anti-Crash (Best Practice)</strong><span>Pindahkan <strong>Private Key</strong> ke <strong>server backend</strong> di source code asli — jangan pernah simpan private key di APK client.</span></div></div>
-                <div class="bullet"><div class="icon">3</div><div><strong>Amankan Firebase API Key (<span class="code-pill">AIza...</span>)</strong><span>Di Android, key dari <span class="code-pill">google-services.json</span> adalah <em>client identifier</em> — kunci lewat <strong>Package Name + SHA-1 Restriction</strong> di Google Cloud Console.</span></div></div>
-                <div class="bullet"><div class="icon">4</div><div><strong>Sinkronisasi Crypto via Fix Pack (.zip)</strong><span>Upgrade ke <span class="code-pill">AES-256-GCM</span> serentak antara backend dan aplikasi mobile.</span></div></div>
+                <div class="bullet"><div class="icon">1</div><div><strong>Pilihan Demo / Audit Statis 100/100 (Dari Web)</strong><span>Setelah <em>Tutup Semua</em>, tinggal klik tombol <strong>⚡ Redaksi Semua Secret Otomatis</strong> → skor langsung naik ke <strong>100 / 100 (0 Temuan)</strong>. <em>(Wajib dites di HP sebelum rilis)</em>.</span></div></div>
+                <div class="bullet"><div class="icon">2</div><div><strong>Pilihan Rilis Produksi 100/100 &amp; Dijamin Lancar</strong><span>Pindahkan <strong>Private Key</strong> ke <strong>server backend</strong> di kode asli (jangan pernah ditaruh di APK).</span></div></div>
+                <div class="bullet"><div class="icon">3</div><div><strong>Cara Benar Amankan Kunci Firebase (<span class="code-pill">AIza...</span>)</strong><span>Di Android, kunci ini memang penanda aplikasi — amankan lewat pengaturan <strong>Package Name + SHA-1</strong> di Google Cloud Console agar tidak bisa dicuri app lain.</span></div></div>
+                <div class="bullet"><div class="icon">4</div><div><strong>Panduan Kode Siap Pasang</strong><span>Pakai tombol <strong>AI Fix Pack (.zip)</strong> untuk kasih contoh kode perbaikan ke developer.</span></div></div>
               </div>
             </div>
           </div>
 
           <div class="note-strip reveal d2">
-            <span><strong>Contoh Nyata Teruji:</strong> APK asli <strong>35/100</strong> → <em>Tutup Semua (Runtime-Safe)</em> langsung naik ke <strong>75/100 (+40 pts, 0% crash)</strong> → klik <em>Redaksi Secret</em> langsung menjadi <strong>100/100 (0 Temuan)</strong>.</span>
+            <span><strong>Contoh Hasil Nyata:</strong> APK awal <strong>35/100</strong> → klik <em>Tutup Semua (Mode Aman)</em> langsung naik ke <strong>75/100 (+40 poin, 0% crash)</strong> → klik <em>Redaksi Secret</em> langsung jadi <strong>100/100</strong>!</span>
           </div>
         </div>
         <div class="slide-no">09 / 15</div>
       </section>
 
       <!-- =========================================================
-           SLIDE 10: OFFLINE-FIRST VS HYBRID & ALUR RUNTIME DI HP
+           SLIDE 10: OFFLINE-FIRST & ALUR KERJA DI HP USER
       ========================================================== -->
       <section class="slide"
-        data-title="Arsitektur Offline-First &amp; Alur Kerja di HP"
-        data-notes="Jelaskan bahwa proteksi di HP bersifat Offline-First: tetap jalan walau Mode Pesawat atau server ToolKitDev mati. Jelaskan pula kenapa pengecekan dijalankan setelah layar pertama muncul (Post-First-Frame Idle) agar aplikasi tidak pernah terasa lemot.">
-        <div class="eyebrow">09 / Offline-First &amp; Alur Runtime di HP</div>
-        <h2>Utamakan lokal di HP, <span class="accent">lapor di belakang layar.</span></h2>
-        <p class="lead">Keamanan tidak pernah bergantung pada sinyal internet — dan tidak pernah menahan layar pertama saat aplikasi dibuka:</p>
+        data-title="Saat APK Dibuka di HP: Butuh Internet atau Offline?"
+        data-notes="SKRIP BICARA:
+Orang sering khawatir: 'Kalau pelindungnya jalan, berarti tiap kali user buka aplikasi harus nembak ke server kita dong? Nanti kalau server mati atau user di tempat tidak ada sinyal, aplikasinya error dong?'
+Jawabannya: TIDAK. Kita pakai prinsip 'Utamakan Lokal di HP, Lapor di Belakang Layar'.
+Semua aturan keamanan sudah tertanam di dalam APK. Jadi walau HP dalam Mode Pesawat, pelindungnya tetap bekerja 100%.
+Kalau ada internet, barulah aplikasi mengirim laporan singkat ke dashboard secara diam-diam di belakang layar. Kalau server kita mati? Aplikasi user tetap jalan normal tanpa error sama sekali.
+
+Dan perhatikan alurnya: layar pertama aplikasi ditampilkan DULU ke user, baru setelah itu pelindung bekerja di belakang layar. Itulah rahasianya kenapa aplikasi tetap terasa ngebut saat dibuka.">
+        <div class="eyebrow">09 / Cara Kerja Pelindung Saat Dipakai di HP</div>
+        <h2>Utamakan lokal di HP, <span class="accent">lapor diam-diam di belakang layar.</span></h2>
+        <p class="lead">Keamanan tetap aktif penuh walau HP tanpa sinyal, dan tidak pernah bikin layar pertama aplikasi jadi lemot:</p>
 
         <div class="slide-content">
           <div class="grid2 reveal">
             <div class="panel sage">
-              <div class="num">ON-DEVICE · OFFLINE-FIRST</div>
-              <h3>100% Lokal di HP User</h3>
+              <div class="num">100% LOKAL DI HP (OFFLINE-FIRST)</div>
+              <h3>Tetap Aman Walau Mode Pesawat</h3>
               <div class="bullet-list" style="margin-top:6px;">
-                <div class="bullet"><div class="icon">✓</div><div><strong>Baca Policy Lokal</strong><span>Mengambil aturan dari <span class="code-pill">assets/tkd_guard_config.json</span> di dalam APK.</span></div></div>
-                <div class="bullet"><div class="icon">✓</div><div><strong>Deteksi Langsung di Perangkat</strong><span>Cek Root, Frida, Hook, Emulator, TEE, &amp; SELinux via C Native bahkan saat <strong>Mode Pesawat</strong>.</span></div></div>
+                <div class="bullet"><div class="icon">✓</div><div><strong>Aturan Sudah di Dalam APK</strong><span>Tidak perlu menunggu internet untuk tahu ancaman apa saja yang harus dicek.</span></div></div>
+                <div class="bullet"><div class="icon">✓</div><div><strong>Langsung Cek &amp; Tindak di HP</strong><span>Deteksi HP Root, Frida, Emulator, &amp; pembajak memori berjalan langsung di HP user.</span></div></div>
               </div>
             </div>
 
             <div class="panel white">
-              <div class="num">BACKGROUND · OPTIONAL HYBRID</div>
-              <h3>Hit ke Server (Di Belakang Layar)</h3>
+              <div class="num">LAPOR KE SERVER (OPSIONAL DI BELAKANG LAYAR)</div>
+              <h3>Aman 100% Walau Server Mati</h3>
               <div class="bullet-list" style="margin-top:6px;">
-                <div class="bullet"><div class="icon">↗</div><div><strong>Telemetry &amp; Live Policy</strong><span>Kirim metrik cold start/RAM/jank &amp; tarik update whitelist tanpa rilis ulang APK.</span></div></div>
-                <div class="bullet"><div class="icon">🛡</div><div><strong>Aman Jika Server Mati</strong><span>Jika server sibuk/down, aplikasi user <strong>tetap jalan normal tanpa error</strong>.</span></div></div>
+                <div class="bullet"><div class="icon">↗</div><div><strong>Kirim Laporan &amp; Update Whitelist</strong><span>Saat ada internet, kirim laporan kecepatan/ancaman dan cek update daftar pengecualian terbaru.</span></div></div>
+                <div class="bullet"><div class="icon">🛡</div><div><strong>Tidak Pernah Bikin App Error</strong><span>Kalau server sedang mati atau sibuk, aplikasi user <strong>tetap jalan normal seperti biasa</strong>.</span></div></div>
               </div>
             </div>
           </div>
 
           <div class="steps reveal d2">
-            <div class="step"><div class="phase">01 · KLIK IKON</div><h3>Guard Init</h3><p>Inisialisasi super ringan (&lt;5ms) di UI thread tanpa menahan start.</p></div>
-            <div class="step"><div class="phase">02 · LAYAR TAMPIL</div><h3>First Frame</h3><p>Layar pertama tampil instan; waktu cold start &amp; frame mulai dicatat.</p></div>
-            <div class="step"><div class="phase">03 · IDLE ASYNC</div><h3>Scan Native C</h3><p>Setelah UI stabil, thread background menjalankan pemeriksaan native.</p></div>
-            <div class="step"><div class="phase">04 · KEPUTUSAN</div><h3>Aman / Blokir</h3><p>Evaluasi policy &amp; whitelist; jika berbahaya, tampil peringatan/blokir.</p></div>
-            <div class="step"><div class="phase">05 · TELEMETRY</div><h3>Lapor Server</h3><p>Cold start, RAM, jank, &amp; status ancaman dikirim async ke dashboard.</p></div>
+            <div class="step"><div class="phase">1 · KLIK IKON</div><h3>Mulai Ringan</h3><p>Pelindung siap dalam &lt;5 milidetik tanpa menahan aplikasi dibuka.</p></div>
+            <div class="step"><div class="phase">2 · LAYAR TAMPIL</div><h3>Tampil Instan</h3><p>Layar pertama langsung muncul ke user; kecepatan buka app dicatat.</p></div>
+            <div class="step"><div class="phase">3 · CEK BELAKANG</div><h3>Periksa HP</h3><p>Setelah layar stabil, barulah mesin C memeriksa kondisi keamanan HP.</p></div>
+            <div class="step"><div class="phase">4 · KEPUTUSAN</div><h3>Aman / Blokir</h3><p>Kalau aman lanjut pakai; kalau berbahaya &amp; bukan Whitelist, langsung ditindak.</p></div>
+            <div class="step"><div class="phase">5 · LAPOR</div><h3>Tampil di Web</h3><p>Status keamanan, RAM, &amp; kecepatan dikirim diam-diam ke dashboard admin.</p></div>
           </div>
 
           <div class="note-strip sage reveal d3">
-            <span><strong>Kenapa dicek setelah layar pertama muncul (Post-First-Frame Idle)?</strong> Agar scan keamanan tidak berebut CPU di Main/UI Thread saat cold start — aplikasi tetap terasa instan bagi pengguna!</span>
+            <span><strong>Rahasia Anti-Lemot:</strong> Pengecekan berat sengaja dijalankan <strong>setelah layar pertama muncul</strong> — jadi tidak berebut tenaga prosesor saat aplikasi baru diklik!</span>
           </div>
         </div>
         <div class="slide-no">10 / 15</div>
       </section>
 
       <!-- =========================================================
-           SLIDE 11: 12+ DETEKSI ANCAMAN & OPTIMASI PERFORMA
+           SLIDE 11: ANCAMAN YANG DICEGAH & KENAPA TETAP CEPAT
       ========================================================== -->
       <section class="slide"
-        data-title="12+ Jenis Ancaman &amp; Optimasi Anti-Lemot"
-        data-notes="Paparkan daftar lengkap 12 proteksi bitmask + Hardware TEE Attestation di kiri, dan optimasi performa anti-lag di kanan. Tekankan bahwa USB Debugging & Developer Options sengaja default OFF agar tidak mengganggu user biasa & QA.">
-        <div class="eyebrow">10 / Keamanan &amp; Optimasi Performa</div>
-        <h2>Proteksi menyeluruh, <span class="accent">performa tetap terjaga.</span></h2>
-        <p class="lead">Setiap proteksi dapat dinyalakan atau dimatikan secara granular lewat <strong>Policy Matrix</strong>, diimbangi telemetri performa yang terukur:</p>
+        data-title="Ancaman Apa yang Dicegah &amp; Kenapa Tetap Cepat?"
+        data-notes="SKRIP BICARA:
+Di slide ini kita lihat apa saja yang sebenarnya bisa dideteksi pelindung kita — total ada 12 jenis ancaman yang bisa dicentang satu per satu di dashboard:
+- Mulai dari HP yang di-root (Magisk, KernelSU, APatch) beserta alat penyembunyinya (Shamiko, Hide My Applist).
+- Alat pengintip & pembajak memori aplikasi seperti Frida, LSPosed, dan Xposed.
+- HP yang sistemnya dimodifikasi (Bootloader terbuka, dicek sampai ke chip keamanan bawaan HP) atau dijalankan di Emulator.
+- Dan kabar baiknya: USB Debugging dan Developer Options sengaja TIDAK diblokir secara default supaya pengguna biasa dan tim QA tidak terganggu (tapi bisa dinyalakan kapan saja kalau butuh).
+
+Di sebelah kanan, ini cara kita menjaga supaya pelindung tidak bikin boros baterai atau lemot: ada jeda istirahat (cooldown) supaya tidak scan terus-terusan, dan pemantau kelancaran layar otomatis mati setelah awal pembukaan app.">
+        <div class="eyebrow">10 / Ancaman yang Dicegah &amp; Optimasi Kecepatan</div>
+        <h2>12+ ancaman dicegah, <span class="accent">HP tetap enteng &amp; hemat baterai.</span></h2>
+        <p class="lead">Admin bebas mencentang aturan mana saja yang aktif, sambil tetap memantau kecepatan aplikasi di setiap HP:</p>
 
         <div class="slide-content">
           <div class="grid2 reveal" style="flex:1;">
             <div class="panel white">
-              <div class="num">POLICY MATRIX · 12 BITMASK + TEE</div>
-              <h3>Ancaman yang Dideteksi RuntimeGuard</h3>
+              <div class="num">BISA DICENTANG SATU PER SATU DI DASHBOARD</div>
+              <h3>Ancaman yang Dideteksi Pelindung HP</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">1</div><div><strong>Root &amp; Systemless Mount</strong><span><span class="code-pill">su</span>, Magisk, KernelSU, KSU-Next, SukiSU, APatch, SuperSU, &amp; mount overlay.</span></div></div>
-                <div class="bullet"><div class="icon">2</div><div><strong>Penyamaran Root (Anti-Hide)</strong><span>Shamiko, Hide My Applist, TrickyStore, &amp; PlayIntegrityFix.</span></div></div>
-                <div class="bullet"><div class="icon">3</div><div><strong>Hook Framework &amp; Inline Memory Hook</strong><span>LSPosed, Xposed, Zygisk, ReZygisk, serta scan dirty <span class="code-pill">.text</span> di <span class="code-pill">/proc/self/smaps</span>.</span></div></div>
-                <div class="bullet"><div class="icon">4</div><div><strong>Frida Aktif &amp; Debugger</strong><span>Active D-Bus probe (port 27042), maps/threads/fds, &amp; <span class="code-pill">TracerPid</span>.</span></div></div>
-                <div class="bullet"><div class="icon">5</div><div><strong>Integritas Perangkat &amp; Opsional QA</strong><span>Bootloader + <strong>Hardware TEE Attestation</strong>, SELinux, Emulator; plus <strong>opt-in</strong> USB Debugging &amp; Dev Options (default OFF).</span></div></div>
+                <div class="bullet"><div class="icon">1</div><div><strong>HP di-Root &amp; Penyembunyinya</strong><span>Mendeteksi Magisk, KernelSU, APatch, SuperSU, serta alat penyembunyi root (Shamiko, Hide My Applist, TrickyStore).</span></div></div>
+                <div class="bullet"><div class="icon">2</div><div><strong>Alat Pengintip &amp; Pembajak Memori</strong><span>Mendeteksi Frida (alat penyadap runtime), LSPosed, Xposed, Zygisk, dan modifikasi memori aplikasi secara paksa.</span></div></div>
+                <div class="bullet"><div class="icon">3</div><div><strong>HP Dimodifikasi &amp; Emulator</strong><span>Cek Bootloader terbuka (lewat chip keamanan HP / <em>Hardware TEE</em>), SELinux dimatikan, Debugger aktif, &amp; Emulator palsu.</span></div></div>
+                <div class="bullet"><div class="icon">4</div><div><strong>Ramah Pengguna Normal (Opsional)</strong><span><em>USB Debugging</em> &amp; <em>Developer Options</em> <strong>default-nya dibiarkan boleh</strong> agar user biasa tidak terblokir (bisa dinyalakan kalau perlu).</span></div></div>
               </div>
             </div>
 
             <div class="panel sage">
-              <div class="num">ANTI-LAG &amp; PERFORMANCE TELEMETRY</div>
-              <h3>Optimasi Agar Aplikasi Tidak Lemot</h3>
+              <div class="num">DIJAMIN TIDAK BIKIN LEMOT</div>
+              <h3>Optimasi Kecepatan &amp; Baterai</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">⚡</div><div><strong>Baseline-Profile &amp; AOT Safe</strong><span>Tidak merusak optimasi kompilasi ART bawaan aplikasi asli.</span></div></div>
-                <div class="bullet"><div class="icon">↻</div><div><strong>Scan Cooldown Cache (5s – 600s)</strong><span>Pemeriksaan berat tidak diulang tiap pindah layar (default cooldown 60 detik).</span></div></div>
-                <div class="bullet"><div class="icon">◎</div><div><strong>Hemat Baterai &amp; Non-Blocking</strong><span>Network telemetry jalan async; pemantau <span class="code-pill">FrameMetrics</span> otomatis mati setelah fase start awal.</span></div></div>
+                <div class="bullet"><div class="icon">⚡</div><div><strong>Tidak Merusak Optimasi Bawaan Android</strong><span>APK tetap memakai akselerasi bawaan Android (<em>Baseline Profile</em>) agar start cepat.</span></div></div>
+                <div class="bullet"><div class="icon">↻</div><div><strong>Ada Jeda Istirahat (<em>Scan Cooldown</em>)</strong><span>Cek berat tidak diulang tiap detik (default 60 detik sekali) supaya CPU santai.</span></div></div>
+                <div class="bullet"><div class="icon">◎</div><div><strong>Hemat Baterai Otomatis</strong><span>Pemantau kelancaran layar (<em>jank</em>) otomatis berhenti setelah fase pembukaan awal.</span></div></div>
               </div>
               <div style="margin-top:auto;padding-top:10px;border-top:1px solid #cedbcc;">
-                <div class="metric-row"><span>Cold Start (Avg &amp; P95)</span><strong>Terpantau Live (ms)</strong></div>
-                <div class="metric-row"><span>Guard Init (UI Thread)</span><strong>&lt; 5 ms Target</strong></div>
-                <div class="metric-row"><span>Memori RSS · Free RAM · Jank %</span><strong>Tercatat Per Device</strong></div>
+                <div class="metric-row"><span>Waktu Buka Aplikasi (<em>Cold Start</em>)</span><strong>Terpantau (ms)</strong></div>
+                <div class="metric-row"><span>Beban Pelindung di Layar Utama</span><strong>&lt; 5 ms (Tak Terasa)</strong></div>
+                <div class="metric-row"><span>Pemakaian RAM &amp; Kelancaran Frame</span><strong>Tercatat Per Tipe HP</strong></div>
               </div>
             </div>
           </div>
@@ -895,92 +960,101 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
            SLIDE 12: WHITELIST QA/VIP & EMULATOR LIVE TEST LAB
       ========================================================== -->
       <section class="slide"
-        data-title="Whitelist QA/VIP &amp; Emulator Live Test Lab"
-        data-notes="Soroti dua fitur favorit tim QA dan manajemen: Whitelist Partial/Full Bypass berbasis Device Hash/User ID, serta Emulator Live Test Lab yang bisa boot emulator, install/patch APK, lihat screenshot & logcat langsung dari browser.">
-        <div class="eyebrow">11 / Whitelist Fleksibel &amp; Emulator Live Lab</div>
-        <h2>Aman di produksi, <span class="accent">nyaman untuk tim QA.</span></h2>
-        <p class="lead">Proteksi ketat tidak boleh menghambat proses QA &amp; demo — semua pengecualian dan pengujian langsung dikontrol dari satu layar web:</p>
+        data-title="Solusi untuk Tim QA (Whitelist) &amp; Lab Emulator"
+        data-notes="SKRIP BICARA:
+Sering ada keluhan: 'Kalau keamanan terlalu ketat, nanti tim QA susah dong ngetes di emulator atau pakai kabel USB?'
+Solusinya kita sudah siapkan dua hal:
+Pertama, fitur Whitelist (daftar pengecualian) yang pintar. Kita tidak harus mematikan semua keamanan buat tim QA — bisa pilih 'Lolos Sebagian'! Misalnya, HP tim QA dibolehkan jalan di Emulator dan USB Debugging, tapi kalau pakai Frida atau Root tetap diblokir. Untuk HP demo atasan, bisa pilih 'Lolos Penuh'.
+Kedua, kita punya Lab Emulator langsung di browser! Tinggal pilih APK, klik Install & Run, kita langsung bisa lihat layar HP emulator dan log keamanannya di browser. Bahkan ada tombol 1-klik 'Whitelist Emulator Ini' untuk langsung membuktikan di depan audiens: tadinya diblokir, begitu di-whitelist langsung lolos!">
+        <div class="eyebrow">11 / Pengecualian Tim QA &amp; Lab Emulator</div>
+        <h2>Ketat di luar, <span class="accent">fleksibel untuk tim QA &amp; testing.</span></h2>
+        <p class="lead">Keamanan tidak boleh bikin tim QA kerepotan — pengecualian perangkat dan pengujian APK bisa dilakukan langsung dari browser:</p>
 
         <div class="slide-content">
           <div class="grid2 reveal" style="flex:1;">
             <div class="panel white">
-              <div class="num">PENGECUALIAN TERKENDALI</div>
-              <h3>Whitelist Full &amp; Partial Bypass</h3>
+              <div class="num">DAFTAR PENGECUALIAN (WHITELIST)</div>
+              <h3>Bisa Lolos Sebagian atau Penuh</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">ID</div><div><strong>Identitas Akurat</strong><span>Daftarkan berdasarkan <strong>Device Hash (SHA-256 ANDROID_ID)</strong> dan/atau <strong>User ID</strong> langsung dari dashboard.</span></div></div>
-                <div class="bullet"><div class="icon">½</div><div><strong>Lolos Sebagian (Partial Bypass)</strong><span>Admin memilih aturan tertentu yang dilonggarkan — misal tim QA boleh pakai <strong>Emulator &amp; USB Debugging</strong>, tapi tetap diblokir jika menjalankan <strong>Frida/Root</strong>!</span></div></div>
-                <div class="bullet"><div class="icon">✓</div><div><strong>Lolos Penuh (Full Bypass)</strong><span>Semua pengecekan dilewati khusus perangkat demo internal atau manajemen/VIP.</span></div></div>
-                <div class="bullet"><div class="icon">⚡</div><div><strong>Zero-Touch Friendly</strong><span>Tanpa ubah kode login, cukup pakai Device Hash yang otomatis tercatat di telemetry.</span></div></div>
+                <div class="bullet"><div class="icon">½</div><div><strong>Lolos Sebagian (Paling Pas untuk QA)</strong><span>Admin centang aturan mana saja yang dilonggarkan — contoh: tim QA boleh pakai <strong>Emulator &amp; USB Debugging</strong>, tapi kalau pakai <strong>Frida / Root tetap diblokir</strong>!</span></div></div>
+                <div class="bullet"><div class="icon">✓</div><div><strong>Lolos Penuh (Untuk Demo / Manajemen)</strong><span>Semua pengecekan dilewati khusus perangkat demo internal atau HP VIP.</span></div></div>
+                <div class="bullet"><div class="icon">ID</div><div><strong>Cukup Masukkan ID HP atau User ID</strong><span>ID perangkat (<em>Device Hash</em>) otomatis tercatat di dashboard — tinggal salin tanpa perlu ubah kode login.</span></div></div>
               </div>
             </div>
 
             <div class="panel blue">
-              <div class="num">LIVE BROWSER LAB · engine/emulator_lab.py</div>
-              <h3>Emulator Live Test Lab (ADB + QEMU/AVD)</h3>
+              <div class="num">LAB PENGUJIAN LANGSUNG DI BROWSER</div>
+              <h3>Emulator Live Test Lab</h3>
               <div class="bullet-list" style="margin-top:8px;">
-                <div class="bullet"><div class="icon">▶</div><div><strong>Kontrol Emulator 1-Klik</strong><span>Pilih AVD, klik <strong>Boot Emulator</strong>, pilih APK, lalu jalankan <strong>Install &amp; Run</strong> atau <strong>Auto-Patch &amp; Run</strong> langsung dari browser!</span></div></div>
-                <div class="bullet"><div class="icon">◉</div><div><strong>Live Screenshot &amp; Logcat</strong><span>Lihat tampilan layar emulator real-time + stream log <span class="code-pill">ToolKitDevGuard</span> &amp; <span class="code-pill">ToolKitDevPerf</span> tanpa buka terminal.</span></div></div>
-                <div class="bullet"><div class="icon">↻</div><div><strong>Demo Live Hybrid Policy</strong><span>Klik <strong>"Whitelist Emulator Ini (QA Allow)"</strong> lalu <strong>"Relaunch App"</strong> — buktikan langsung perubahan dari <em>Diblokir → Lolos QA</em> di depan audiens!</span></div></div>
+                <div class="bullet"><div class="icon">▶</div><div><strong>Nyalakan &amp; Tes APK 1-Klik</strong><span>Bisa jalankan Emulator Android, instal APK, atau langsung <em>Auto-Patch &amp; Run</em> tanpa buka terminal rumit.</span></div></div>
+                <div class="bullet"><div class="icon">◉</div><div><strong>Lihat Layar &amp; Catatan Keamanan Live</strong><span>Tampilan layar HP emulator dan catatan deteksi (<em>Logcat</em>) langsung tampil berdampingan di web.</span></div></div>
+                <div class="bullet"><div class="icon">↻</div><div><strong>Bukti Live Whitelist di Depan Audiens</strong><span>Klik <strong>"Whitelist Emulator Ini"</strong> lalu <strong>"Relaunch App"</strong> → langsung kelihatan berubah dari <em>Diblokir → Lolos QA</em>!</span></div></div>
               </div>
             </div>
           </div>
 
           <div class="note-strip sage reveal d2">
-            <span><strong>Keunggulan Demo Stakeholder:</strong> Efektivitas blokir, keluwesan Whitelist QA, serta metrik Cold Start dapat dibuktikan <strong>secara visual &amp; objektif</strong> langsung dari web dashboard.</span>
+            <span><strong>Enaknya Buat Presentasi / Demo:</strong> Tidak perlu repot colok HP dan share screen terpisah — semua bukti blokir, Whitelist, dan kecepatan buka app terlihat jelas di satu halaman web.</span>
           </div>
         </div>
         <div class="slide-no">12 / 15</div>
       </section>
 
       <!-- =========================================================
-           SLIDE 13: PROSES TESTING & CI/CD QUALITY GATE
+           SLIDE 13: PROSES PENGUJIAN & OTOMATISASI SEBELUM RILIS
       ========================================================== -->
       <section class="slide"
-        data-title="Proses Testing 4 Lapis &amp; CI/CD Quality Gate"
-        data-notes="Jelaskan bagaimana kualitas platform dan aplikasi target dijaga melalui 4 lapisan pengujian otomatis: kompilasi guard native, 12-engine automated test suite, headless CLI quality gate di GitHub Actions/GitLab CI, serta verifikasi live di emulator/HP.">
-        <div class="eyebrow">12 / Pengujian &amp; CI/CD Quality Gate</div>
-        <h2>Empat lapis validasi <span class="accent">sebelum rilis produksi.</span></h2>
-        <p class="lead">Tidak hanya untuk audit manual — ToolKitDev menyatu langsung dengan pipeline DevSecOps otomatis:</p>
+        data-title="Cara Memastikan Semua Berjalan Baik Sebelum Rilis"
+        data-notes="SKRIP BICARA:
+Bagaimana kita yakin alat ini sendiri tidak rusak dan aplikasi kita benar-benar aman sebelum dirilis ke masyarakat?
+Kita punya 4 lapis pemeriksaan otomatis:
+1. Cek kompilasi pelindung HP (build_guard.py) — pastikan file pelindung C & Java terbangun rapi untuk semua jenis prosesor HP termasuk Android 15/16.
+2. Tes otomatis 12 mesin (test_suite.py) — satu perintah untuk mengecek seluruh 12 fitur utama ToolKitDev agar tidak ada yang error.
+3. Gerbang rilis otomatis di CI/CD (cli.py) — ini bisa dipasang di GitHub Actions atau GitLab. Kalau ada programmer mau merilis aplikasi yang skornya masih rendah atau ada celah fatal, sistem otomatis menolak rilisnya.
+4. Uji langsung di Emulator & HP fisik — tes nyata skenario serangan, Whitelist, dan pantau angka kecepatan buka aplikasi.">
+        <div class="eyebrow">12 / Pengujian &amp; Gerbang Rilis Otomatis</div>
+        <h2>Empat lapis cek <span class="accent">sebelum aplikasi dirilis ke user.</span></h2>
+        <p class="lead">Bukan cuma cek manual lewat klik browser — semua pengujian juga bisa jalan otomatis seperti ban berjalan pabrik:</p>
 
         <div class="slide-content">
           <div class="row-stack reveal">
             <div class="row-item">
               <div class="row-left">
-                <b>1. Uji Build Native Guard</b>
+                <b>1. Cek Rakitan Pelindung HP</b>
                 <span>engine/runtime_guard/build_guard.py</span>
               </div>
               <div class="row-right">
-                Mengompilasi ulang <strong>RuntimeGuard.java → guard.dex &amp; smali</strong> serta <strong>tkdguard.c → libtkdguard.so</strong> (4 arsitektur CPU, 16 KB page alignment) agar kompatibel di seluruh versi Android termasuk Android 15/16.
+                Memastikan mesin pelindung Bahasa C &amp; Java berhasil dirakit rapi untuk <strong>semua jenis chip HP</strong> (arm64, arm32, x86, x86_64) dan sesuai aturan <strong>Android 15/16</strong>.
               </div>
             </div>
 
             <div class="row-item">
               <div class="row-left">
-                <b>2. Uji Otomatis 12 Engine</b>
+                <b>2. Robot Penguji 12 Fitur</b>
                 <span>python3 test_suite.py</span>
               </div>
               <div class="row-right">
-                Memvalidasi menyeluruh 12 mesin: APK Analyzer, Correlation Graph, MCP Hub, Context Q&amp;A, Frontend Assets, APK Diff, SCA CVE Scanner, AI Fix Pack, iOS IPA Inspector, Frida &amp; CLI, STRIDE Threat Modeling, serta Webhook &amp; SARIF Exporter.
+                Satu perintah untuk menguji otomatis <strong>12 fitur utama sekaligus</strong> (cek APK, iOS, perbandingan versi, cek library CVE, AI chat, PDF, simulasi serangan, &amp; notifikasi) dalam hitungan detik.
               </div>
             </div>
 
             <div class="row-item">
               <div class="row-left">
-                <b>3. Gerbang Rilis CI/CD</b>
-                <span>python3 cli.py + toolkitdev-audit.yml</span>
+                <b>3. Gerbang Rilis Otomatis (CI/CD)</b>
+                <span>python3 cli.py + GitHub Actions</span>
               </div>
               <div class="row-right">
-                Headless runner untuk GitHub Actions / GitLab CI: mengembalikan <strong>exit code 1 (blokir merge/rilis)</strong> jika skor di bawah ambang (<span class="code-pill">--min-score</span>), ada celah kritis (<span class="code-pill">--fail-on CRITICAL</span>), regresi versi (<span class="code-pill">diff --fail-on-regression</span>), atau CVE aktif (<span class="code-pill">sca --fail-on-cve</span>).
+                Dipasang di alur rilis otomatis (GitHub/GitLab). Kalau skor keamanan di bawah standar atau ada celah fatal, <strong>rilis otomatis ditolak</strong> sebelum sempat tersebar ke pengguna!
               </div>
             </div>
 
             <div class="row-item">
               <div class="row-left">
-                <b>4. Uji Live Emulator &amp; HP</b>
-                <span>Emulator Lab + HP Fisik + Perf Monitor</span>
+                <b>4. Uji Langsung di Emulator &amp; HP</b>
+                <span>Emulator Lab + HP Asli + Grafik Performa</span>
               </div>
               <div class="row-right">
-                Pengujian langsung skenario Root/Magisk/Emulator/Frida, pembuktian Partial/Full Whitelist via Hybrid Policy, serta pemantauan <strong>Cold Start, Guard Init/Scan ms, RAM, &amp; Jank %</strong> di dashboard.
+                Membuktikan langsung pelindung bisa memblokir HP Root/Emulator, meloloskan Whitelist QA, dan <strong>tidak bikin waktu buka aplikasi melambat</strong>.
               </div>
             </div>
           </div>
@@ -989,102 +1063,112 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
       </section>
 
       <!-- =========================================================
-           SLIDE 14: FAQ & JUSTIFIKASI TEKNIS LENGKAP
+           SLIDE 14: TANYA JAWAB SINGKAT (FAQ BAHASA MANUSIA)
       ========================================================== -->
       <section class="slide"
-        data-title="FAQ &amp; Justifikasi Teknis Lengkap"
-        data-notes="Gunakan slide ini untuk menutup semua pertanyaan umum dari manajemen, auditor keamanan, QA, maupun engineer (privasi data lokal, ketahanan jika server down, alasan Android vs iOS, perbandingan dengan MobSF/RASP komersial, Google Play 16KB, dan kemudahan maintenance).">
-        <div class="eyebrow">13 / FAQ &amp; Justifikasi Lengkap</div>
-        <h2>Pertanyaan kritis &amp; <span class="accent">jawaban tuntas.</span></h2>
-        <p class="lead">Menjawab langsung keraguan umum dari Manajemen, Security Auditor, QA, dan Developer:</p>
+        data-title="Tanya Jawab Singkat (Biar Tidak Ada Keraguan Lagi)"
+        data-notes="SKRIP BICARA:
+Terakhir, sebelum penutup, ini rangkuman 6 pertanyaan yang hampir selalu ditanyakan oleh manajemen, auditor, atau tim lain — sudah kita siapkan jawabannya langsung di sini:
+- Data aman karena 100% jalan lokal di komputer/server kantor.
+- Kalau server mati, aplikasi user tetap jalan normal karena sifatnya offline-first.
+- iOS didukung penuh untuk pengecekan dan panduan perbaikan; bungkus ulang otomatis memang khusus Android karena aturan tertutup Apple.
+- Dibanding alat berbayar yang terpisah-pisah dan mahal, ini semua jadi satu dan bebas kita atur sendiri.
+- Aman untuk Google Play Store & Android 15/16.
+- Sangat mudah dirawat karena strukturnya rapi, nyaris tanpa dependensi luar, dan ada tes otomatisnya.">
+        <div class="eyebrow">13 / Tanya Jawab Singkat</div>
+        <h2>Pertanyaan yang sering muncul &amp; <span class="accent">jawaban jelasnya.</span></h2>
+        <p class="lead">Merangkum semua kekhawatiran umum dari Manajemen, Auditor, QA, dan Programmer:</p>
 
         <div class="slide-content">
           <div class="grid3 reveal" style="flex:1;">
             <div class="faq-card">
-              <div class="faq-q">1. Apakah APK &amp; kode perusahaan dikirim ke Cloud?</div>
-              <p class="faq-a"><strong>Tidak!</strong> Seluruh pembedahan APK/IPA, patching, signing, dan konfigurasi berjalan <strong>100% lokal / on-premise</strong> di server sendiri tanpa upload ke cloud pihak ketiga.</p>
+              <div class="faq-q">1. File APK &amp; kode perusahaan bocor ke internet tidak?</div>
+              <p class="faq-a"><strong>Tidak sama sekali.</strong> Semua proses bongkar, cek, dan bungkus APK terjadi <strong>100% di komputer/server kantor sendiri</strong>, tidak dikirim ke cloud pihak ketiga.</p>
             </div>
 
             <div class="faq-card">
-              <div class="faq-q">2. Kalau server ToolKitDev mati, apakah app user crash?</div>
-              <p class="faq-a"><strong>Aman 100%.</strong> RuntimeGuard bersifat <strong>Offline-First</strong>: aturan tertanam langsung di APK. Bila server telemetry mati, aplikasi tetap aman &amp; jalan normal.</p>
+              <div class="faq-q">2. Kalau server alat ini mati, app user ikut error tidak?</div>
+              <p class="faq-a"><strong>Aman 100%.</strong> Pelindung di HP bekerja secara offline dari dalam APK. Jika server laporan mati, aplikasi user tetap aman &amp; jalan normal.</p>
             </div>
 
             <div class="faq-card">
-              <div class="faq-q">3. Kenapa Auto-Patch khusus Android, iOS tidak?</div>
-              <p class="faq-a">Audit, skor, daftar celah, Fix Pack ZIP, &amp; PDF mendukung penuh <strong>Android &amp; iOS</strong>. Repackaging otomatis khusus Android karena <em>code-signing</em> Apple App Store bersifat tertutup.</p>
+              <div class="faq-q">3. Kenapa iPhone (iOS) tidak bisa dibungkus otomatis?</div>
+              <p class="faq-a">Cek celah, skor, PDF, &amp; panduan perbaikan kode <strong>mendukung penuh Android &amp; iOS</strong>. Bungkus ulang otomatis khusus Android karena sistem tanda tangan Apple sangat tertutup.</p>
             </div>
 
             <div class="faq-card">
-              <div class="faq-q">4. Kenapa tidak pakai MobSF / RASP komersial saja?</div>
-              <p class="faq-a">Tools lain terpisah-pisah &amp; mahal lisensinya. ToolKitDev menyatukan <strong>SAST + SCA + Diff + Auto-Patch + RASP + Emulator Lab + STRIDE + CI/CD</strong> tanpa vendor lock-in.</p>
+              <div class="faq-q">4. Kenapa bikin sendiri, bukan beli produk lain?</div>
+              <p class="faq-a">Alat lain biasanya terpisah (cek sendiri, pelindung HP bayar mahal per tahun). Di sini <strong>semua jadi satu tempat</strong>, tanpa biaya langganan, &amp; bebas disesuaikan kebutuhan kita.</p>
             </div>
 
             <div class="faq-card">
-              <div class="faq-q">5. Apakah lolos Google Play &amp; Android 15/16?</div>
-              <p class="faq-a"><strong>Ya.</strong> <span class="code-pill">libtkdguard.so</span> mendukung 4 ABI dengan <strong>16 KB ELF page alignment</strong>, Baseline-Profile safe, tanpa API terlarang, &amp; tidak mengganggu user normal.</p>
+              <div class="faq-q">5. Aman tidak buat Google Play &amp; Android 15/16?</div>
+              <p class="faq-a"><strong>Aman.</strong> Sudah mengikuti syarat teknis terbaru Google Play (4 tipe chip HP + <em>16 KB alignment</em>), tidak merusak app, &amp; tidak memblokir pengguna normal.</p>
             </div>
 
             <div class="faq-card">
-              <div class="faq-q">6. Apakah sulit di-maintain karena tanpa framework?</div>
-              <p class="faq-a"><strong>Justru jauh lebih mudah!</strong> Modular (<strong>18 engine terpisah</strong>), 1 dependency opsional, zero build-pipeline frontend, &amp; <strong>12/12 automated test</strong> mempercepat onboarding tim.</p>
+              <div class="faq-q">6. Susah dirawat tidak kalau pindah tangan ke tim lain?</div>
+              <p class="faq-a"><strong>Justru jauh lebih mudah.</strong> Setiap fitur rapi di file terpisah, nyaris tanpa dependensi rumit, &amp; cukup jalankan <strong>1 perintah tes otomatis</strong> untuk cek semuanya.</p>
             </div>
           </div>
 
           <div class="note-strip sage reveal d2">
-            <span><strong>Kesiapan Standar &amp; Regulasi:</strong> Laporan audit &amp; PDF otomatis memetakan temuan ke <strong>OWASP MASVS v2.0</strong>, <strong>PCI-DSS v4.0</strong>, <strong>ISO 27001</strong>, <strong>SOC 2 Type II</strong>, serta <strong>OJK / UU PDP No. 27/2022</strong>.</span>
+            <span><strong>Siap Standar Audit &amp; Regulator:</strong> Laporan PDF otomatis mengelompokkan temuan sesuai standar <strong>OJK, UU PDP, PCI-DSS, ISO 27001, SOC 2,</strong> dan <strong>OWASP Mobile</strong>.</span>
           </div>
         </div>
         <div class="slide-no">14 / 15</div>
       </section>
 
       <!-- =========================================================
-           SLIDE 15: CLOSING & CARA MENJALANKAN DEMO
+           SLIDE 15: PENUTUP & CARA COBA SENDIRI
       ========================================================== -->
       <section class="slide closing"
-        data-title="Kesimpulan Utama &amp; Cara Menjalankan Demo"
-        data-notes="Tutup dengan pesan utama dan perintah 1 baris untuk live demo: python3 server.py, python3 test_suite.py, dan python3 cli.py. Buka sesi tanya jawab bila masih ada detail spesifik proyek.">
-        <div class="eyebrow">14 / Kesimpulan &amp; Demo Langsung</div>
+        data-title="Ringkasan &amp; Cara Coba Sendiri dalam 1 Menit"
+        data-notes="SKRIP BICARA:
+Sebagai penutup: tujuan kita sederhana — membuat keamanan aplikasi itu mudah dipakai tim, tidak bikin lemot HP user, dan hasilnya bisa dibuktikan langsung dengan angka.
+Kalau teman-teman mau langsung coba di laptop, cukup pastikan ada Python 3, lalu jalankan 1 perintah: 'python3 server.py' dan buka http://localhost:8080 di browser.
+Terima kasih, silakan kalau ada yang masih ingin ditanyakan atau langsung kita demo bareng!">
+        <div class="eyebrow">14 / Penutup &amp; Cara Coba Langsung</div>
         <div class="quote-mark">“</div>
-        <h2 style="max-width:860px;margin:0 0 10px;">Keamanan aplikasi bukan sekadar ceklist —<br>ia harus <span style="color:#b6c8b1">otomatis, ringan, dan terukur.</span></h2>
-        <p class="lead" style="margin-bottom:16px;">Satu platform mandiri untuk seluruh siklus DevSecOps mobile, cukup dengan Python 3:</p>
+        <h2 style="max-width:860px;margin:0 0 10px;">Keamanan aplikasi yang baik itu tidak bikin ribet tim,<br>tidak bikin lemot HP user, dan <span style="color:#b6c8b1">bisa dibuktikan dengan angka.</span></h2>
+        <p class="lead" style="margin-bottom:16px;">Semua sudah siap dicoba langsung di laptop — cukup butuh Python 3:</p>
 
         <div class="slide-content">
           <div class="grid3 reveal">
             <div class="panel">
-              <div class="num">01 — LENGKAP &amp; PRAKTIS</div>
-              <h3>11 Menu · 18 Engine</h3>
-              <p>Audit Repo, APK, Diff, SCA, iOS IPA, MCP, Compliance, STRIDE, Guard Policy, Emulator Lab, &amp; AI Forensik di satu tempat.</p>
+              <div class="num">01 — MUDAH DIPAKAI</div>
+              <h3>Semua Ada di 1 Web</h3>
+              <p>Upload APK/iPA → langsung dapat skor, penjelasan celah, bantuan AI, laporan PDF, hingga bungkus pelindung 1-klik.</p>
             </div>
             <div class="panel">
-              <div class="num">02 — STACK TEPAT GUNA</div>
-              <h3>Zero-Bloat &amp; Kebal Bypass</h3>
-              <p>Python Stdlib + Vanilla Web bebas npm bloat; C Native Raw Syscall + Zero-Touch DEX tahan hook &amp; siap Android 15/16.</p>
+              <div class="num">02 — RINGAN &amp; TANGGUH</div>
+              <h3>Bahasa Tepat Guna</h3>
+              <p>Python &amp; Web Murni biar ringan dan aman; Bahasa C di HP biar tahan peretas, jalan offline, &amp; tidak bikin lemot.</p>
             </div>
             <div class="panel">
-              <div class="num">03 — SIAP ENTERPRISE</div>
-              <h3>Offline-First &amp; Terpantau</h3>
-              <p>Mode Runtime-Safe anti-crash, Whitelist QA/VIP, Perf Monitor real-time, CI/CD Gate, SARIF, &amp; laporan standar OJK/OWASP.</p>
+              <div class="num">03 — SIAP RILIS &amp; AUDIT</div>
+              <h3>Terukur &amp; Anti-Crash</h3>
+              <p>Mode Aman anti-Force Close, Whitelist QA, Lab Emulator live, gerbang CI/CD, &amp; laporan siap audit OJK/OWASP.</p>
             </div>
           </div>
 
           <div class="panel reveal d2" style="padding:16px 20px;">
-            <div class="num" style="margin-bottom:8px;">CARA MENJALANKAN DEMO LOKAL (ONLY PYTHON 3)</div>
+            <div class="num" style="margin-bottom:8px;">CARA COBA LANGSUNG DI KOMPUTER (CUKUP PYTHON 3)</div>
             <div class="grid3">
               <div>
-                <div style="font-size:10.5px;color:#aebbb0;margin-bottom:5px;font-weight:600;">1. JALANKAN WEB DASHBOARD</div>
+                <div style="font-size:10.5px;color:#aebbb0;margin-bottom:5px;font-weight:600;">1. BUKA WEB DASHBOARD</div>
                 <span class="code-pill" style="display:block;padding:7px 10px;">python3 server.py</span>
-                <p style="margin-top:6px;font-size:11.5px;">Buka <span class="code-pill">http://localhost:8080</span> (Demo 1-Klik: <span class="code-pill">demo@toolkitdev.ai</span>)</p>
+                <p style="margin-top:6px;font-size:11.5px;">Buka <span class="code-pill">http://localhost:8080</span> (ada tombol Masuk Demo 1-Klik).</p>
               </div>
               <div>
-                <div style="font-size:10.5px;color:#aebbb0;margin-bottom:5px;font-weight:600;">2. VALIDASI 12 ENGINE OTOMATIS</div>
+                <div style="font-size:10.5px;color:#aebbb0;margin-bottom:5px;font-weight:600;">2. JALANKAN TES OTOMATIS</div>
                 <span class="code-pill" style="display:block;padding:7px 10px;">python3 test_suite.py</span>
-                <p style="margin-top:6px;font-size:11.5px;">Menguji seluruh 12 modul audit, patcher, &amp; aset web secara otomatis.</p>
+                <p style="margin-top:6px;font-size:11.5px;">Cek otomatis 12 fitur utama dalam hitungan detik.</p>
               </div>
               <div>
-                <div style="font-size:10.5px;color:#aebbb0;margin-bottom:5px;font-weight:600;">3. HEADLESS CI/CD QUALITY GATE</div>
+                <div style="font-size:10.5px;color:#aebbb0;margin-bottom:5px;font-weight:600;">3. CEK LEWAT TERMINAL / CI/CD</div>
                 <span class="code-pill" style="display:block;padding:7px 10px;">python3 cli.py scan samples/sample-debug.apk</span>
-                <p style="margin-top:6px;font-size:11.5px;">Mendukung <span class="code-pill">--min-score</span>, <span class="code-pill">--fail-on</span>, <span class="code-pill">--fix-pack</span>, &amp; <span class="code-pill">--export-pdf</span>.</p>
+                <p style="margin-top:6px;font-size:11.5px;">Bisa langsung dipasang di GitHub Actions / GitLab CI.</p>
               </div>
             </div>
           </div>
@@ -1102,7 +1186,7 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
         <div class="progress-fill" id="progress"></div>
       </div>
     </div>
-    <div class="hint">← → navigate <span style="padding:0 5px">·</span> G daftar isi <span style="padding:0 5px">·</span> N notes <span style="padding:0 5px">·</span> F fullscreen</div>
+    <div class="hint">← → pindah slide <span style="padding:0 5px">·</span> G daftar isi <span style="padding:0 5px">·</span> N skrip bicara <span style="padding:0 5px">·</span> F layar penuh</div>
     <div class="nav">
       <button id="prev" aria-label="Previous slide">←</button>
       <button id="next" aria-label="Next slide">→</button>
@@ -1121,15 +1205,15 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
   </div>
 </div>
 
-<!-- Presenter Notes Modal -->
+<!-- Skrip Bicara (Presenter Notes) Modal -->
 <div class="overlay" id="notesOverlay">
   <div class="modal">
     <div class="modal-head">
-      <h3 id="notesTitle">Presenter notes</h3>
+      <h3 id="notesTitle">Skrip Bicara</h3>
       <button class="close" data-close="notesOverlay">×</button>
     </div>
     <div class="notes" id="notesText"></div>
-    <p class="tiny" style="margin-top:18px;">Tips: tekan <strong>N</strong> untuk membuka / menutup catatan presenter. Catatan ini tidak muncul di slide maupun hasil cetak PDF.</p>
+    <p class="tiny" style="margin-top:18px;">Tips: tekan <strong>N</strong> kapan saja untuk membuka/menutup skrip bicara ini (bisa langsung dibaca saat presentasi, dan tidak muncul di hasil cetak PDF).</p>
   </div>
 </div>
 
@@ -1177,7 +1261,7 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
   }
 
   function updateNotes() {
-    $('notesTitle').textContent = 'Notes · ' + slides[index].dataset.title;
+    $('notesTitle').textContent = 'Skrip Bicara · ' + slides[index].dataset.title;
     $('notesText').textContent = slides[index].dataset.notes || 'Belum ada catatan untuk slide ini.';
   }
 
@@ -1250,7 +1334,6 @@ h3{font-size:15.5px;letter-spacing:-.02em;margin:0 0 6px;font-weight:720}
     if (e.key === 'End') show(slides.length - 1);
   });
 
-  // Touch swipe support
   let touchX = 0;
   document.addEventListener('touchstart', e => { touchX = e.changedTouches[0].screenX; }, { passive: true });
   document.addEventListener('touchend', e => {
