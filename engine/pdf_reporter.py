@@ -11,16 +11,22 @@ import html
 import datetime
 from typing import Dict, Any, List
 
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
-from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether, HRFlowable
-)
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib import colors
+try:
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+    from reportlab.platypus import (
+        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether, HRFlowable
+    )
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib import colors
+    HAS_REPORTLAB = True
+    _CanvasBase = canvas.Canvas
+except ImportError:
+    HAS_REPORTLAB = False
+    _CanvasBase = object
 
 
-class NumberedCanvas(canvas.Canvas):
+class NumberedCanvas(_CanvasBase):
     """Two-pass canvas to dynamically compute and draw total page numbers and running headers."""
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -67,6 +73,8 @@ class NumberedCanvas(canvas.Canvas):
 class ExecutivePdfReporter:
     def __init__(self, analysis_data: Dict[str, Any], auditor_name: str = "ToolKitDev Autonomous SecOps",
                  organization: str = "Enterprise Audit Target", scope: str = "Comprehensive Static & Dynamic DAST Audit"):
+        if not HAS_REPORTLAB:
+            raise RuntimeError("Module 'reportlab' belum terpasang. Install dengan: pip install reportlab atau sudo apt install python3-reportlab")
         self.data = analysis_data or {}
         self.auditor_name = auditor_name
         self.organization = organization

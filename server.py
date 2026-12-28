@@ -15,8 +15,9 @@ import os
 import io
 import sys
 import json
-import cgi
 import zipfile
+from email.parser import BytesParser
+from email.policy import default as email_default_policy
 import tempfile
 import datetime
 import time
@@ -327,7 +328,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 reporter = ExecutivePdfReporter(analysis_data, auditor_name=auditor, organization=org, scope=scope)
                 pdf_bytes = reporter.generate_pdf()
                 target_pkg = analysis_data.get("metadata", {}).get("package_name") or "mobile-app"
-                timestamp = datetime.datetime.datetime.now().strftime("%Y%m%d_%H%M")
+                timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M")
                 pdf_filename = f"ToolKitDev-Audit-Report-{target_pkg}-{timestamp}.pdf"
 
                 disp = "inline" if is_inline else "attachment"
@@ -1084,34 +1085,24 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             self._send_json({"success": True, "summary": summarize_perf_telemetry([])})
 
         elif path == "/api/ipa/upload":
-            ctype, pdict = cgi.parse_header(self.headers.get("Content-Type", ""))
-            if ctype != "multipart/form-data":
+            content_type = self.headers.get("Content-Type", "")
+            if not content_type.lower().startswith("multipart/form-data"):
                 self._send_json({"error": "Invalid Content-Type, expected multipart/form-data"}, status=400)
                 return
-            pdict["boundary"] = bytes(pdict["boundary"], "utf-8")
-            pdict["CONTENT-LENGTH"] = int(self.headers.get("Content-Length", 0))
-            form = cgi.FieldStorage(
-                fp=self.rfile,
-                headers=self.headers,
-                environ={
-                    "REQUEST_METHOD": "POST",
-                    "CONTENT_TYPE": self.headers.get("Content-Type"),
-                    "CONTENT_LENGTH": self.headers.get("Content-Length"),
-                }
-            )
+            files = self._parse_multipart_files()
             file_item = None
             for key in ("ipa", "file", "apk"):
-                if key in form:
-                    file_item = form[key]
+                if key in files:
+                    file_item = files[key]
                     break
-            if file_item is None or not getattr(file_item, "file", None):
+            if file_item is None or file_item.get("data") is None:
                 self._send_json({
                     "error": "Tidak ada file .ipa atau .zip yang diunggah.",
                     "suggestions": ["Pilih file berformat .ipa atau .zip berisi bundle iOS (Payload/*.app/)."]
                 }, status=400)
                 return
 
-            raw_name = file_item.filename or "uploaded_ios.ipa"
+            raw_name = file_item.get("filename") or "uploaded_ios.ipa"
             clean_name = re.sub(r"[^A-Za-z0-9._\- ()]", "_", os.path.basename(raw_name)).strip() or "uploaded_ios.ipa"
             if not clean_name.lower().endswith((".ipa", ".zip")):
                 self._send_json({
@@ -1126,11 +1117,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             dest_path = os.path.join(UPLOADS_DIR, clean_name)
             try:
                 with open(dest_path, "wb") as out_f:
-                    while True:
-                        chunk = file_item.file.read(1024 * 1024)
-                        if not chunk:
-                            break
-                        out_f.write(chunk)
+                    out_f.write(file_item["data"])
                 analyzer = IpaAnalyzer(dest_path)
                 result = analyzer.analyze()
                 result["saved_path"] = f"uploads/{clean_name}"
@@ -1156,28 +1143,18 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 }, status=500)
 
         elif path == "/api/scan-apk":
-            ctype, pdict = cgi.parse_header(self.headers.get("Content-Type", ""))
-            if ctype == "multipart/form-data":
-                pdict["boundary"] = bytes(pdict["boundary"], "utf-8")
-                pdict["CONTENT-LENGTH"] = int(self.headers.get("Content-Length", 0))
-                form = cgi.FieldStorage(
-                    fp=self.rfile,
-                    headers=self.headers,
-                    environ={
-                        "REQUEST_METHOD": "POST",
-                        "CONTENT_TYPE": self.headers.get("Content-Type"),
-                        "CONTENT_LENGTH": self.headers.get("Content-Length"),
-                    }
-                )
+            content_type = self.headers.get("Content-Type", "")
+            if content_type.lower().startswith("multipart/form-data"):
+                files = self._parse_multipart_files()
 
-                if "apk" in form:
-                    apk_item = form["apk"]
-                    filename = apk_item.filename or "uploaded.apk"
+                if "apk" in files:
+                    apk_item = files["apk"]
+                    filename = apk_item.get("filename") or "uploaded.apk"
                     # Clean filename
                     clean_name = os.path.basename(filename)
                     dest_path = os.path.join(UPLOADS_DIR, clean_name)
                     with open(dest_path, "wb") as f:
-                        f.write(apk_item.file.read())
+                        f.write(apk_item["data"])
 
                     try:
                         if clean_name.lower().endswith(".ipa") or (clean_name.lower().endswith(".zip") and self._is_ios_archive(dest_path)):
@@ -1194,6 +1171,26 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 self._send_json({"error": "Invalid Content-Type, expected multipart/form-data"}, status=400)
         else:
             self._send_json({"error": "Not Found"}, status=404)
+
+    def _parse_multipart_files(self) -> Dict[str, Dict[str, Any]]:
+        """Parse multipart/form-data request body without deprecated cgi module (Python 3.13+ compatible)."""
+        content_type = self.headers.get("Content-Type", "")
+        content_length = int(self.headers.get("Content-Length", 0) or 0)
+        body = self.rfile.read(content_length) if content_length > 0 else b""
+        raw_msg = f"MIME-Version: 1.0\r\nContent-Type: {content_type}\r\n\r\n".encode("utf-8") + body
+        msg = BytesParser(policy=email_default_policy).parsebytes(raw_msg)
+        result: Dict[str, Dict[str, Any]] = {}
+        if msg.is_multipart():
+            for part in msg.iter_parts():
+                field_name = part.get_param("name", header="content-disposition")
+                if not field_name:
+                    continue
+                payload = part.get_payload(decode=True)
+                result[field_name] = {
+                    "filename": part.get_filename(),
+                    "data": payload if payload is not None else b"",
+                }
+        return result
 
     def _serve_video_file(self, fpath: str, fname: str, download: bool = False):
         """Serves MP4 files with HTTP Range support for smooth HTML5 video playback & seeking."""
