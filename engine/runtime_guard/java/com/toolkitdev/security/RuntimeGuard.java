@@ -747,23 +747,57 @@ public class RuntimeGuard {
     }
 
     public static boolean isEmulatorDetected() {
-        if (fileExists("/dev/qemu_pipe") || fileExists("/dev/socket/qemud")) return true;
-        if (Build.FINGERPRINT != null) {
-            String fp = Build.FINGERPRINT.toLowerCase();
-            if (fp.contains("goldfish") || fp.contains("ranchu") || fp.contains("qemu") || fp.contains("sdk_gphone")) {
-                return true;
+        String[] emuPaths = new String[] {
+            "/dev/qemu_pipe",
+            "/dev/socket/qemud",
+            "/dev/goldfish_pipe",
+            "/sys/qemu_trace",
+            "/dev/socket/genyd",
+            "/dev/vboxguest",
+            "/dev/mumu_pipe",
+            "/dev/waydroid_pipe",
+            "/system/bin/nox-prop",
+            "/system/bin/microvirt-prop",
+            "/system/lib64/libndk_translation.so",
+            "/system/lib/libhoudini.so"
+        };
+        for (String p : emuPaths) {
+            if (fileExists(p)) return true;
+        }
+        String[] buildFields = new String[] {
+            Build.FINGERPRINT,
+            Build.HARDWARE,
+            Build.MODEL,
+            Build.MANUFACTURER,
+            Build.BRAND,
+            Build.DEVICE,
+            Build.PRODUCT,
+            Build.BOARD
+        };
+        String[] emuTokens = new String[] {
+            "goldfish", "ranchu", "qemu", "sdk_gphone", "generic_x86",
+            "vbox86", "nox", "genymotion", "bluestacks", "ldplayer",
+            "memu", "mumu", "microvirt", "waydroid", "cuttlefish",
+            "vsoc_", "emulator", "android sdk built for", "windows subsystem for android"
+        };
+        for (String field : buildFields) {
+            if (field == null) continue;
+            String low = field.toLowerCase();
+            for (String tok : emuTokens) {
+                if (low.contains(tok)) return true;
             }
         }
-        if (Build.HARDWARE != null) {
-            String hw = Build.HARDWARE.toLowerCase();
-            if (hw.contains("goldfish") || hw.contains("ranchu") || hw.contains("vbox86p") || hw.contains("nox")) {
-                return true;
+        BufferedReader br = null;
+        try {
+            br = new BufferedReader(new FileReader("/proc/tty/drivers"));
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (line.toLowerCase().contains("goldfish")) return true;
             }
-        }
-        if (Build.MODEL != null) {
-            String md = Build.MODEL.toLowerCase();
-            if (md.contains("sdk_gphone") || md.contains("genymotion") || md.contains("bluestacks") || md.contains("ldplayer")) {
-                return true;
+        } catch (Throwable ignored) {
+        } finally {
+            if (br != null) {
+                try { br.close(); } catch (Throwable ignored) {}
             }
         }
         return false;
@@ -935,21 +969,35 @@ public class RuntimeGuard {
             if (obj.optBoolean("bypass", false)) {
                 sPolicyMask = 0;
             }
-            JSONArray devArr = obj.optJSONArray("whitelist_device_hashes");
-            if (devArr != null) {
+            if (obj.has("whitelisted") && !obj.optBoolean("whitelisted", false)) {
                 synchronized (sWhitelistedDeviceHashes) {
-                    for (int i = 0; i < devArr.length(); i++) {
-                        String v = devArr.optString(i, "").trim().toLowerCase();
-                        if (v.length() > 0) sWhitelistedDeviceHashes.add(v);
+                    sWhitelistedDeviceHashes.clear();
+                }
+                synchronized (sWhitelistedUserIds) {
+                    sWhitelistedUserIds.clear();
+                }
+            }
+            if (obj.has("whitelist_device_hashes")) {
+                JSONArray devArr = obj.optJSONArray("whitelist_device_hashes");
+                synchronized (sWhitelistedDeviceHashes) {
+                    sWhitelistedDeviceHashes.clear();
+                    if (devArr != null) {
+                        for (int i = 0; i < devArr.length(); i++) {
+                            String v = devArr.optString(i, "").trim().toLowerCase();
+                            if (v.length() > 0) sWhitelistedDeviceHashes.add(v);
+                        }
                     }
                 }
             }
-            JSONArray usrArr = obj.optJSONArray("whitelist_user_ids");
-            if (usrArr != null) {
+            if (obj.has("whitelist_user_ids")) {
+                JSONArray usrArr = obj.optJSONArray("whitelist_user_ids");
                 synchronized (sWhitelistedUserIds) {
-                    for (int i = 0; i < usrArr.length(); i++) {
-                        String v = usrArr.optString(i, "").trim();
-                        if (v.length() > 0) sWhitelistedUserIds.add(v);
+                    sWhitelistedUserIds.clear();
+                    if (usrArr != null) {
+                        for (int i = 0; i < usrArr.length(); i++) {
+                            String v = usrArr.optString(i, "").trim();
+                            if (v.length() > 0) sWhitelistedUserIds.add(v);
+                        }
                     }
                 }
             }
@@ -1282,7 +1330,7 @@ public class RuntimeGuard {
 
         // 5. Emulator
         if ((effectiveMask & FLAG_EMULATOR) != 0) {
-            boolean emuFound = ((nativeFlags & FLAG_EMULATOR) != 0) || (!sNativeLoaded && isEmulatorDetected());
+            boolean emuFound = ((nativeFlags & FLAG_EMULATOR) != 0) || isEmulatorDetected();
             if (emuFound) {
                 reasons.add("Lingkungan Emulator / Virtual Device terdeteksi");
             }

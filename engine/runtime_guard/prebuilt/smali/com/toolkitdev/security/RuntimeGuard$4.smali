@@ -32,7 +32,7 @@
         }
     .end annotation
 
-    .line 1085
+    .line 1133
     iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$4;->val$w:Landroid/view/Window;
 
     iput-object p2, p0, Lcom/toolkitdev/security/RuntimeGuard$4;->val$listener:Landroid/view/Window$OnFrameMetricsAvailableListener;
@@ -47,7 +47,7 @@
 .method public run()V
     .locals 2
 
-    .line 1088
+    .line 1136
     :try_start_0
     iget-object v0, p0, Lcom/toolkitdev/security/RuntimeGuard$4;->val$w:Landroid/view/Window;
 
@@ -62,7 +62,7 @@
     :catchall_0
     move-exception v0
 
-    .line 1089
+    .line 1137
     :goto_0
     return-void
 .end method

@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToolKitDev &amp; RuntimeGuard — Presentasi Lengkap Platform, Menu &amp; Arsitektur Teknologi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-outer: #050914;
+      --bg-stage: #0b1222;
+      --bg-card: #101a2e;
+      --bg-card-alt: #0d1628;
+      --bg-note: #0f1b33;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --cyan: #38bdf8;
+      --cyan-bg: rgba(56, 189, 248, 0.08);
+      --cyan-border: rgba(56, 189, 248, 0.45);
+
+      --blue: #60a5fa;
+      --blue-bg: rgba(96, 165, 250, 0.08);
+      --blue-border: rgba(96, 165, 250, 0.45);
+
+      --emerald: #34d399;
+      --emerald-bg: rgba(52, 211, 153, 0.08);
+      --emerald-border: rgba(52, 211, 153, 0.45);
+
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.08);
+      --amber-border: rgba(251, 191, 36, 0.48);
+
+      --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.08);
+      --purple-border: rgba(167, 139, 250, 0.48);
+
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.08);
+      --rose-border: rgba(251, 113, 133, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: radial-gradient(circle at 20% 10%, #0f1d38 0%, var(--bg-outer) 65%);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    code, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+    }
+
+    .inline-code {
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+    }
+
+    /* Presentation Shell */
+    .deck-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      padding: 18px 24px 14px;
+      gap: 12px;
+    }
+
+    .stage-wrapper {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* Slide Card Frame (matching MP4 reference aesthetic) */
+    .slide {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      max-width: 1320px;
+      height: 100%;
+      max-height: 760px;
+      background: linear-gradient(160deg, #0d162a 0%, #091020 100%);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px;
+      padding: 28px 36px 24px;
+      box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      position: relative;
+      overflow: hidden;
+      animation: slideFadeIn 0.26s ease-out;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes slideFadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.995); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Subtle top accent glow */
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(56,189,248,0) 0%, rgba(56,189,248,0.6) 35%, rgba(167,139,250,0.6) 65%, rgba(56,189,248,0) 100%);
+      pointer-events: none;
+    }
+
+    /* Slide Header */
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .slide-counter {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    .slide-title {
+      font-size: clamp(24px, 2.5vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      line-height: 1.18;
+      color: #ffffff;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .slide-title.hero {
+      font-size: clamp(34px, 3.8vw, 48px);
+      margin-top: 20px;
+      margin-bottom: 12px;
+    }
+
+    .slide-subtitle {
+      font-size: clamp(13px, 1.15vw, 15px);
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 18px;
+      max-width: 1050px;
+      flex-shrink: 0;
+    }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    /* Custom subtle scrollbar if viewport is very small */
+    .slide-body::-webkit-scrollbar { width: 5px; }
+    .slide-body::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.25); border-radius: 4px; }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+
+    /* Accent Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .card.c-cyan    { border-color: var(--cyan-border); background: linear-gradient(180deg, rgba(56,189,248,0.08) 0%, var(--bg-card) 100%); }
+    .card.c-blue    { border-color: var(--blue-border); background: linear-gradient(180deg, rgba(96,165,250,0.08) 0%, var(--bg-card) 100%); }
+    .card.c-emerald { border-color: var(--emerald-border); background: linear-gradient(180deg, rgba(52,211,153,0.08) 0%, var(--bg-card) 100%); }
+    .card.c-amber   { border-color: var(--amber-border); background: linear-gradient(180deg, rgba(251,191,36,0.08) 0%, var(--bg-card) 100%); }
+    .card.c-purple  { border-color: var(--purple-border); background: linear-gradient(180deg, rgba(167,139,250,0.08) 0%, var(--bg-card) 100%); }
+    .card.c-rose    { border-color: var(--rose-border); background: linear-gradient(180deg, rgba(251,113,133,0.08) 0%, var(--bg-card) 100%); }
+
+    .card-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.28;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .c-cyan .card-title    { color: var(--cyan); }
+    .c-blue .card-title    { color: var(--blue); }
+    .c-emerald .card-title { color: var(--emerald); }
+    .c-amber .card-title   { color: var(--amber); }
+    .c-purple .card-title  { color: var(--purple); }
+    .c-rose .card-title    { color: var(--rose); }
+
+    .card-text {
+      font-size: 12.6px;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+
+    /* Bullet Lists inside cards */
+    .b-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .b-list li {
+      position: relative;
+      padding-left: 15px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.44;
+    }
+
+    .b-list li::before {
+      content: "▪";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--cyan);
+      font-size: 12px;
+    }
+
+    .c-emerald .b-list li::before { color: var(--emerald); }
+    .c-amber .b-list li::before   { color: var(--amber); }
+    .c-purple .b-list li::before  { color: var(--purple); }
+    .c-rose .b-list li::before    { color: var(--rose); }
+    .c-blue .b-list li::before    { color: var(--blue); }
+
+    .b-list li strong {
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    /* Callout / Note Footer Box */
+    .callout-box {
+      background: var(--bg-note);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-left: 3.5px solid var(--cyan);
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 12.6px;
+      color: var(--text-secondary);
+      line-height: 1.48;
+      flex-shrink: 0;
+    }
+
+    .callout-box strong { color: #ffffff; }
+    .callout-box.emerald { border-left-color: var(--emerald); }
+    .callout-box.amber   { border-left-color: var(--amber); }
+    .callout-box.purple  { border-left-color: var(--purple); }
+
+    /* Step Pipeline Cards */
+    .step-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 11px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+    }
+
+    .step-card .step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .step-card .step-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .step-card .step-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.42;
+    }
+
+    /* Hero Stats Strip */
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .stat-pill {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .stat-pill .val {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .stat-pill .lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    /* Compact Menu Card (for 11 Menus across Slides 2 & 3) */
+    .menu-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .menu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .menu-name {
+      font-size: 13.8px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .menu-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .tag-cyan    { background: var(--cyan-bg); color: var(--cyan); border: 1px solid var(--cyan-border); }
+    .tag-emerald { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .tag-amber   { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .tag-purple  { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+    .tag-rose    { background: var(--rose-bg); color: var(--rose); border: 1px solid var(--rose-border); }
+
+    .menu-desc {
+      font-size: 11.9px;
+      color: var(--text-secondary);
+      line-height: 1.44;
+    }
+
+    .menu-out {
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px dashed rgba(148, 163, 184, 0.18);
+      padding-top: 5px;
+      margin-top: auto;
+    }
+
+    .menu-out strong { color: #e2e8f0; }
+
+    /* Comparison / Tech Table */
+    .tech-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.2px;
+      background: var(--bg-card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .tech-table th {
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--cyan);
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 12px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .tech-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      color: var(--text-secondary);
+      vertical-align: top;
+      line-height: 1.42;
+    }
+
+    .tech-table tr:last-child td { border-bottom: none; }
+    .tech-table td strong { color: #ffffff; }
+
+    /* Testing Row Cards (matching Slide 09 of reference video) */
+    .row-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .row-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 11px;
+      padding: 13px 18px;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .row-card-left .rc-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .row-card-left .rc-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .row-card-right {
+      font-size: 12.8px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      border-left: 1px solid rgba(148, 163, 184, 0.16);
+      padding-left: 18px;
+    }
+
+    /* FAQ Grid */
+    .faq-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .faq-q {
+      font-size: 12.8px;
+      font-weight: 700;
+      color: var(--amber);
+      line-height: 1.3;
+    }
+
+    .faq-a {
+      font-size: 11.9px;
+      color: var(--text-secondary);
+      line-height: 1.44;
+    }
+
+    .faq-a strong { color: #ffffff; }
+
+    /* Bottom Navigation & Progress Bar */
+    .deck-footer {
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 7%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .controls-left, .controls-center, .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-secondary);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: var(--cyan-border);
+      color: #ffffff;
+    }
+
+    .ctrl-btn.primary {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: var(--emerald-border);
+      color: var(--emerald);
+    }
+
+    .kbd-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .kbd-hint kbd {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    /* Slide Overview Modal */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 20, 0.92);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: none;
+      flex-direction: column;
+      padding: 28px 36px;
+      overflow-y: auto;
+    }
+
+    .overview-modal.open { display: flex; }
+
+    .overview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .overview-item {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .overview-item:hover, .overview-item.current {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .overview-item .ov-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .overview-item .ov-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1024px) {
+      .deck-shell { padding: 10px 12px; }
+      .slide { padding: 20px 22px; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .grid-6 { grid-template-columns: repeat(3, 1fr); }
+      .hero-stats { grid-template-columns: repeat(3, 1fr); }
+      .row-card { grid-template-columns: 1fr; gap: 6px; }
+      .row-card-right { border-left: none; padding-left: 0; border-top: 1px solid rgba(148,163,184,0.16); padding-top: 6px; }
+      .kbd-hint { display: none; }
+    }
+
+    @media (max-width: 680px) {
+      .grid-2, .grid-3, .grid-4, .grid-6 { grid-template-columns: 1fr; }
+      .hero-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Print / Save PDF mode: render all slides cleanly 1 per landscape page */
+    @media print {
+      html, body {
+        height: auto;
+        overflow: visible;
+        background: #050914 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .deck-shell {
+        height: auto;
+        padding: 0;
+        display: block;
+      }
+      .stage-wrapper {
+        display: block;
+      }
+      .deck-footer, .overview-modal {
+        display: none !important;
+      }
+      .slide {
+        display: flex !important;
+        max-width: none;
+        max-height: none;
+        width: 100%;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+        animation: none;
+      }
+      @page {
+        size: landscape;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-shell">
+    <div class="stage-wrapper" id="stageWrapper">
+
+      <!-- =========================================================
+           SLIDE 01: COVER
+      ========================================================== -->
+      <section class="slide active" data-title="ToolKitDev &amp; RuntimeGuard — Ringkasan Platform">
+        <div class="slide-top">
+          <span class="pill-badge">PLATFORM KEAMANAN &amp; DEVSECOPS TERPADU</span>
+          <span class="slide-counter">01 / 14</span>
+        </div>
+
+        <h1 class="slide-title hero">ToolKitDev &amp; RuntimeGuard</h1>
+        <p class="slide-subtitle" style="font-size:17px; margin-bottom:26px;">
+          Satu platform lokal terpadu untuk mengaudit keamanan aplikasi <strong>Android (APK/AAB)</strong>, <strong>iOS (IPA/ZIP)</strong>, dan <strong>Repositori Kode</strong>, membungkus APK dengan perisai pelindung <strong>RuntimeGuard v3.1</strong>, menguji langsung di <strong>Emulator Lab</strong>, serta memantau performa &amp; kepatuhan secara real-time di Web Dashboard.
+        </p>
+
+        <div class="slide-body" style="justify-content:center; gap:20px;">
+          <div class="grid-4">
+            <div class="card c-cyan">
+              <div class="card-title">Cek Otomatis</div>
+              <p class="card-text">Memeriksa APK/AAB Android, IPA iOS, dependensi SDK/CVE, &amp; korelasi repositori hanya dalam hitungan detik.</p>
+            </div>
+            <div class="card c-emerald">
+              <div class="card-title">Perisai Aktif</div>
+              <p class="card-text">Auto-Patch celah + suntik <strong>RuntimeGuard</strong> (C Native Syscall) pelindung Root, Frida, Hook, &amp; Emulator tanpa butuh source code.</p>
+            </div>
+            <div class="card c-amber">
+              <div class="card-title">100% Lokal &amp; Offline</div>
+              <p class="card-text">Audit berjalan lokal tanpa kirim APK ke cloud. Di HP user, proteksi tetap aktif penuh walau tanpa internet / server mati.</p>
+            </div>
+            <div class="card c-purple">
+              <div class="card-title">Anti-Lemot &amp; Zero-Bloat</div>
+              <p class="card-text">Tanpa React/npm, hanya Python + Vanilla JS + Native C. Proteksi berjalan async setelah layar tampil agar app tetap ngebut.</p>
+            </div>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-pill">
+              <div class="val" style="color:var(--cyan);">11 Menu</div>
+              <div class="lbl">Modul Web Dashboard Lengkap</div>
+            </div>
+            <div class="stat-pill">
+              <div class="val" style="color:var(--emerald);">18 Engine</div>
+              <div class="lbl">Mesin Audit &amp; Patching Otonom</div>
+            </div>
+            <div class="stat-pill">
+              <div class="val" style="color:var(--amber);">5 Layer</div>
+              <div class="lbl">HTML/CSS/JS, Python, Java, C, CLI</div>
+            </div>
+            <div class="stat-pill">
+              <div class="val" style="color:var(--purple);">12+ Guard</div>
+              <div class="lbl">Deteksi Ancaman &amp; TEE Attestation</div>
+            </div>
+            <div class="stat-pill">
+              <div class="val" style="color:var(--rose);">36.000+</div>
+              <div class="lbl">Baris Kode Teruji (12/12 Test Pass)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 02: FUNGSI SEMUA MENU (BAGIAN 1: MENU 1 - 6)
+      ========================================================== -->
+      <section class="slide" data-title="Fungsi Semua Menu Web Dashboard (Bagian 1: Audit &amp; Mobile)">
+        <div class="slide-top">
+          <span class="pill-badge">01 • FUNGSI SEMUA MENU WEB (BAGIAN 1 DARI 2)</span>
+          <span class="slide-counter">02 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Fungsi Setiap Menu di Web Dashboard — Analisis Kode &amp; Mobile</h2>
+        <p class="slide-subtitle">
+          Bayangkan Web Dashboard ini seperti <strong>"Pusat Kontrol &amp; Meja Pemeriksaan Dokter"</strong> untuk seluruh repositori dan aplikasi mobile Anda. Berikut fungsi detail 6 menu pertama:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-3" style="flex:1;">
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">1. Dashboard</div>
+                <span class="menu-tag tag-cyan">Command Center</span>
+              </div>
+              <p class="menu-desc">Ringkasan eksekutif seluruh kondisi keamanan dalam satu layar: jumlah repo aktif, Security Score, SBOM packages, skor APK terakhir, grafik tren kualitas kode, dan tombol cepat ekspor laporan.</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> Pantauan cepat untuk Lead/Manajemen.</div>
+            </div>
+
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">2. Repository Correlation Graph</div>
+                <span class="menu-tag tag-purple">Codebase &amp; CVE</span>
+              </div>
+              <p class="menu-desc">Memindai repositori <strong>GitHub Live</strong> atau <strong>Workspace Lokal</strong>, menghitung 3 skor (Security, Maintenance, Innovation), memetakan relasi repo–library–topik–CVE secara visual (force graph), dan cek advisory <strong>OSV.dev</strong>.</p>
+              <div class="menu-out"><strong>Sub-tab:</strong> Overview, Security, Dependencies (SBOM), Correlations.</div>
+            </div>
+
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">3. APK Inspector</div>
+                <span class="menu-tag tag-emerald">Bedah &amp; Patch APK</span>
+              </div>
+              <p class="menu-desc">Bongkar file <span class="inline-code">.apk</span>/<span class="inline-code">.aab</span>: cek AndroidManifest, komponen exported, sertifikat, secret/API key bocor, dekompilasi Smali/Java, alur data <strong>Frida Telemetry</strong>, <strong>1-Click Auto-Patch</strong>, Fix Pack ZIP, &amp; Executive PDF.</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> Audit menyeluruh + tutup celah APK otomatis.</div>
+            </div>
+
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">4. APK Version Diff</div>
+                <span class="menu-tag tag-amber">Delta Audit</span>
+              </div>
+              <p class="menu-desc">Membandingkan 2 versi APK (<strong>Rilis Lama vs Update Baru</strong>) untuk mendeteksi penurunan skor keamanan (regresi), izin berbahaya baru, komponen IPC baru yang terbuka, dan perubahan endpoint API.</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> Cegah rilis baru membawa celah keamanan baru.</div>
+            </div>
+
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">5. SDK &amp; Dependency SCA</div>
+                <span class="menu-tag tag-rose">Supply Chain</span>
+              </div>
+              <p class="menu-desc"><em>Software Composition Analysis</em> — memindai bytecode DEX untuk menginventarisasi 20+ SDK/library pihak ketiga (Networking, Analytics, Crypto, UI), cek versi usang, lisensi open-source, &amp; CVE aktif.</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> Pastikan library pihak ketiga bebas CVE.</div>
+            </div>
+
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">6. iOS (.ipa) Inspector</div>
+                <span class="menu-tag tag-cyan">Multi-Platform</span>
+              </div>
+              <p class="menu-desc">Audit binary iOS dari file <span class="inline-code">.ipa</span> atau <span class="inline-code">.zip</span> (<span class="inline-code">Payload/*.app</span>, <span class="inline-code">.xcarchive</span>): cek ATS (cleartext), Entitlements (<span class="inline-code">get-task-allow</span>), proteksi Mach-O (PIE, Stack Canaries, ARC), sertifikat expired, privacy, &amp; Fix Pack ZIP.</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> Audit keamanan iOS setara Android sebelum rilis App Store.</div>
+            </div>
+          </div>
+
+          <div class="callout-box">
+            <strong>Catatan Penting:</strong> Seluruh fitur audit, skor keamanan, daftar celah, Fix Pack kode perbaikan, &amp; laporan PDF mendukung <strong>Android (APK/AAB)</strong> dan <strong>iOS (IPA/ZIP)</strong>. Fitur pembungkusan otomatis (Auto-Patch &amp; RuntimeGuard) khusus Android APK.
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 03: FUNGSI SEMUA MENU (BAGIAN 2: MENU 7 - 11 + GLOBAL)
+      ========================================================== -->
+      <section class="slide" data-title="Fungsi Semua Menu Web Dashboard (Bagian 2: AI, SecOps &amp; Guard)">
+        <div class="slide-top">
+          <span class="pill-badge">02 • FUNGSI SEMUA MENU WEB (BAGIAN 2 DARI 2)</span>
+          <span class="slide-counter">03 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Fungsi Setiap Menu — Konteks AI, SecOps, Guard Policy &amp; Tools Global</h2>
+        <p class="slide-subtitle">
+          Melengkapi audit biner, 5 menu berikutnya dan fitur global menangani <strong>konteks arsitektur, kepatuhan regulasi, threat modeling, kontrol RuntimeGuard, emulator lab, serta asisten AI forensik</strong>:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-3" style="flex:1;">
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">7. MCP &amp; Context Hub</div>
+                <span class="menu-tag tag-purple">OAuth 2.0 MCP</span>
+              </div>
+              <p class="menu-desc">Menghubungkan konteks proyek lintas sumber via <em>Model Context Protocol</em> (GitHub, Dokumen ADR, Google Docs PRD, Figma) + pencarian riwayat fitur terdahulu (siapa pembuat, PR mana, &amp; alasan bisnisnya).</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> AI paham konteks utuh, bukan sekadar baca potongan kode.</div>
+            </div>
+
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">8. Security &amp; Compliance</div>
+                <span class="menu-tag tag-emerald">Audit &amp; Regulasi</span>
+              </div>
+              <p class="menu-desc">Memetakan kesiapan kepatuhan aplikasi terhadap standar industri &amp; regulator: <strong>SOC 2 Type II</strong>, <strong>ISO 27001</strong>, <strong>GDPR / UU PDP</strong>, <strong>PCI-DSS v4.0</strong>, dan <strong>OWASP MASVS / Mobile Top 10</strong>.</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> Bukti kepatuhan siap audit internal maupun eksternal.</div>
+            </div>
+
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">9. AI Red Team &amp; STRIDE</div>
+                <span class="menu-tag tag-rose">Threat Modeling</span>
+              </div>
+              <p class="menu-desc">Pemetaan ancaman sistematis <strong>STRIDE</strong> &amp; taktik <strong>MITRE ATT&amp;CK for Mobile</strong> (Inherent vs Residual Risk), ekspor standar <strong>SARIF v2.1.0</strong> (GitHub Security), &amp; kirim alert ke <strong>Slack, Discord, Jira</strong>.</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> Integrasi langsung ke alur kerja tim SecOps &amp; SIEM.</div>
+            </div>
+
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">10. Guard Policy &amp; Perf (v3)</div>
+                <span class="menu-tag tag-cyan">RASP &amp; Lab</span>
+              </div>
+              <p class="menu-desc">Pusat kendali <strong>RuntimeGuard v3.1</strong>: aktif/nonaktifkan 12 proteksi, pilih mode (Enforce/Warn/Monitor), atur <strong>Whitelist Device/User</strong>, jalankan <strong>Emulator Live Test Lab (ADB + Live Screenshot + Logcat)</strong>, &amp; pantau <strong>App Start / RAM / Jank</strong>.</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> Atur perisai, uji langsung di emulator, &amp; pastikan tidak lemot.</div>
+            </div>
+
+            <div class="menu-card">
+              <div class="menu-head">
+                <div class="menu-name">11. Settings</div>
+                <span class="menu-tag tag-amber">Konfigurasi</span>
+              </div>
+              <p class="menu-desc">Atur target GitHub default, path folder workspace lokal, GitHub Personal Access Token opsional (naikkan rate limit API dari 60 → 5.000 req/jam), serta pengaturan cache database kerentanan OSV.dev.</p>
+              <div class="menu-out"><strong>Fungsi utama:</strong> Kustomisasi lingkungan audit sesuai kebutuhan tim.</div>
+            </div>
+
+            <div class="menu-card" style="border-color: var(--cyan-border); background: linear-gradient(180deg, rgba(56,189,248,0.09) 0%, var(--bg-card) 100%);">
+              <div class="menu-head">
+                <div class="menu-name">⚡ Fitur Global (Selalu Aktif)</div>
+                <span class="menu-tag tag-cyan">Topbar &amp; AI</span>
+              </div>
+              <p class="menu-desc"><strong>Floating AI Forensic Chatbot</strong> (tanya jawab temuan APK, skrip Frida, &amp; solusi kode via SSE streaming), <strong>Global Search (⌘K)</strong>, <strong>Export Audit (HTML/PDF/JSON/CSV)</strong>, <strong>Light/Dark Mode</strong>, &amp; <strong>Enterprise Login Gate (PBKDF2-SHA256)</strong>.</p>
+              <div class="menu-out"><strong>Bonus:</strong> Tersedia juga <strong>CLI (`cli.py`)</strong> untuk otomatisasi CI/CD.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 04: CARA PAKAI WEB DASHBOARD
+      ========================================================== -->
+      <section class="slide" data-title="Alur Penggunaan Web Dashboard (4 Langkah)">
+        <div class="slide-top">
+          <span class="pill-badge">03 • CARA PAKAI WEB DASHBOARD</span>
+          <span class="slide-counter">04 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Alur Penggunaan End-to-End dari Web (Zero-Dashboard Friction)</h2>
+        <p class="slide-subtitle">
+          Dirancang agar QA, Developer, maupun Security Engineer bisa langsung mengaudit dan melindungi aplikasi tanpa setup rumit:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-4">
+            <div class="step-card">
+              <span class="step-num">Langkah 1</span>
+              <div class="step-title">Upload / Pilih Target</div>
+              <p class="step-desc">Drag &amp; drop file <span class="inline-code">.apk</span>, <span class="inline-code">.aab</span>, <span class="inline-code">.ipa</span>, atau pilih repositori GitHub / folder lokal di dashboard.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Langkah 2</span>
+              <div class="step-title">Audit &amp; Skor Otomatis</div>
+              <p class="step-desc">Sistem memberi skor 0–100, daftar celah OWASP MASVS, CVE SDK, alur Frida, STRIDE, &amp; tanya jawab AI Forensik.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Langkah 3</span>
+              <div class="step-title">Atur Policy &amp; Auto-Patch</div>
+              <p class="step-desc">Pilih 12 aturan proteksi RuntimeGuard, atur Whitelist QA/VIP, klik <em>Tutup Semua Celah</em>, &amp; uji di Emulator Lab.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">Langkah 4</span>
+              <div class="step-title">Unduh &amp; Rilis Aman</div>
+              <p class="step-desc">Android: unduh APK terproteksi siap instal. iOS &amp; Manajemen: unduh Fix Pack ZIP, PDF Audit resmi, atau SARIF CI/CD.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card c-cyan">
+              <div class="card-title">Tanpa Ribet Setting Server Manual</div>
+              <ul class="b-list">
+                <li>Saat APK di-patch lewat Web Dashboard, <strong>konfigurasi policy &amp; alamat server telemetry otomatis ditanam</strong> ke <span class="inline-code">assets/tkd_guard_config.json</span>.</li>
+                <li>Tidak perlu menulis ulang kode aplikasi atau memodifikasi proyek Gradle/Xcode asal.</li>
+                <li>APK otomatis di-<em>zipalign</em> dan ditandatangani ulang (<strong>v1 + v2 + v3</strong>) sehingga langsung bisa diinstal di HP maupun emulator.</li>
+              </ul>
+            </div>
+
+            <div class="card c-emerald">
+              <div class="card-title">Bisa Dipilih Tingkat Ketegasannya (3 Mode)</div>
+              <ul class="b-list">
+                <li><strong>Mode Blokir (Enforce):</strong> Aplikasi menolak berjalan dan menampilkan dialog keamanan jika HP terdeteksi Root/Frida/Tamper.</li>
+                <li><strong>Mode Peringatan (Warn):</strong> Menampilkan notifikasi peringatan keamanan namun tetap mengizinkan uji coba/akses terkontrol.</li>
+                <li><strong>Mode Pantau (Monitor):</strong> Berjalan senyap mencatat telemetri ancaman ke dashboard tanpa mengganggu pengguna (cocok untuk tahap rollout awal).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 05: BAHASA PEMROGRAMAN & TECH STACK LENGKAP
+      ========================================================== -->
+      <section class="slide" data-title="Bahasa Pemrograman &amp; Teknologi yang Digunakan">
+        <div class="slide-top">
+          <span class="pill-badge">04 • BAHASA PEMROGRAMAN &amp; TECH STACK</span>
+          <span class="slide-counter">05 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Di Web &amp; Platform Ini Pakai Bahasa Apa Saja?</h2>
+        <p class="slide-subtitle">
+          ToolKitDev tidak menggunakan satu bahasa untuk semuanya — setiap lapisan memakai <strong>bahasa paling tepat guna</strong> (Total ±36.000+ baris kode terstruktur):
+        </p>
+
+        <div class="slide-body">
+          <table class="tech-table">
+            <thead>
+              <tr>
+                <th style="width:19%;">Lapisan / Layer</th>
+                <th style="width:23%;">Bahasa &amp; Teknologi</th>
+                <th style="width:24%;">Komponen Utama di Proyek</th>
+                <th style="width:34%;">Peran &amp; Fungsi Spesifik</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Frontend Web UI</strong></td>
+                <td><strong style="color:var(--cyan);">HTML5, Vanilla CSS3, Vanilla JS (ES6+)</strong></td>
+                <td><span class="inline-code">public/index.html</span>, <span class="inline-code">style.css</span>, <span class="inline-code">app.js</span>, <span class="inline-code">guard_policy.js</span>, <span class="inline-code">report.html</span></td>
+                <td>Seluruh antarmuka 11 menu dashboard, force-directed graph, streaming AI chat (SSE), laporan audit cetak PDF, &amp; kontrol Emulator Lab — <strong>tanpa React/Vue/npm</strong>.</td>
+              </tr>
+              <tr>
+                <td><strong>2. Backend, Engine &amp; CLI</strong></td>
+                <td><strong style="color:var(--emerald);">Python 3 (Standard Library First)</strong></td>
+                <td><span class="inline-code">server.py</span>, <span class="inline-code">cli.py</span>, <span class="inline-code">test_suite.py</span>, + <strong>18 modul di <span class="inline-code">engine/</span></strong></td>
+                <td>HTTP API Server multithread, SSE streamer, pembedah binary APK/AAB/IPA/Mach-O, APK Patcher, SCA CVE, STRIDE, PDF Exporter (opsional <span class="inline-code">reportlab</span>), &amp; CI/CD Gate.</td>
+              </tr>
+              <tr>
+                <td><strong>3. Android Guard Layer</strong></td>
+                <td><strong style="color:var(--amber);">Java + Bytecode DEX / Smali</strong></td>
+                <td><span class="inline-code">RuntimeGuard.java</span> (1.707 baris) → prebuilt <span class="inline-code">guard.dex</span> &amp; <span class="inline-code">smali/</span></td>
+                <td>Orkestrasi lifecycle Android, post-first-frame idle scheduling, Hardware TEE Key Attestation, Policy &amp; Whitelist evaluator, dialog blokir, &amp; FrameMetrics perf monitor.</td>
+              </tr>
+              <tr>
+                <td><strong>4. Native Security Core</strong></td>
+                <td><strong style="color:var(--rose);">C (Android NDK + Raw Linux Syscalls)</strong></td>
+                <td><span class="inline-code">tkdguard.c</span> (1.518 baris) → <span class="inline-code">libtkdguard.so</span> (4 ABI CPU)</td>
+                <td>Deteksi level kernel via direct syscall (<span class="inline-code">SYS_openat</span>, <span class="inline-code">SYS_faccessat</span>, <span class="inline-code">SYS_getdents64</span>), probe aktif port Frida, &amp; scan memori <span class="inline-code">/proc/self/smaps</span>.</td>
+              </tr>
+              <tr>
+                <td><strong>5. Toolchain, Protokol &amp; CI/CD</strong></td>
+                <td><strong style="color:var(--purple);">APKTool, AAPT2, ADB, Frida JS, YAML, SARIF</strong></td>
+                <td><span class="inline-code">apktool.jar</span>, <span class="inline-code">apksigner</span>, <span class="inline-code">zipalign</span>, <span class="inline-code">emulator</span>, <span class="inline-code">.github/workflows/</span></td>
+                <td>Bongkar/rakit ulang APK, signing v1+v2+v3, kendali Emulator Android live, template skrip hook Frida, integrasi OSV.dev/GitHub API, MCP, Webhook, &amp; SARIF v2.1.0.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="callout-box emerald">
+            <strong>Fakta Unik Dependency:</strong> Isi file <span class="inline-code">requirements.txt</span> proyek ini <strong>hanya 1 baris opsional</strong> (<span class="inline-code">reportlab&gt;=3.6.0</span> untuk generate PDF binary). Tidak ada <span class="inline-code">package.json</span>, tidak ada ratusan MB <span class="inline-code">node_modules</span>, dan tidak butuh database eksternal (cukup JSON lokal yang cepat &amp; portabel).
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 06: KENAPA PAKAI BAHASA INI? (WEB & BACKEND)
+      ========================================================== -->
+      <section class="slide" data-title="Kenapa Memilih Python &amp; Vanilla Web? (Justifikasi Arsitektur)">
+        <div class="slide-top">
+          <span class="pill-badge">05 • ALASAN PEMILIHAN BAHASA (WEB &amp; BACKEND)</span>
+          <span class="slide-counter">06 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Kenapa Pakai Python 3 &amp; Vanilla HTML/CSS/JS? (Bukan React / Node / Java)</h2>
+        <p class="slide-subtitle">
+          Pemilihan stack bukan asal pilih — ini adalah <strong>keputusan rekayasa keamanan (Security Engineering)</strong> agar platform cepat, kebal supply-chain attack, dan minim biaya perawatan:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-2" style="flex:1;">
+            <div class="card c-emerald">
+              <div class="card-kicker">BACKEND, ENGINE AUDIT &amp; CLI</div>
+              <div class="card-title">Kenapa Python 3 (Standard Library First)?</div>
+              <ul class="b-list">
+                <li><strong>Raja Binary Forensics &amp; Security:</strong> Bawaan Python (<span class="inline-code">zipfile</span>, <span class="inline-code">struct</span>, <span class="inline-code">plistlib</span>, <span class="inline-code">xml</span>, <span class="inline-code">hashlib</span>) langsung mampu membedah struktur APK, AAB, DEX, ELF, &amp; Mach-O iOS tanpa library pihak ketiga.</li>
+                <li><strong>Orkestrasi Toolchain Super Mulus:</strong> Mudah memanggil &amp; mengontrol <span class="inline-code">apktool</span>, <span class="inline-code">aapt2</span>, <span class="inline-code">apksigner</span>, <span class="inline-code">adb</span>, <span class="inline-code">emulator</span>, dan <span class="inline-code">git</span> secara paralel &amp; stabil.</li>
+                <li><strong>Zero Dependency Hell &amp; Siap CI/CD:</strong> Python 3 sudah terpasang standar di hampir semua Linux, macOS, &amp; GitHub Actions runner — jalankan <span class="inline-code">python3 server.py</span> atau <span class="inline-code">python3 cli.py</span> tanpa setup berat seperti JVM/Spring Boot atau Docker.</li>
+                <li><strong>Native untuk AI &amp; SecOps:</strong> Ekosistem AI, STRIDE, SARIF, dan automasi keamanan global menjadikan Python standar industri.</li>
+              </ul>
+            </div>
+
+            <div class="card c-cyan">
+              <div class="card-kicker">FRONTEND WEB DASHBOARD</div>
+              <div class="card-title">Kenapa Vanilla HTML5 + CSS3 + JS (Tanpa React/Next)?</div>
+              <ul class="b-list">
+                <li><strong>Bebas Risiko Supply-Chain npm:</strong> Proyek React/Next rata-rata menarik 500–1.500+ paket <span class="inline-code">node_modules</span> yang sering terkena CVE. Sangat ironis jika alat audit keamanan justru penuh celah dari dependensi UI-nya sendiri!</li>
+                <li><strong>Zero Build Step &amp; Instant Load:</strong> Tidak perlu <span class="inline-code">npm install</span>, Webpack, Vite, atau Babel. Edit file langsung jalan, dilayani langsung oleh server Python dalam hitungan milidetik.</li>
+                <li><strong>Auditabilitas 100% Transparan:</strong> Tim keamanan / auditor bisa langsung membaca kode <span class="inline-code">app.js</span> &amp; <span class="inline-code">guard_policy.js</span> tanpa kode hasil compile yang rumit.</li>
+                <li><strong>Umur Panjang (Zero Framework Churn):</strong> Web standard browser (DOM, Fetch, SSE, Canvas/SVG) tidak akan usang atau rusak karena upgrade versi major framework tiap tahun.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout-box amber">
+            <strong>Ringkasnya untuk Stakeholder:</strong> Dibanding stack berat (React + Node.js + Java Spring + PostgreSQL), arsitektur <strong>Python Stdlib + Vanilla Web</strong> memangkas waktu instalasi dari <em>jam menjadi 5 detik</em>, mengurangi ukuran proyek dari <em>ratusan MB dependensi menjadi nyaris nol</em>, dan menekan celah keamanan internal secara drastis.
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 07: KENAPA PAKAI BAHASA INI? (NATIVE C & JAVA/DEX)
+      ========================================================== -->
+      <section class="slide" data-title="Kenapa RuntimeGuard Pakai C (NDK Syscall) &amp; Java/DEX?">
+        <div class="slide-top">
+          <span class="pill-badge">06 • ALASAN PEMILIHAN BAHASA (ANDROID RUNTIMEGUARD)</span>
+          <span class="slide-counter">07 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Kenapa Perisai HP Pakai Bahasa C (Raw Syscall) &amp; Prebuilt DEX?</h2>
+        <p class="slide-subtitle">
+          Kenapa deteksi keamanan di HP tidak cukup ditulis pakai Kotlin/Java biasa saja, dan kenapa disuntik lewat prebuilt DEX daripada minta developer pasang SDK?
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-2" style="flex:1;">
+            <div class="card c-rose">
+              <div class="card-kicker">NATIVE ANTI-TAMPER ENGINE (libtkdguard.so)</div>
+              <div class="card-title">Kenapa Harus Bahasa C + Direct Raw Linux Syscall?</div>
+              <ul class="b-list">
+                <li><strong>Java/Kotlin Mudah Ditipu Hook:</strong> Tools seperti <em>Frida, Xposed, &amp; LSPosed</em> bekerja di lapisan Android Runtime (ART). Jika deteksi hanya di Java, peretas cukup memalsukan hasil <span class="inline-code">isRooted() → false</span> dalam 3 baris skrip.</li>
+                <li><strong>Bahkan libc Biasa Bisa Di-Hook:</strong> Fungsi standar C seperti <span class="inline-code">fopen()</span> atau <span class="inline-code">access()</span> bisa dicegat lewat PLT/GOT hooking.</li>
+                <li><strong>Raw Syscall Langsung ke Kernel Linux:</strong> <span class="inline-code">tkdguard.c</span> memanggil langsung <span class="inline-code">syscall(SYS_openat / SYS_faccessat / SYS_readlinkat / SYS_getdents64)</span> &amp; memindai memori <span class="inline-code">/proc/self/smaps</span> — jauh lebih kebal terhadap penyamaran Shamiko, Zygisk, &amp; Frida.</li>
+                <li><strong>Eksekusi Ultra-Cepat &amp; Siap Android 15/16:</strong> Jalan native di CPU (<span class="inline-code">arm64-v8a</span>, <span class="inline-code">armeabi-v7a</span>, <span class="inline-code">x86</span>, <span class="inline-code">x86_64</span>) dengan <strong>16 KB ELF page alignment</strong> sesuai syarat terbaru Google Play.</li>
+              </ul>
+            </div>
+
+            <div class="card c-purple">
+              <div class="card-kicker">ZERO-TOUCH INJECTION (guard.dex + RuntimeGuard.java)</div>
+              <div class="card-title">Kenapa Java + Prebuilt DEX (Zero-Touch Patching)?</div>
+              <ul class="b-list">
+                <li><strong>Agnostik Bahasa Aplikasi Target:</strong> Baik aplikasi perusahaan dibuat pakai <strong>Kotlin, Java, Flutter, React Native, Ionic, maupun APK dari vendor pihak ketiga</strong>, semuanya tetap bisa dibungkus tanpa akses source code!</li>
+                <li><strong>Integrasi API Sistem Android:</strong> Lapisan Java dibutuhkan untuk fitur OS resmi seperti <strong>Hardware TEE Key Attestation</strong>, <strong>FrameMetrics</strong> (pantau jank), lifecycle Activity, dan dialog peringatan UI.</li>
+                <li><strong>Zero-Touch DEX &amp; Baseline-Profile Safe:</strong> <span class="inline-code">guard.dex</span> disisipkan sebagai DEX tambahan yang rapi tanpa membongkar ulang seluruh bytecode aplikasi asli — sehingga tidak merusak optimasi AOT / ART Baseline Profile dan tidak bikin build lambat.</li>
+                <li><strong>Proses Patch dalam Hitungan Detik:</strong> Karena <span class="inline-code">guard.dex</span> &amp; <span class="inline-code">libtkdguard.so</span> sudah <em>prebuilt</em>, patching APK tidak perlu memanggil compiler NDK/Gradle lagi setiap kali upload.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout-box purple">
+            <strong>Sinergi 2 Lapis (Defense-in-Depth):</strong> <strong>C Native</strong> menjaga pertahanan level kernel &amp; memori dari bypass, sedangkan <strong>Java/DEX</strong> menangani Hardware TEE Attestation, UI dialog, Whitelist, &amp; Performance Telemetry — keduanya dikemas tanpa menyentuh source code developer.
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 08: MEKANISME AUTO-PATCH & PEMBUNGKUSAN APK
+      ========================================================== -->
+      <section class="slide" data-title="Mekanisme Auto-Patch APK &amp; Pembungkusan RuntimeGuard">
+        <div class="slide-top">
+          <span class="pill-badge">07 • AUTO-PATCH &amp; PEMBUNGKUSAN APK</span>
+          <span class="slide-counter">08 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Bagaimana APK Diperbaiki &amp; Dibungkus Secara Otomatis?</h2>
+        <p class="slide-subtitle">
+          Saat tombol <strong>"Tutup Semua Celah Otomatis"</strong> ditekan pada APK Android, mesin <span class="inline-code">apk_patcher.py</span> menerapkan hingga <strong>14 jenis perbaikan keamanan</strong> dan menyuntikkan RuntimeGuard v3.1:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-3" style="flex:1;">
+            <div class="card c-cyan">
+              <div class="card-kicker">LAPIS 1 • MANIFEST &amp; NETWORK</div>
+              <div class="card-title">Pengerasan Konfigurasi</div>
+              <ul class="b-list">
+                <li>Menonaktifkan <span class="inline-code">android:debuggable</span> &amp; <span class="inline-code">allowBackup</span>.</li>
+                <li>Memblokir trafik HTTP plaintext (<span class="inline-code">usesCleartextTraffic=false</span>) &amp; memperketat <span class="inline-code">network_security_config.xml</span>.</li>
+                <li>Menghapus trust sertifikat CA pengguna (anti-MITM proxy).</li>
+                <li>Menutup Activity debug &amp; komponen sensitif yang <em>exported</em> ke publik.</li>
+                <li>Memangkas izin berbahaya (<em>dangerous permissions</em>) berlebih.</li>
+              </ul>
+            </div>
+
+            <div class="card c-amber">
+              <div class="card-kicker">LAPIS 2 • BYTECODE &amp; RESOURCE</div>
+              <div class="card-title">Hardening Kode &amp; Rahasia</div>
+              <ul class="b-list">
+                <li>Meng-upgrade algoritma kriptografi lemah (<strong>Blowfish / DES / ECB → AES/GCM</strong>).</li>
+                <li>Meredaksi <strong>Hardcoded Secrets &amp; API Keys</strong> yang tertinggal di bytecode/resource.</li>
+                <li>Menetralisasi endpoint staging &amp; actuator yang bocor ke produksi.</li>
+                <li>Meratakan &amp; mengaburkan jalur struktur resource (<span class="inline-code">aapt2</span> + strip metadata) untuk mempersulit reverse engineering.</li>
+              </ul>
+            </div>
+
+            <div class="card c-emerald">
+              <div class="card-kicker">LAPIS 3 • RUNTIMEGUARD &amp; SIGNING</div>
+              <div class="card-title">Suntik Perisai &amp; Tanda Tangan</div>
+              <ul class="b-list">
+                <li>Menyisipkan mesin native <span class="inline-code">libtkdguard.so</span> (4 ABI, 16KB aligned) &amp; <span class="inline-code">guard.dex</span> (Zero-Touch).</li>
+                <li>Menanam buku aturan <span class="inline-code">assets/tkd_guard_config.json</span> (policy mask, mode, &amp; whitelist).</li>
+                <li>Merakit ulang APK, optimasi <span class="inline-code">zipalign</span>, &amp; tanda tangan Enterprise Release Keystore (<strong>v1+v2+v3</strong> via <span class="inline-code">apksigner</span>).</li>
+                <li><strong>Auto-Rescan Otomatis:</strong> Sistem langsung memindai ulang APK hasil patch untuk memverifikasi kenaikan Security Score!</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout-box">
+            <strong>Analogi Sederhana:</strong> Proses Auto-Patch bekerja seperti <em>"renovasi + pemasangan brankas &amp; satpam otomatis"</em> — pintu belakang yang lupa dikunci ditutup, kebocoran rahasia disegel, satpam native (C) ditanam di dalam, lalu paket disegel ulang secara resmi agar langsung siap diinstal.
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 09: OFFLINE-FIRST VS HYBRID & ALUR RUNTIME DI HP
+      ========================================================== -->
+      <section class="slide" data-title="Arsitektur Offline-First &amp; Alur Kerja Runtime di HP">
+        <div class="slide-top">
+          <span class="pill-badge">08 • OFFLINE-FIRST &amp; ALUR KERJA DI HP</span>
+          <span class="slide-counter">09 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Saat APK Dibuka di HP: Jalan Lokal (Offline) atau Hit ke Server?</h2>
+        <p class="slide-subtitle">
+          Sistem menganut prinsip <strong>"Utamakan Lokal di HP, Lapor ke Server di Belakang Layar"</strong> — keamanan tidak pernah lumpuh hanya karena sinyal putus atau server sibuk.
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card c-cyan">
+              <div class="card-title">100% Lokal di HP User (Offline-First)</div>
+              <ul class="b-list">
+                <li><strong>Membaca Policy Lokal:</strong> Mengambil buku aturan <span class="inline-code">tkd_guard_config.json</span> yang sudah tertanam di dalam APK.</li>
+                <li><strong>Pemeriksaan Langsung di HP:</strong> Cek Root, Frida, Hook, Emulator, Bootloader/TEE, &amp; SELinux lewat C Native langsung di perangkat.</li>
+                <li><strong>Menindak Ancaman Instan:</strong> Tetap memblokir HP berbahaya bahkan saat <strong>Mode Pesawat / Tanpa Internet</strong>.</li>
+              </ul>
+            </div>
+
+            <div class="card c-amber">
+              <div class="card-title">Hit ke Server (Opsional di Belakang Layar)</div>
+              <ul class="b-list">
+                <li><strong>Kirim Telemetry Ringan:</strong> Setelah app terbuka, melaporkan metrik kecepatan (cold start, RAM, jank) &amp; status ancaman ke dashboard.</li>
+                <li><strong>Update Policy &amp; Whitelist Live (Hybrid Mode):</strong> Jika mode Hybrid aktif, app mengecek update aturan/whitelist terbaru tanpa perlu rilis ulang APK.</li>
+                <li><strong>Aman Jika Server Down:</strong> Jika server mati/timeout, app user <strong>tetap jalan normal tanpa error</strong>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- 6-Step Runtime Flow -->
+          <div class="grid-6">
+            <div class="step-card">
+              <span class="step-num">1. Klik Ikon</span>
+              <div class="step-title">App Launch</div>
+              <p class="step-desc">Guard init super ringan (&lt;5ms) di UI thread tanpa tahan start.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">2. First Frame</span>
+              <div class="step-title">Tampil Layar</div>
+              <p class="step-desc">Layar pertama app tampil instan, waktu cold start &amp; frame dicatat.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">3. Idle Async</span>
+              <div class="step-title">Scan Belakang</div>
+              <p class="step-desc">Setelah layar stabil, thread background jalankan scan native C.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">4. Keputusan</span>
+              <div class="step-title">Aman / Blokir</div>
+              <p class="step-desc">Cek policy &amp; whitelist. Jika bahaya, tampil peringatan / blokir.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">5. Telemetry</span>
+              <div class="step-title">Lapor Server</div>
+              <p class="step-desc">Metrik cold start, RAM, jank, &amp; threat dikirim async ke server.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">6. Dashboard</span>
+              <div class="step-title">Pantau Admin</div>
+              <p class="step-desc">Tim melihat statistik performa &amp; ancaman secara live di web.</p>
+            </div>
+          </div>
+
+          <div class="callout-box emerald">
+            <strong>Kenapa scan dijalankan setelah layar pertama muncul (Post-First-Frame Idle)?</strong> Supaya pengecekan keamanan tidak berebut CPU di Main/UI Thread saat aplikasi baru dibuka — hasilnya aplikasi tetap terasa responsif dan anti-lemot bagi pengguna!
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 10: 12+ DETEKSI ANCAMAN & OPTIMASI PERFORMA
+      ========================================================== -->
+      <section class="slide" data-title="12+ Jenis Ancaman yang Dideteksi &amp; Optimasi Anti-Lemot">
+        <div class="slide-top">
+          <span class="pill-badge">09 • KEAMANAN &amp; OPTIMASI KECEPATAN</span>
+          <span class="slide-counter">10 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Apa Saja yang Dicegah &amp; Bagaimana Aplikasi Tetap Ngebut?</h2>
+        <p class="slide-subtitle">
+          Setiap proteksi dapat dinyalakan atau dimatikan secara granular lewat <strong>Policy Matrix (bitmask)</strong>, dilengkapi optimasi performa agar RAM dan baterai tetap hemat:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-2" style="flex:1;">
+            <div class="card c-amber">
+              <div class="card-kicker">POLICY MATRIX (12 FLAG BITMASK + TEE)</div>
+              <div class="card-title">Ancaman yang Dideteksi RuntimeGuard</div>
+              <ul class="b-list">
+                <li><strong>Root &amp; Systemless Mount:</strong> <span class="inline-code">su</span>, Magisk, KernelSU, KSU-Next, SukiSU, APatch, SuperSU, serta mount overlay.</li>
+                <li><strong>Penyamaran Root (Anti-Hide):</strong> Shamiko, Hide My Applist, TrickyStore, &amp; PlayIntegrityFix.</li>
+                <li><strong>Hook Framework &amp; Inline Memory Hook:</strong> LSPosed, Xposed, Zygisk, ReZygisk, serta deteksi dirty <span class="inline-code">.text</span> di <span class="inline-code">/proc/self/smaps</span>.</li>
+                <li><strong>Frida Aktif &amp; Debugger:</strong> Active D-Bus port probe (27042), scan thread/fd/maps, serta <span class="inline-code">TracerPid</span> aktif.</li>
+                <li><strong>Integritas Perangkat &amp; OS:</strong> Bootloader Unlocked + <strong>Hardware TEE Key Attestation</strong>, SELinux Permissive, &amp; Emulator/Virtual Device.</li>
+                <li><strong>Opsional (Opt-In, Default OFF):</strong> USB Debugging (ADB) &amp; Developer Options — sengaja tidak diblokir default agar user normal &amp; QA nyaman.</li>
+              </ul>
+            </div>
+
+            <div class="card c-cyan">
+              <div class="card-kicker">ANTI-LAG &amp; TELEMETRY ENGINE</div>
+              <div class="card-title">Optimasi Agar Aplikasi Tetap Ringan</div>
+              <ul class="b-list">
+                <li><strong>Zero-Touch &amp; Baseline-Profile Safe:</strong> Tidak merusak kompilasi AOT/ART aplikasi asli saat proses patching.</li>
+                <li><strong>Post-First-Frame Idle Execution:</strong> Scan berat ditunda hingga frame UI pertama selesai dirender, dijalankan pada background thread khusus.</li>
+                <li><strong>Scan Cooldown Cache (5s–600s):</strong> Pemeriksaan berat tidak diulang-ulang setiap pindah layar (default cooldown 60 detik).</li>
+                <li><strong>Non-Blocking Network:</strong> Pengiriman telemetri &amp; cek remote policy tidak pernah menahan loading layar atau API bisnis aplikasi.</li>
+                <li><strong>Hemat Baterai &amp; RAM:</strong> Pemantau frame jank (<span class="inline-code">FrameMetrics</span>) otomatis dimatikan setelah fase start awal selesai.</li>
+                <li><strong>Metrik Terukur di Dashboard:</strong> Avg &amp; P95 Cold Start (ms), Guard Init (UI thread ms), Guard Scan (bg ms), RSS MB, Free RAM, Jank %, &amp; Thermal.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 11: WHITELIST FLEKSIBEL & EMULATOR LIVE TEST LAB
+      ========================================================== -->
+      <section class="slide" data-title="Whitelist QA/VIP &amp; Emulator Live Test Lab">
+        <div class="slide-top">
+          <span class="pill-badge">10 • WHITELIST &amp; EMULATOR LIVE TEST LAB</span>
+          <span class="slide-counter">11 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Meloloskan Tim QA/VIP (Whitelist) &amp; Tes Langsung di Emulator Lab</h2>
+        <p class="slide-subtitle">
+          Keamanan ketat tidak boleh menghambat tim QA dan developer saat pengujian. ToolKitDev menyediakan <strong>Whitelist fleksibel</strong> dan <strong>Android Emulator Live Lab</strong> terintegrasi:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-2" style="flex:1;">
+            <div class="card c-emerald">
+              <div class="card-kicker">PENGECUALIAN TERKENDALI</div>
+              <div class="card-title">Whitelist Penuh (Full) &amp; Sebagian (Partial)</div>
+              <ul class="b-list">
+                <li><strong>Identitas Akurat:</strong> Daftarkan berdasarkan <strong>Device Hash (SHA-256 ANDROID_ID)</strong> dan/atau <strong>User ID</strong> — langsung dari dashboard.</li>
+                <li><strong>Lolos Sebagian (Partial Bypass):</strong> Admin mencentang <em>hanya aturan tertentu</em> yang dilonggarkan — contoh: tim QA diizinkan pakai <strong>Emulator &amp; USB Debugging</strong>, tetapi tetap diblokir jika menjalankan <strong>Frida/Root</strong>!</li>
+                <li><strong>Lolos Penuh (Full Bypass):</strong> Semua pengecekan dilewati khusus untuk perangkat demo internal atau manajemen/VIP.</li>
+                <li><strong>Zero-Touch Friendly:</strong> Jika APK dibungkus tanpa mengubah kode login, cukup pakai Whitelist Device Hash yang otomatis tercatat di telemetry.</li>
+              </ul>
+            </div>
+
+            <div class="card c-purple">
+              <div class="card-kicker">PENGUJIAN LIVE DARI BROWSER (engine/emulator_lab.py)</div>
+              <div class="card-title">Emulator Live Test Lab (ADB + QEMU/AVD)</div>
+              <ul class="b-list">
+                <li><strong>Kontrol Emulator 1-Klik:</strong> Pilih AVD tersedia, <strong>Boot Emulator</strong>, pilih APK, lalu klik <strong>Install &amp; Run</strong> atau <strong>Auto-Patch &amp; Run</strong> langsung dari web!</li>
+                <li><strong>Live Screenshot &amp; Logcat:</strong> Melihat tampilan layar HP emulator secara langsung beserta stream log <span class="inline-code">ToolKitDevGuard</span> &amp; <span class="inline-code">ToolKitDevPerf</span> tanpa buka terminal.</li>
+                <li><strong>Demo Live Hybrid Policy:</strong> Klik <strong>"Whitelist Emulator Ini (QA Allow)"</strong> lalu klik <strong>"Relaunch App"</strong> — buktikan langsung di depan audiens perubahan dari status <em>Diblokir → Lolos QA</em> secara real-time!</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout-box">
+            <strong>Nilai Tambah Demo:</strong> Fitur Emulator Live Test Lab memungkinkan tim membuktikan efektivitas proteksi, kebijakan whitelist, dan performa cold start <strong>secara visual &amp; objektif di satu halaman browser</strong>.
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 12: PROSES TESTING & CI/CD DEVSECOPS
+      ========================================================== -->
+      <section class="slide" data-title="Proses Testing 4 Lapis &amp; Otomatisasi CI/CD">
+        <div class="slide-top">
+          <span class="pill-badge">11 • PROSES TESTING &amp; CI/CD QUALITY GATE</span>
+          <span class="slide-counter">12 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Bagaimana Pengujian &amp; Quality Gate Dilakukan Sampai Siap Rilis?</h2>
+        <p class="slide-subtitle">
+          Bukan sekadar alat manual — ToolKitDev dilengkapi <strong>4 lapisan validasi otomatis</strong> yang terintegrasi ke pipeline GitHub Actions / GitLab CI:
+        </p>
+
+        <div class="slide-body">
+          <div class="row-stack">
+            <div class="row-card">
+              <div class="row-card-left">
+                <div class="rc-title">1. Uji Build Native Guard</div>
+                <div class="rc-sub">engine/runtime_guard/build_guard.py</div>
+              </div>
+              <div class="row-card-right">
+                Mengompilasi ulang <strong>RuntimeGuard.java → guard.dex &amp; smali</strong> serta <strong>tkdguard.c → libtkdguard.so</strong> (4 arsitektur CPU, 16 KB page alignment) untuk memastikan kompatibilitas di seluruh versi Android termasuk Android 15/16.
+              </div>
+            </div>
+
+            <div class="row-card">
+              <div class="row-card-left">
+                <div class="rc-title">2. Uji Otomatis 12 Mesin</div>
+                <div class="rc-sub">python3 test_suite.py</div>
+              </div>
+              <div class="row-card-right">
+                Memvalidasi 12 engine secara menyeluruh: APK Analyzer, Correlation Graph, MCP Hub, Context Q&amp;A, Frontend Assets, APK Diff, SCA CVE Scanner, AI Fix Pack, iOS IPA Inspector, Frida &amp; CLI, STRIDE Threat Modeling, serta Webhook &amp; SARIF Exporter.
+              </div>
+            </div>
+
+            <div class="row-card">
+              <div class="row-card-left">
+                <div class="rc-title">3. Gerbang Rilis CI/CD</div>
+                <div class="rc-sub">python3 cli.py + toolkitdev-audit.yml</div>
+              </div>
+              <div class="row-card-right">
+                Runner headless otomatis untuk GitHub Actions / GitLab CI: mengembalikan <strong>exit code 1 (blokir merge/rilis)</strong> jika skor di bawah standar (<span class="inline-code">--min-score</span>), ditemukan celah kritikal (<span class="inline-code">--fail-on CRITICAL</span>), regresi versi (<span class="inline-code">diff --fail-on-regression</span>), atau CVE aktif (<span class="inline-code">sca --fail-on-cve</span>).
+              </div>
+            </div>
+
+            <div class="row-card">
+              <div class="row-card-left">
+                <div class="rc-title">4. Uji Live Emulator &amp; HP</div>
+                <div class="rc-sub">Emulator Lab + HP Fisik + Dashboard</div>
+              </div>
+              <div class="row-card-right">
+                Uji langsung skenario serangan (Root/Magisk/Emulator/Frida), verifikasi partial/full Whitelist QA via Hybrid Policy, serta pantau metrik <strong>Cold Start, Guard Init/Scan ms, RAM, &amp; Jank %</strong> di panel Performance Monitor.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 13: FAQ & JUSTIFIKASI LENGKAP (ANTI PERTANYAAN BERULANG)
+      ========================================================== -->
+      <section class="slide" data-title="FAQ &amp; Justifikasi Teknis Lengkap">
+        <div class="slide-top">
+          <span class="pill-badge">12 • FAQ &amp; JUSTIFIKASI TEKNIS LENGKAP</span>
+          <span class="slide-counter">13 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Pertanyaan yang Sering Muncul &amp; Jawaban Tuntas</h2>
+        <p class="slide-subtitle">
+          Menjawab langsung kekhawatiran umum dari Manajemen, Security Auditor, QA, dan Developer agar tidak ada keraguan tersisa:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-3" style="flex:1;">
+            <div class="faq-card">
+              <div class="faq-q">1. Apakah APK &amp; kode rahasia dikirim ke Cloud?</div>
+              <p class="faq-a"><strong>Tidak!</strong> Seluruh pembedahan APK/IPA, patching, signing, dan penyimpanan konfigurasi berjalan <strong>100% lokal / on-premise</strong> di mesin/server sendiri. Tidak ada upload biner ke cloud pihak ketiga.</p>
+            </div>
+
+            <div class="faq-card">
+              <div class="faq-q">2. Kalau server ToolKitDev mati, apakah app user crash?</div>
+              <p class="faq-a"><strong>Aman 100%.</strong> RuntimeGuard menggunakan desain <strong>Offline-First</strong>: aturan proteksi tertanam langsung di dalam APK. Jika server telemetry/policy mati, aplikasi tetap aman dan berjalan normal tanpa error.</p>
+            </div>
+
+            <div class="faq-card">
+              <div class="faq-q">3. Kenapa Auto-Patch khusus Android, sedangkan iOS tidak?</div>
+              <p class="faq-a">Audit biner, skor, deteksi celah, Fix Pack ZIP, &amp; PDF <strong>mendukung penuh Android &amp; iOS</strong>. Pembungkusan ulang otomatis khusus Android karena kebijakan <em>code-signing</em> &amp; enkripsi Apple App Store bersifat tertutup (iOS diperbaiki via Fix Pack di Xcode).</p>
+            </div>
+
+            <div class="faq-card">
+              <div class="faq-q">4. Kenapa tidak pakai MobSF / RASP komersial saja?</div>
+              <p class="faq-a">Tools lain umumnya terpisah-pisah (SAST sendiri, RASP berbayar ratusan juta/tahun, Threat Modeling sendiri). ToolKitDev menyatukan <strong>SAST + SCA + Diff + Auto-Patch + RASP + Emulator Lab + STRIDE + CI/CD</strong> tanpa vendor lock-in &amp; 100% bisa dikustomisasi.</p>
+            </div>
+
+            <div class="faq-card">
+              <div class="faq-q">5. Apakah lolos review Google Play &amp; Android 15/16?</div>
+              <p class="faq-a"><strong>Ya.</strong> <span class="inline-code">libtkdguard.so</span> dikompilasi untuk 4 ABI dengan <strong>16 KB ELF page alignment</strong> (syarat wajib Android 15/16), Baseline-Profile safe, tidak memakai API terlarang, &amp; tidak memblokir user normal (Dev Options default OFF).</p>
+            </div>
+
+            <div class="faq-card">
+              <div class="faq-q">6. Apakah sulit di-maintain karena tanpa framework?</div>
+              <p class="faq-a"><strong>Justru jauh lebih mudah!</strong> Arsitektur modular (<span class="inline-code">18 engine terpisah</span> di Python), 1 dependency opsional, zero build-pipeline frontend, &amp; <strong>12/12 automated test</strong> membuat onboarding developer baru hanya butuh menit, bukan hari.</p>
+            </div>
+          </div>
+
+          <div class="callout-box emerald">
+            <strong>Kesiapan Standar Regulasi:</strong> Seluruh hasil audit dan laporan PDF otomatis memetakan temuan ke standar <strong>OWASP MASVS v2.0</strong>, <strong>PCI-DSS v4.0</strong>, <strong>ISO 27001</strong>, <strong>SOC 2</strong>, dan regulasi <strong>OJK / UU PDP No. 27/2022</strong>.
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 14: RINGKASAN UTAMA & CARA MENJALANKAN DEMO
+      ========================================================== -->
+      <section class="slide" data-title="Kesimpulan Utama &amp; Cara Menjalankan Demo">
+        <div class="slide-top">
+          <span class="pill-badge">13 • RINGKASAN &amp; DEMO LANGSUNG</span>
+          <span class="slide-counter">14 / 14</span>
+        </div>
+
+        <h2 class="slide-title">Kesimpulan Utama</h2>
+        <p class="slide-subtitle">
+          Satu platform mandiri yang menggabungkan kemudahan pakai, ketangguhan keamanan native, efisiensi arsitektur, dan transparansi penuh untuk seluruh tim engineering &amp; manajemen:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card c-cyan">
+              <div class="card-title">Lengkap &amp; Mudah Dipakai</div>
+              <ul class="b-list">
+                <li><strong>11 Menu Dashboard</strong> mencakup audit Repo, APK, Diff, SCA, iOS IPA, MCP, Compliance, STRIDE, Guard Policy, &amp; Emulator Lab.</li>
+                <li>Cukup upload APK/IPA → langsung dapat skor, celah, Fix Pack ZIP, laporan PDF, &amp; AI Forensik.</li>
+              </ul>
+            </div>
+
+            <div class="card c-emerald">
+              <div class="card-title">Stack Tepat Guna &amp; Kebal</div>
+              <ul class="b-list">
+                <li><strong>Python Stdlib + Vanilla Web</strong>: zero npm bloat, zero dependency hell, 100% lokal &amp; instan.</li>
+                <li><strong>C Native Raw Syscall + Zero-Touch DEX</strong>: kebal hook/bypass, Offline-First, anti-lemot, &amp; siap Android 15/16.</li>
+              </ul>
+            </div>
+
+            <div class="card c-amber">
+              <div class="card-title">Terukur &amp; Siap Enterprise</div>
+              <ul class="b-list">
+                <li>Cold start, RAM, jank, ancaman, &amp; whitelist QA/VIP terpantau jelas di satu dashboard.</li>
+                <li>Siap otomasi CI/CD (<span class="inline-code">cli.py</span>), SARIF v2.1.0, Slack/Jira Webhook, &amp; standar audit OJK/OWASP.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card c-blue" style="padding:16px 20px;">
+            <div class="card-title" style="margin-bottom:4px;">Cara Menjalankan Demo di Komputer Lokal (Hanya Butuh Python 3)</div>
+            <div class="grid-3" style="gap:12px;">
+              <div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px; font-weight:600;">1. JALANKAN WEB DASHBOARD</div>
+                <div class="inline-code" style="display:block; padding:8px 10px;">python3 server.py</div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:5px;">Buka <span class="inline-code">http://localhost:8080</span> (Akun Demo 1-Klik: <span class="inline-code">demo@toolkitdev.ai</span>)</div>
+              </div>
+              <div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px; font-weight:600;">2. UJI OTOMATIS 12 ENGINE</div>
+                <div class="inline-code" style="display:block; padding:8px 10px;">python3 test_suite.py</div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:5px;">Memvalidasi seluruh 12 modul keamanan, patcher, &amp; aset web.</div>
+              </div>
+              <div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px; font-weight:600;">3. JALANKAN CI/CD QUALITY GATE</div>
+                <div class="inline-code" style="display:block; padding:8px 10px;">python3 cli.py scan samples/sample-debug.apk</div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:5px;">Mendukung <span class="inline-code">--min-score</span>, <span class="inline-code">--fail-on</span>, <span class="inline-code">--fix-pack</span>, &amp; <span class="inline-code">--export-pdf</span>.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Bottom Progress & Interactive Controls -->
+    <div class="deck-footer">
+      <div class="progress-track" id="progressTrack" title="Klik untuk lompat ke slide">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="controls-left">
+          <button type="button" class="ctrl-btn" id="btnPrev" title="Slide Sebelumnya (←)">← Prev</button>
+          <button type="button" class="ctrl-btn primary" id="btnNext" title="Slide Berikutnya (→ / Space)">Next →</button>
+          <button type="button" class="ctrl-btn" id="btnAutoPlay" title="Putar Otomatis (Auto-Slide)">▶ Auto-Play</button>
+        </div>
+
+        <div class="controls-center">
+          <span class="kbd-hint">Navigasi: <kbd>←</kbd> <kbd>→</kbd> <kbd>Space</kbd> • <kbd>G</kbd> Daftar Slide • <kbd>F</kbd> Fullscreen</span>
+        </div>
+
+        <div class="controls-right">
+          <button type="button" class="ctrl-btn" id="btnOverview" title="Lihat Semua Slide (G)">⊞ Daftar Slide</button>
+          <button type="button" class="ctrl-btn" id="btnFullscreen" title="Mode Layar Penuh (F)">⛶ Fullscreen</button>
+          <button type="button" class="ctrl-btn" id="btnPrint" title="Simpan / Cetak PDF (Ctrl+P)">🖨 PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide Overview Modal -->
+  <div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true" aria-label="Daftar Semua Slide">
+    <div class="overview-header">
+      <div>
+        <h3 style="font-size:18px; color:#fff;">Daftar Slide Presentasi (14 Slide)</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">Klik slide mana saja untuk langsung melompat ke halaman tersebut.</p>
+      </div>
+      <button type="button" class="ctrl-btn" id="btnCloseOverview">✕ Tutup (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      let current = 0;
+      let autoTimer = null;
+
+      const progressFill = document.getElementById('progressFill');
+      const progressTrack = document.getElementById('progressTrack');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnAutoPlay = document.getElementById('btnAutoPlay');
+      const btnOverview = document.getElementById('btnOverview');
+      const btnCloseOverview = document.getElementById('btnCloseOverview');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const btnPrint = document.getElementById('btnPrint');
+      const overviewModal = document.getElementById('overviewModal');
+      const overviewGrid = document.getElementById('overviewGrid');
+
+      function pad(n) { return String(n).padStart(2, '0'); }
+
+      function renderOverview() {
+        overviewGrid.innerHTML = slides.map((s, idx) => {
+          const badge = s.querySelector('.pill-badge')?.textContent || '';
+          const title = s.dataset.title || s.querySelector('.slide-title')?.textContent || `Slide ${idx + 1}`;
+          return `
+            <div class="overview-item ${idx === current ? 'current' : ''}" data-idx="${idx}">
+              <div class="ov-num">${pad(idx + 1)} / ${pad(total)} • ${badge}</div>
+              <div class="ov-title">${title}</div>
+            </div>
+          `;
+        }).join('');
+
+        overviewGrid.querySelectorAll('.overview-item').forEach((item) => {
+          item.addEventListener('click', () => {
+            goTo(parseInt(item.dataset.idx, 10));
+            overviewModal.classList.remove('open');
+          });
+        });
+      }
+
+      function goTo(idx) {
+        if (idx < 0) idx = 0;
+        if (idx >= total) idx = total - 1;
+        slides[current].classList.remove('active');
+        current = idx;
+        slides[current].classList.add('active');
+        const pct = ((current + 1) / total) * 100;
+        progressFill.style.width = pct + '%';
+        btnPrev.disabled = current === 0;
+        btnNext.textContent = current === total - 1 ? 'Selesai ✓' : 'Next →';
+        try { history.replaceState(null, '', '#slide-' + (current + 1)); } catch (_) {}
+      }
+
+      function toggleAutoPlay() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          btnAutoPlay.classList.remove('active');
+          btnAutoPlay.textContent = '▶ Auto-Play';
+        } else {
+          btnAutoPlay.classList.add('active');
+          btnAutoPlay.textContent = '⏸ Stop Auto';
+          autoTimer = setInterval(() => {
+            if (current < total - 1) {
+              goTo(current + 1);
+            } else {
+              goTo(0);
+            }
+          }, 7000);
+        }
+      }
+
+      btnPrev.addEventListener('click', () => goTo(current - 1));
+      btnNext.addEventListener('click', () => {
+        if (current < total - 1) goTo(current + 1);
+      });
+      btnAutoPlay.addEventListener('click', toggleAutoPlay);
+      btnOverview.addEventListener('click', () => {
+        renderOverview();
+        overviewModal.classList.add('open');
+      });
+      btnCloseOverview.addEventListener('click', () => overviewModal.classList.remove('open'));
+      btnPrint.addEventListener('click', () => window.print());
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      progressTrack.addEventListener('click', (e) => {
+        const rect = progressTrack.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        goTo(Math.min(total - 1, Math.floor(ratio * total)));
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          overviewModal.classList.remove('open');
+          return;
+        }
+        if (overviewModal.classList.contains('open')) return;
+
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          goTo(total - 1);
+        } else if (e.key === 'g' || e.key === 'G') {
+          e.preventDefault();
+          renderOverview();
+          overviewModal.classList.toggle('open');
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          btnFullscreen.click();
+        }
+      });
+
+      // Touch swipe support for mobile/tablet presentation
+      let touchStartX = 0;
+      document.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(dx) > 50) {
+          if (dx < 0) goTo(current + 1);
+          else goTo(current - 1);
+        }
+      }, { passive: true });
+
+      // Read initial hash if provided
+      const hashMatch = window.location.hash.match(/#slide-(\d+)/);
+      if (hashMatch) {
+        goTo(parseInt(hashMatch[1], 10) - 1);
+      } else {
+        goTo(0);
+      }
+    })();
+  </script>
+</body>
+</html>

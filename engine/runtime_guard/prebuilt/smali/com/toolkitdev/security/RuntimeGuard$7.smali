@@ -21,7 +21,7 @@
 .method constructor <init>()V
     .locals 0
 
-    .line 1416
+    .line 1464
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -32,7 +32,7 @@
 .method public run()V
     .locals 2
 
-    .line 1419
+    .line 1467
     const-wide/16 v0, 0x1b58
 
     :try_start_0
@@ -45,10 +45,10 @@
     :catchall_0
     move-exception v0
 
-    .line 1420
+    .line 1468
     :goto_0
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->terminateApp()V
 
-    .line 1421
+    .line 1469
     return-void
 .end method

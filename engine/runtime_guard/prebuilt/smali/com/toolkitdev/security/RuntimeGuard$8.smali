@@ -34,7 +34,7 @@
         }
     .end annotation
 
-    .line 1461
+    .line 1509
     iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$8;->val$appCtx:Landroid/content/Context;
 
     iput-object p2, p0, Lcom/toolkitdev/security/RuntimeGuard$8;->val$ctx:Landroid/content/Context;
@@ -51,7 +51,7 @@
 .method public run()V
     .locals 8
 
-    .line 1465
+    .line 1513
     const/4 v0, 0x0
 
     :try_start_0
@@ -59,26 +59,26 @@
 
     invoke-static {v1}, Lcom/toolkitdev/security/RuntimeGuard;->access$1200(Landroid/content/Context;)V
 
-    .line 1466
+    .line 1514
     iget-object v1, p0, Lcom/toolkitdev/security/RuntimeGuard$8;->val$appCtx:Landroid/content/Context;
 
     invoke-static {v1}, Lcom/toolkitdev/security/RuntimeGuard;->access$1300(Landroid/content/Context;)V
 
-    .line 1467
+    .line 1515
     iget-object v1, p0, Lcom/toolkitdev/security/RuntimeGuard$8;->val$appCtx:Landroid/content/Context;
 
     invoke-static {v1}, Lcom/toolkitdev/security/RuntimeGuard;->detectThreat(Landroid/content/Context;)Ljava/lang/String;
 
     move-result-object v1
 
-    .line 1468
+    .line 1516
     invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
 
     move-result-wide v2
 
     invoke-static {v2, v3}, Lcom/toolkitdev/security/RuntimeGuard;->access$1402(J)J
 
-    .line 1470
+    .line 1518
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$1500()J
 
     move-result-wide v2
@@ -99,7 +99,7 @@
 
     if-gez v6, :cond_0
 
-    .line 1471
+    .line 1519
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$1600()J
 
     move-result-wide v2
@@ -114,7 +114,7 @@
 
     invoke-static {v2, v3}, Lcom/toolkitdev/security/RuntimeGuard;->access$1602(J)J
 
-    .line 1474
+    .line 1522
     :cond_0
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$300()J
 
@@ -126,18 +126,18 @@
 
     if-ltz v6, :cond_1
 
-    .line 1475
+    .line 1523
     iget-object v2, p0, Lcom/toolkitdev/security/RuntimeGuard$8;->val$appCtx:Landroid/content/Context;
 
     const-string v3, "cold_start"
 
     invoke-static {v2, v3}, Lcom/toolkitdev/security/RuntimeGuard;->access$1700(Landroid/content/Context;Ljava/lang/String;)V
 
-    .line 1477
+    .line 1525
     :cond_1
     if-eqz v1, :cond_2
 
-    .line 1478
+    .line 1526
     new-instance v2, Landroid/os/Handler;
 
     invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
@@ -156,11 +156,11 @@
 
     goto :goto_0
 
-    .line 1487
+    .line 1535
     :catchall_0
     move-exception v1
 
-    .line 1489
+    .line 1537
     :cond_2
     :goto_0
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$2000()Ljava/util/concurrent/atomic/AtomicBoolean;
@@ -169,9 +169,9 @@
 
     invoke-virtual {v1, v0}, Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V
 
-    .line 1490
+    .line 1538
     nop
 
-    .line 1491
+    .line 1539
     return-void
 .end method

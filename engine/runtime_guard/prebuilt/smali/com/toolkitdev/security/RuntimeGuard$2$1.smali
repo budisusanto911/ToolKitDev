@@ -43,7 +43,7 @@
         }
     .end annotation
 
-    .line 1042
+    .line 1090
     iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$2$1;->this$0:Lcom/toolkitdev/security/RuntimeGuard$2;
 
     iput-object p2, p0, Lcom/toolkitdev/security/RuntimeGuard$2$1;->val$appCtx:Landroid/content/Context;
@@ -58,7 +58,7 @@
 .method public queueIdle()Z
     .locals 4
 
-    .line 1045
+    .line 1093
     new-instance v0, Landroid/os/Handler;
 
     invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
@@ -75,7 +75,7 @@
 
     invoke-virtual {v0, v1, v2, v3}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
 
-    .line 1052
+    .line 1100
     const/4 v0, 0x0
 
     return v0

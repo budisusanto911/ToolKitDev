@@ -1105,51 +1105,203 @@ static void check_proc_status(char *detail, size_t detail_sz, int *out_traced, i
     }
 }
 
-/* ---------------- 9. Emulator Detection ---------------- */
+/* ---------------- 9. Emulator Detection (Multi-Layer Native) ---------------- */
+
+typedef struct {
+    int found;
+} cpuinfo_vm_ctx_t;
+
+static int cpuinfo_vm_cb(const char *line, void *vctx) {
+    cpuinfo_vm_ctx_t *ctx = (cpuinfo_vm_ctx_t *)vctx;
+    if (str_contains_ci(line, "qemu virtual cpu") ||
+        str_contains_ci(line, "common kvm processor") ||
+        str_contains_ci(line, "virtualbox") ||
+        str_contains_ci(line, "vmware") ||
+        str_contains_ci(line, "goldfish") ||
+        str_contains_ci(line, "ranchu")) {
+        ctx->found = 1;
+        return 1;
+    }
+    if (strncasecmp(line, "flags", 5) == 0 && str_contains_ci(line, " hypervisor")) {
+        ctx->found = 1;
+        return 1;
+    }
+    return 0;
+}
 
 static int check_emulator_native(char *detail, size_t detail_sz) {
+    int detected = 0;
+
     static const char *const emu_files[] = {
+        /* Android Emulator / QEMU / Goldfish / Ranchu */
         "/dev/qemu_pipe",
         "/dev/socket/qemud",
         "/dev/goldfish_pipe",
         "/sys/qemu_trace",
         "/system/lib/libc_malloc_debug_qemu.so",
+        "/system/lib64/libc_malloc_debug_qemu.so",
+        /* Genymotion / VirtualBox */
+        "/dev/socket/genyd",
+        "/dev/socket/baseband_genyd",
+        "/dev/vboxguest",
+        "/dev/vboxuser",
+        /* Nox / MEmu / BlueStacks / MuMu / Waydroid */
+        "/system/bin/nox-prop",
+        "/system/bin/ttVM-prop",
+        "/system/bin/microvirt-prop",
+        "/system/bin/memud",
+        "/system/bin/androVM-prop",
+        "/system/bin/bstfolderd",
+        "/system/bin/bstshutdown",
+        "/dev/bst_gps",
+        "/dev/bst_ime",
+        "/dev/bst_time",
+        "/dev/mumu_pipe",
+        "/dev/socket/mumu_pipe",
+        "/dev/waydroid_pipe",
+        "/vendor/bin/waydroid-sensord",
+        "/system/bin/waydroid",
         NULL
     };
     for (int i = 0; emu_files[i] != NULL; i++) {
         if (raw_file_exists(emu_files[i])) {
-            append_reason(detail, detail_sz, "Native:qemu_file");
-            return 1;
+            append_reason(detail, detail_sz, "Native:emu_file");
+            detected = 1;
+            break;
         }
     }
 
     char val[PROP_VALUE_MAX];
     if (get_prop("ro.kernel.qemu", val, sizeof(val)) > 0 && strcmp(val, "1") == 0) {
         append_reason(detail, detail_sz, "Native:ro.kernel.qemu=1");
-        return 1;
+        detected = 1;
     }
-    if (get_prop("ro.hardware", val, sizeof(val)) > 0) {
-        if (str_contains_ci(val, "goldfish") || str_contains_ci(val, "ranchu") ||
-            str_contains_ci(val, "vbox86") || str_contains_ci(val, "nox")) {
-            append_reason(detail, detail_sz, "Native:emu_hardware");
-            return 1;
+    if (get_prop("ro.boot.qemu", val, sizeof(val)) > 0 && strcmp(val, "1") == 0) {
+        append_reason(detail, detail_sz, "Native:ro.boot.qemu=1");
+        detected = 1;
+    }
+    if (get_prop("ro.boot.qemu.avd_name", val, sizeof(val)) > 0 && val[0] != '\0') {
+        append_reason(detail, detail_sz, "Native:qemu_avd");
+        detected = 1;
+    }
+    if ((get_prop("init.svc.qemu-props", val, sizeof(val)) > 0 && val[0] != '\0') ||
+        (get_prop("ro.kernel.android.qemud", val, sizeof(val)) > 0 && strcmp(val, "1") == 0)) {
+        append_reason(detail, detail_sz, "Native:qemud_prop");
+        detected = 1;
+    }
+    if (get_prop("ro.build.characteristics", val, sizeof(val)) > 0 && str_contains_ci(val, "emulator")) {
+        append_reason(detail, detail_sz, "Native:emu_characteristics");
+        detected = 1;
+    }
+
+    static const char *const hw_props[] = { "ro.hardware", "ro.boot.hardware", NULL };
+    for (int i = 0; hw_props[i] != NULL; i++) {
+        if (get_prop(hw_props[i], val, sizeof(val)) > 0) {
+            if (str_contains_ci(val, "goldfish") || str_contains_ci(val, "ranchu") ||
+                str_contains_ci(val, "cutf_cvm") || str_contains_ci(val, "vsoc") ||
+                str_contains_ci(val, "vbox86") || str_contains_ci(val, "nox") ||
+                str_contains_ci(val, "ttvm") || str_contains_ci(val, "microvirt") ||
+                str_contains_ci(val, "waydroid") || str_contains_ci(val, "bluestacks") ||
+                str_contains_ci(val, "mumu")) {
+                append_reason(detail, detail_sz, "Native:emu_hardware");
+                detected = 1;
+                break;
+            }
         }
     }
-    if (get_prop("ro.product.model", val, sizeof(val)) > 0) {
-        if (str_contains_ci(val, "sdk_gphone") || str_contains_ci(val, "genymotion") ||
-            str_contains_ci(val, "bluestacks") || str_contains_ci(val, "ldplayer")) {
-            append_reason(detail, detail_sz, "Native:emu_model");
-            return 1;
+
+    static const char *const identity_props[] = {
+        "ro.product.model",
+        "ro.product.brand",
+        "ro.product.manufacturer",
+        "ro.product.device",
+        "ro.product.board",
+        NULL
+    };
+    for (int i = 0; identity_props[i] != NULL; i++) {
+        if (get_prop(identity_props[i], val, sizeof(val)) > 0) {
+            if (str_contains_ci(val, "sdk_gphone") || str_contains_ci(val, "emulator") ||
+                str_contains_ci(val, "android sdk built for") || str_contains_ci(val, "genymotion") ||
+                str_contains_ci(val, "bluestacks") || str_contains_ci(val, "ldplayer") ||
+                str_contains_ci(val, "memu") || str_contains_ci(val, "mumu") ||
+                str_contains_ci(val, "microvirt") || str_contains_ci(val, "waydroid") ||
+                str_contains_ci(val, "cuttlefish") || str_contains_ci(val, "vsoc_x86") ||
+                str_contains_ci(val, "vsoc_arm64") ||
+                str_contains_ci(val, "windows subsystem for android")) {
+                append_reason(detail, detail_sz, "Native:emu_identity");
+                detected = 1;
+                break;
+            }
         }
     }
+
     if (get_prop("ro.build.fingerprint", val, sizeof(val)) > 0) {
         if (str_contains_ci(val, "goldfish") || str_contains_ci(val, "ranchu") ||
-            str_contains_ci(val, "sdk_gphone")) {
+            str_contains_ci(val, "sdk_gphone") || str_contains_ci(val, "generic_x86") ||
+            str_contains_ci(val, "vbox86") || str_contains_ci(val, "cuttlefish") ||
+            str_contains_ci(val, "vsoc_") || str_contains_ci(val, "waydroid") ||
+            str_contains_ci(val, "bluestacks") || str_contains_ci(val, "genymotion")) {
             append_reason(detail, detail_sz, "Native:emu_fingerprint");
-            return 1;
+            detected = 1;
         }
     }
-    return 0;
+
+    /* Kernel TTY driver check (harder to spoof via prop reset) */
+    char tty_buf[1024];
+    if (raw_read_small_file("/proc/tty/drivers", tty_buf, sizeof(tty_buf)) > 0 &&
+        str_contains_ci(tty_buf, "goldfish")) {
+        append_reason(detail, detail_sz, "Native:tty_goldfish");
+        detected = 1;
+    }
+
+    /* /proc/cpuinfo hypervisor / VM CPU signature check */
+    cpuinfo_vm_ctx_t cpu_ctx = {0};
+    stream_proc_lines("/proc/cpuinfo", cpuinfo_vm_cb, &cpu_ctx);
+    if (cpu_ctx.found) {
+        append_reason(detail, detail_sz, "Native:cpuinfo_vm");
+        detected = 1;
+    }
+
+    /* DMI / SMBIOS virtualization vendor check (x86/x86_64 VMs, Cuttlefish, WSA, VirtualBox) */
+    static const char *const dmi_paths[] = {
+        "/sys/class/dmi/id/sys_vendor",
+        "/sys/class/dmi/id/product_name",
+        "/sys/class/dmi/id/board_vendor",
+        NULL
+    };
+    for (int i = 0; dmi_paths[i] != NULL; i++) {
+        char dmi[256];
+        if (raw_read_small_file(dmi_paths[i], dmi, sizeof(dmi)) > 0) {
+            if (str_contains_ci(dmi, "qemu") || str_contains_ci(dmi, "virtualbox") ||
+                str_contains_ci(dmi, "vmware") || str_contains_ci(dmi, "bochs") ||
+                str_contains_ci(dmi, "innotek") || str_contains_ci(dmi, "crosvm") ||
+                str_contains_ci(dmi, "cuttlefish")) {
+                append_reason(detail, detail_sz, "Native:dmi_vm");
+                detected = 1;
+                break;
+            }
+        }
+    }
+
+    /* ARM-on-x86 binary translation libraries (Houdini / NDK Translation) */
+    static const char *const translation_libs[] = {
+        "/system/lib/libhoudini.so",
+        "/system/lib64/libhoudini.so",
+        "/vendor/lib/libhoudini.so",
+        "/vendor/lib64/libhoudini.so",
+        "/system/lib/libndk_translation.so",
+        "/system/lib64/libndk_translation.so",
+        NULL
+    };
+    for (int i = 0; translation_libs[i] != NULL; i++) {
+        if (raw_file_exists(translation_libs[i])) {
+            append_reason(detail, detail_sz, "Native:abi_translation");
+            detected = 1;
+            break;
+        }
+    }
+
+    return detected;
 }
 
 /* ---------------- 10. Optional USB Debugging Native Check ---------------- */

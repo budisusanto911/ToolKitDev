@@ -15,12 +15,43 @@ import tempfile
 import subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(os.path.dirname(SCRIPT_DIR))
 NATIVE_SRC = os.path.join(SCRIPT_DIR, "native", "tkdguard.c")
 JAVA_SRC_DIR = os.path.join(SCRIPT_DIR, "java", "com", "toolkitdev", "security")
 PREBUILT_DIR = os.path.join(SCRIPT_DIR, "prebuilt")
 PREBUILT_LIB_DIR = os.path.join(PREBUILT_DIR, "lib")
 PREBUILT_SMALI_DIR = os.path.join(PREBUILT_DIR, "smali")
 PREBUILT_DEX_PATH = os.path.join(PREBUILT_DIR, "guard.dex")
+LOCAL_APKTOOL_JAR = os.path.join(REPO_ROOT, "build", "tools", "apktool.jar")
+
+
+def find_jdk_bin_dir() -> str:
+    javac_path = shutil.which("javac")
+    if javac_path:
+        return os.path.dirname(javac_path)
+    candidates = []
+    java_home = os.environ.get("JAVA_HOME")
+    if java_home:
+        candidates.append(os.path.join(java_home, "bin"))
+    candidates.extend(sorted(glob.glob(os.path.expanduser("~/.jdks/*/bin")), reverse=True))
+    candidates.extend([
+        "/opt/android-studio/jbr/bin",
+        "/usr/local/android-studio/jbr/bin",
+        os.path.expanduser("~/android-studio/jbr/bin"),
+    ])
+    for c in candidates:
+        if os.path.isfile(os.path.join(c, "javac")) and os.path.isfile(os.path.join(c, "java")):
+            return c
+    raise RuntimeError("javac not found in PATH, JAVA_HOME, ~/.jdks, or Android Studio JBR")
+
+
+def find_apktool_cmd(java_bin: str):
+    apktool_bin = shutil.which("apktool")
+    if apktool_bin:
+        return [apktool_bin]
+    if os.path.isfile(LOCAL_APKTOOL_JAR):
+        return [java_bin, "-jar", LOCAL_APKTOOL_JAR]
+    return None
 
 def resolve_sdk_root() -> str:
     candidates = [
@@ -120,6 +151,13 @@ def build_native():
 def build_smali():
     android_jar = find_android_jar()
     d8_bin = find_d8()
+    jdk_bin_dir = find_jdk_bin_dir()
+    javac_bin = os.path.join(jdk_bin_dir, "javac")
+    java_bin = os.path.join(jdk_bin_dir, "java")
+    tool_env = os.environ.copy()
+    tool_env["JAVA_HOME"] = os.path.dirname(jdk_bin_dir)
+    tool_env["PATH"] = jdk_bin_dir + os.pathsep + tool_env.get("PATH", "")
+    print(f"[*] Using JDK bin: {jdk_bin_dir}")
     print(f"[*] Using android.jar: {android_jar}")
     print(f"[*] Using d8: {d8_bin}")
 
@@ -136,14 +174,14 @@ def build_smali():
 
         # 1. Compile Java source targeting Java 8 bytecode for universal Android compatibility
         javac_cmd = [
-            "javac",
+            javac_bin,
             "-source", "8",
             "-target", "8",
             "-Xlint:-options",
             "-cp", android_jar,
             "-d", classes_dir,
         ] + java_sources
-        proc = subprocess.run(javac_cmd, capture_output=True, text=True)
+        proc = subprocess.run(javac_cmd, capture_output=True, text=True, env=tool_env)
         if proc.returncode != 0:
             raise RuntimeError(f"javac failed:\n{proc.stderr}\n{proc.stdout}")
 
@@ -161,7 +199,7 @@ def build_smali():
             "--lib", android_jar,
             "--output", dex_dir,
         ] + class_files
-        proc = subprocess.run(d8_cmd, capture_output=True, text=True)
+        proc = subprocess.run(d8_cmd, capture_output=True, text=True, env=tool_env)
         if proc.returncode != 0:
             raise RuntimeError(f"d8 failed:\n{proc.stderr}\n{proc.stdout}")
 
@@ -174,16 +212,20 @@ def build_smali():
         print(f"  [OK] Exported standalone Zero-Touch DEX: {PREBUILT_DEX_PATH} ({os.path.getsize(PREBUILT_DEX_PATH) / 1024.0:.1f} KB)")
 
         # 3. Disassemble classes.dex -> verified smali using apktool's embedded baksmali
-        # Build a minimal stub apk containing classes.dex and decode smali with apktool
+        apktool_cmd = find_apktool_cmd(java_bin)
+        if not apktool_cmd:
+            print("  [WARN] apktool not found; skipped Smali regeneration (guard.dex is updated).")
+            return
         stub_apk = os.path.join(work, "stub.apk")
         with zipfile.ZipFile(stub_apk, "w", zipfile.ZIP_STORED) as z:
             z.write(dex_path, "classes.dex")
 
         decoded = os.path.join(work, "decoded")
         proc = subprocess.run(
-            ["apktool", "d", "-f", "-r", "-o", decoded, stub_apk],
+            apktool_cmd + ["d", "-f", "-r", "-o", decoded, stub_apk],
             capture_output=True,
             text=True,
+            env=tool_env,
         )
         if proc.returncode != 0:
             raise RuntimeError(f"apktool baksmali decode failed:\n{proc.stderr}\n{proc.stdout}")

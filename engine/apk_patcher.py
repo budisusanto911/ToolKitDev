@@ -22,6 +22,7 @@ import zipfile
 import tempfile
 import subprocess
 import xml.etree.ElementTree as ET
+from urllib.parse import urlparse
 from datetime import datetime
 from typing import Dict, Any, List, Optional, Set, Tuple
 
@@ -33,6 +34,8 @@ ANDROID_ATTR = f"{{{ANDROID_NS}}}"
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEYSTORE_DIR = os.path.join(BASE_DIR, "build", "keystore")
 FRAMEWORK_DIR = os.path.join(BASE_DIR, "build", "apktool-framework")
+TOOLS_DIR = os.path.join(BASE_DIR, "build", "tools")
+LOCAL_APKTOOL_JAR = os.path.join(TOOLS_DIR, "apktool.jar")
 KEYSTORE_PATH = os.path.join(KEYSTORE_DIR, "toolkitdev-release.jks")
 KEYSTORE_ALIAS = "toolkitdev-release"
 KEYSTORE_PASS = "toolkitdev123"
@@ -1554,6 +1557,68 @@ class ApkPatcher:
         ts = datetime.now().strftime("%H:%M:%S")
         self.logs.append(f"[{ts}] [{level}] {msg}")
 
+    def _find_jdk_bin_dir(self) -> Optional[str]:
+        java_path = shutil.which("java")
+        if java_path:
+            return os.path.dirname(java_path)
+        candidates = []
+        java_home = os.environ.get("JAVA_HOME")
+        if java_home:
+            candidates.append(os.path.join(java_home, "bin"))
+        candidates.extend(sorted(glob.glob(os.path.expanduser("~/.jdks/*/bin")), reverse=True))
+        candidates.extend([
+            "/opt/android-studio/jbr/bin",
+            "/usr/local/android-studio/jbr/bin",
+            os.path.expanduser("~/android-studio/jbr/bin"),
+        ])
+        for c in candidates:
+            if os.path.isfile(os.path.join(c, "java")):
+                return c
+        return None
+
+    def _tool_env(self) -> Dict[str, str]:
+        env = os.environ.copy()
+        jdk_bin = self._find_jdk_bin_dir()
+        if jdk_bin:
+            env["JAVA_HOME"] = os.path.dirname(jdk_bin)
+            env["PATH"] = jdk_bin + os.pathsep + env.get("PATH", "")
+        return env
+
+    def _find_jdk_tool(self, tool_name: str) -> str:
+        found = shutil.which(tool_name)
+        if found:
+            return found
+        jdk_bin = self._find_jdk_bin_dir()
+        if jdk_bin:
+            cand = os.path.join(jdk_bin, tool_name)
+            if os.path.isfile(cand) and os.access(cand, os.X_OK):
+                return cand
+        return tool_name
+
+    def _find_sdk_build_tool(self, tool_name: str) -> str:
+        sdk_candidates = [
+            os.environ.get("ANDROID_HOME") or "",
+            os.environ.get("ANDROID_SDK_ROOT") or "",
+            os.path.expanduser("~/Android/Sdk"),
+            os.path.expanduser("~/Android/SDK"),
+        ]
+        for sdk in sdk_candidates:
+            if not sdk:
+                continue
+            bins = sorted(glob.glob(os.path.join(sdk, "build-tools", "*", tool_name)), reverse=True)
+            for b in bins:
+                if os.path.isfile(b) and os.access(b, os.X_OK):
+                    return b
+        return shutil.which(tool_name) or tool_name
+
+    def _find_apktool_cmd(self) -> List[str]:
+        apktool_bin = shutil.which("apktool")
+        if apktool_bin:
+            return [apktool_bin]
+        if os.path.isfile(LOCAL_APKTOOL_JAR):
+            return [self._find_jdk_tool("java"), "-jar", LOCAL_APKTOOL_JAR]
+        return ["apktool"]
+
     def _ensure_release_keystore(self) -> str:
         """Create a persistent RSA-2048 release keystore if one does not exist."""
         os.makedirs(KEYSTORE_DIR, exist_ok=True)
@@ -1561,7 +1626,7 @@ class ApkPatcher:
             return KEYSTORE_PATH
         self._log("INFO", "Generating ToolKitDev Enterprise Release Keystore (RSA 2048)...")
         cmd = [
-            "keytool",
+            self._find_jdk_tool("keytool"),
             "-genkeypair",
             "-v",
             "-keystore", KEYSTORE_PATH,
@@ -1573,7 +1638,7 @@ class ApkPatcher:
             "-keypass", KEYSTORE_PASS,
             "-dname", "CN=ToolKitDev Enterprise Release, OU=AppSec Remediation, O=ToolKitDev, L=Jakarta, S=DKI, C=ID",
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, env=self._tool_env())
         if proc.returncode != 0:
             raise RuntimeError(f"keytool failed: {proc.stderr or proc.stdout}")
         return KEYSTORE_PATH
@@ -2449,6 +2514,10 @@ class ApkPatcher:
             f"USB_DEBUG={usb_status}, DEV_OPTS={dev_status}, whitelist={wl_count}, perf_monitor={guard_payload['perf_monitor_enabled']})",
         )
 
+        # 1d. If telemetry_url or remote_policy_url points to a local HTTP dev/emulator host (e.g., 10.0.2.2),
+        #     whitelist ONLY that host for cleartext in network_security_config so Android 9+ allows live telemetry.
+        self._allow_local_guard_telemetry_cleartext(decode_dir, manifest_path, guard_payload)
+
         hook_summary = ", ".join(hooked_targets) if hooked_targets else "none"
         abi_summary = ", ".join(injected_abis) if injected_abis else "Java-only"
         detail = (
@@ -2464,6 +2533,97 @@ class ApkPatcher:
             "detail": detail,
         })
         return applied
+
+    def _allow_local_guard_telemetry_cleartext(
+        self,
+        decode_dir: str,
+        manifest_path: str,
+        guard_payload: Dict[str, Any],
+    ):
+        """Allow cleartext HTTP strictly for local/emulator Guard Policy & Telemetry endpoints (e.g. 10.0.2.2)."""
+        local_hosts: List[str] = []
+        for key in ("telemetry_url", "remote_policy_url"):
+            u = str(guard_payload.get(key) or "").strip()
+            if not u.lower().startswith("http://"):
+                continue
+            host = (urlparse(u).hostname or "").strip().lower()
+            if not host:
+                continue
+            is_local = (
+                host in ("localhost", "127.0.0.1", "10.0.2.2", "10.0.3.2")
+                or host.startswith("192.168.")
+                or host.startswith("10.")
+            )
+            if is_local and host not in local_hosts:
+                local_hosts.append(host)
+        if not local_hosts:
+            return
+
+        xml_dir = os.path.join(decode_dir, "res", "xml")
+        os.makedirs(xml_dir, exist_ok=True)
+
+        # Check if AndroidManifest.xml already declares android:networkSecurityConfig
+        self._register_xml_namespaces(manifest_path)
+        m_tree = ET.parse(manifest_path)
+        m_root = m_tree.getroot()
+        app_el = m_root.find("application")
+        target_xml = None
+        if app_el is not None:
+            existing_ref = app_el.get(f"{ANDROID_ATTR}networkSecurityConfig", "")
+            if existing_ref.startswith("@xml/"):
+                cand = os.path.join(xml_dir, existing_ref[5:] + ".xml")
+                if os.path.isfile(cand):
+                    target_xml = cand
+
+        if target_xml is None:
+            # Look for existing network-security-config xml file or create tkd_guard_netsec.xml
+            for fname in sorted(os.listdir(xml_dir)):
+                if not fname.endswith(".xml"):
+                    continue
+                fp = os.path.join(xml_dir, fname)
+                try:
+                    with open(fp, "r", encoding="utf-8", errors="ignore") as f:
+                        if "<network-security-config" in f.read():
+                            target_xml = fp
+                            break
+                except Exception:
+                    pass
+            if target_xml is None:
+                target_xml = os.path.join(xml_dir, "tkd_guard_netsec.xml")
+                with open(target_xml, "w", encoding="utf-8") as f:
+                    f.write(
+                        '<?xml version="1.0" encoding="utf-8"?>\n'
+                        '<network-security-config>\n'
+                        '    <base-config cleartextTrafficPermitted="false">\n'
+                        '        <trust-anchors>\n'
+                        '            <certificates src="system" />\n'
+                        '        </trust-anchors>\n'
+                        '    </base-config>\n'
+                        '</network-security-config>\n'
+                    )
+                if app_el is not None and not app_el.get(f"{ANDROID_ATTR}networkSecurityConfig"):
+                    app_el.set(f"{ANDROID_ATTR}networkSecurityConfig", "@xml/tkd_guard_netsec")
+                    m_tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+
+        try:
+            n_tree = ET.parse(target_xml)
+            n_root = n_tree.getroot()
+            existing_domains = {
+                (d.text or "").strip().lower()
+                for d in n_root.findall(".//domain-config[@cleartextTrafficPermitted='true']/domain")
+            }
+            added: List[str] = []
+            for h in local_hosts:
+                if h not in existing_domains:
+                    dc = ET.SubElement(n_root, "domain-config", {"cleartextTrafficPermitted": "true"})
+                    dom = ET.SubElement(dc, "domain", {"includeSubdomains": "false"})
+                    dom.text = h
+                    added.append(h)
+            if added:
+                n_tree.write(target_xml, encoding="utf-8", xml_declaration=True)
+                self._log("PATCH", f"Allowed local dev HTTP cleartext in {os.path.relpath(target_xml, decode_dir)} for Guard telemetry: {', '.join(added)}")
+        except Exception as exc:
+            self._log("WARN", f"Skipped local telemetry network_security_config update: {exc}")
 
     def patch(
         self,
@@ -2552,7 +2712,9 @@ class ApkPatcher:
             else:
                 # 2. Decode with apktool
                 os.makedirs(FRAMEWORK_DIR, exist_ok=True)
-                decode_cmd = ["apktool", "d", "-f", "-p", FRAMEWORK_DIR, "-o", decode_dir]
+                tool_env = self._tool_env()
+                apktool_cmd = self._find_apktool_cmd()
+                decode_cmd = apktool_cmd + ["d", "-f", "-p", FRAMEWORK_DIR, "-o", decode_dir]
                 if not needs_smali:
                     decode_cmd.append("-s")  # Fast mode: skip DEX disassembly
                     self._log("INFO", "Decoding APK via apktool (fast resource/manifest mode -s)...")
@@ -2560,7 +2722,7 @@ class ApkPatcher:
                     self._log("INFO", "Decoding APK via apktool (full smali + resource mode)...")
                 decode_cmd.append(self.apk_path)
 
-                proc = subprocess.run(decode_cmd, capture_output=True, text=True, timeout=300)
+                proc = subprocess.run(decode_cmd, capture_output=True, text=True, timeout=300, env=tool_env)
                 if proc.returncode != 0:
                     raise RuntimeError(f"apktool decode failed: {(proc.stderr or proc.stdout)[-800:]}")
                 self._log("OK", "APK decoded successfully.")
@@ -2596,8 +2758,8 @@ class ApkPatcher:
 
                 # 6. Rebuild APK via apktool
                 self._log("INFO", "Rebuilding patched APK via apktool b...")
-                build_cmd = ["apktool", "b", "-p", FRAMEWORK_DIR, decode_dir, "-o", rebuilt_apk]
-                proc = subprocess.run(build_cmd, capture_output=True, text=True, timeout=300)
+                build_cmd = apktool_cmd + ["b", "-p", FRAMEWORK_DIR, decode_dir, "-o", rebuilt_apk]
+                proc = subprocess.run(build_cmd, capture_output=True, text=True, timeout=300, env=tool_env)
                 if proc.returncode != 0:
                     raise RuntimeError(f"apktool build failed: {(proc.stderr or proc.stdout)[-800:]}")
                 self._log("OK", "Patched APK rebuilt successfully.")
@@ -2606,7 +2768,7 @@ class ApkPatcher:
                 self._log("INFO", "Obfuscating APK resource paths (aapt2 --enable-resource-path-shortening) & stripping build metadata...")
                 optimized_apk = os.path.join(work_dir, "optimized.apk")
                 opt_cmd = [
-                    "aapt2",
+                    self._find_sdk_build_tool("aapt2"),
                     "optimize",
                     "--enable-resource-path-shortening",
                     "-o",
@@ -2664,9 +2826,11 @@ class ApkPatcher:
 
             # 8. Sign with Release Keystore (v1 + v2 + v3)
             keystore = self._ensure_release_keystore()
+            apksigner_bin = self._find_sdk_build_tool("apksigner")
+            tool_env = self._tool_env()
             self._log("INFO", "Signing APK with Enterprise Release Keystore (v1/v2/v3)...")
             sign_cmd = [
-                "apksigner",
+                apksigner_bin,
                 "sign",
                 "--ks", keystore,
                 "--ks-key-alias", KEYSTORE_ALIAS,
@@ -2678,7 +2842,7 @@ class ApkPatcher:
                 "--out", patched_path,
                 aligned_apk,
             ]
-            proc = subprocess.run(sign_cmd, capture_output=True, text=True, timeout=180)
+            proc = subprocess.run(sign_cmd, capture_output=True, text=True, timeout=180, env=tool_env)
             if proc.returncode != 0:
                 raise RuntimeError(f"apksigner failed: {(proc.stderr or proc.stdout)[-500:]}")
 
@@ -2691,7 +2855,7 @@ class ApkPatcher:
                 })
 
             # Verify signature
-            verify_proc = subprocess.run(["apksigner", "verify", patched_path], capture_output=True, text=True, timeout=60)
+            verify_proc = subprocess.run([apksigner_bin, "verify", patched_path], capture_output=True, text=True, timeout=60, env=tool_env)
             signature_verified = verify_proc.returncode == 0
             self._log("OK", f"APK signed & verified (apksigner verify = {signature_verified}).")
 

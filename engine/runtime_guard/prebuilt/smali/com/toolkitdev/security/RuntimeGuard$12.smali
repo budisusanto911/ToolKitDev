@@ -21,7 +21,7 @@
 .method constructor <init>()V
     .locals 0
 
-    .line 1596
+    .line 1644
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -32,7 +32,7 @@
 .method public run()V
     .locals 2
 
-    .line 1599
+    .line 1647
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$500()Ljava/util/concurrent/atomic/AtomicBoolean;
 
     move-result-object v0
@@ -43,7 +43,7 @@
 
     if-nez v0, :cond_0
 
-    .line 1600
+    .line 1648
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$500()Ljava/util/concurrent/atomic/AtomicBoolean;
 
     move-result-object v0
@@ -52,14 +52,14 @@
 
     invoke-virtual {v0, v1}, Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V
 
-    .line 1601
+    .line 1649
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$2100()Landroid/content/Context;
 
     move-result-object v0
 
     invoke-static {v0, v1}, Lcom/toolkitdev/security/RuntimeGuard;->access$600(Landroid/content/Context;Z)V
 
-    .line 1603
+    .line 1651
     :cond_0
     return-void
 .end method

@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 1407
+    .line 1455
     iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$6;->val$activity:Landroid/app/Activity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,11 +43,11 @@
 .method public run()V
     .locals 1
 
-    .line 1410
+    .line 1458
     iget-object v0, p0, Lcom/toolkitdev/security/RuntimeGuard$6;->val$activity:Landroid/app/Activity;
 
     invoke-static {v0}, Lcom/toolkitdev/security/RuntimeGuard;->access$1100(Landroid/app/Activity;)V
 
-    .line 1411
+    .line 1459
     return-void
 .end method

@@ -25,28 +25,28 @@
 .method public constructor <init>()V
     .locals 1
 
-    .line 1613
+    .line 1661
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 1614
+    .line 1662
     const/4 v0, 0x0
 
     iput-object v0, p0, Lcom/toolkitdev/security/RuntimeGuard$ExitListener;->mActivity:Landroid/app/Activity;
 
-    .line 1615
+    .line 1663
     return-void
 .end method
 
 .method public constructor <init>(Landroid/app/Activity;)V
     .locals 0
 
-    .line 1617
+    .line 1665
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
-    .line 1618
+    .line 1666
     iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$ExitListener;->mActivity:Landroid/app/Activity;
 
-    .line 1619
+    .line 1667
     return-void
 .end method
 
@@ -55,11 +55,11 @@
 .method public onClick(Landroid/content/DialogInterface;I)V
     .locals 0
 
-    .line 1623
+    .line 1671
     iget-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$ExitListener;->mActivity:Landroid/app/Activity;
 
     invoke-static {p1}, Lcom/toolkitdev/security/RuntimeGuard;->access$1100(Landroid/app/Activity;)V
 
-    .line 1624
+    .line 1672
     return-void
 .end method

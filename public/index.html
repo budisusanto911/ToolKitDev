@@ -2706,6 +2706,63 @@
               </div>
             </div>
 
+            <div class="gp-card" id="gpEmuCard">
+              <div class="gp-actions" style="justify-content:space-between">
+                <div>
+                  <h3 style="margin:0">Emulator Live Test Lab (ADB + RuntimeGuard)</h3>
+                  <p class="gp-hint" style="margin:2px 0 0">Tes APK langsung di Android Emulator, lihat live screenshot &amp; logcat, dan toggle Whitelist QA secara live lewat Hybrid Remote Policy.</p>
+                </div>
+                <div class="gp-actions" style="margin:0">
+                  <span id="emuStatusBadge" class="emu-badge">Memeriksa ADB...</span>
+                  <button class="btn-secondary" id="emuRefreshBtn">Refresh</button>
+                </div>
+              </div>
+
+              <div class="emu-layout">
+                <div class="emu-controls">
+                  <div class="emu-row-inline">
+                    <label class="gp-row" style="flex:1">AVD Tersedia
+                      <select id="emuAvdSelect"></select>
+                    </label>
+                    <button class="btn-secondary" id="emuBootBtn" style="margin-top:16px">Boot Emulator</button>
+                  </div>
+
+                  <div class="emu-device-box" id="emuDeviceBox">Memuat status device...</div>
+
+                  <div class="gp-actions">
+                    <button class="btn-secondary" id="emuWhitelistBtn" disabled>Whitelist Emulator Ini (QA Allow)</button>
+                    <button class="btn-secondary" id="emuRelaunchBtn" disabled>Relaunch App (Tes Policy Live)</button>
+                  </div>
+
+                  <label class="gp-row">Pilih APK untuk Dites di Emulator
+                    <select id="emuApkSelect"></select>
+                  </label>
+
+                  <div class="gp-actions">
+                    <button class="btn-primary" id="emuRunBtn">Install &amp; Run</button>
+                    <button class="btn-secondary" id="emuPatchRunBtn">Auto-Patch &amp; Run</button>
+                    <button class="btn-secondary" id="emuShotBtn">Capture Screen</button>
+                    <button class="btn-secondary" id="emuLogBtn">Refresh Logcat</button>
+                  </div>
+
+                  <div id="emuActionStatus" class="gp-hint"></div>
+                  <div id="emuDiagChips" class="emu-chips"></div>
+
+                  <label class="gp-row">Logcat Live (<code>ToolKitDevGuard</code> &amp; <code>ToolKitDevPerf</code>)
+                    <pre id="emuLogBox" class="emu-logbox">Klik "Install &amp; Run" atau "Refresh Logcat" untuk melihat output RuntimeGuard dari emulator.</pre>
+                  </label>
+                </div>
+
+                <div class="emu-preview-col">
+                  <div class="emu-phone-frame">
+                    <img id="emuScreenImg" alt="Live Emulator Screenshot" style="display:none">
+                    <div id="emuScreenPlaceholder" class="emu-placeholder">Screenshot emulator akan tampil di sini</div>
+                  </div>
+                  <div id="emuFocusLabel" class="gp-hint" style="text-align:center;word-break:break-all"></div>
+                </div>
+              </div>
+            </div>
+
             <div class="gp-card">
               <div class="gp-actions">
                 <h3 style="margin:0">App Start &amp; Device Performance</h3>
@@ -3192,7 +3249,7 @@
 
   <div id="topbarToastContainer" class="topbar-toast-container" aria-live="polite"></div>
   <script src="/app.js?v=7.0"></script>
-  <script src="/guard_policy.js?v=1.0"></script>
+  <script src="/guard_policy.js?v=2.0"></script>
 </body>
 </html>
 

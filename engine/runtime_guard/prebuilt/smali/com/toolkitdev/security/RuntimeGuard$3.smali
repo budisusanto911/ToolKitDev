@@ -21,7 +21,7 @@
 .method constructor <init>()V
     .locals 0
 
-    .line 1070
+    .line 1118
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -32,35 +32,35 @@
 .method public onFrameMetricsAvailable(Landroid/view/Window;Landroid/view/FrameMetrics;I)V
     .locals 2
 
-    .line 1073
+    .line 1121
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$700()Ljava/util/concurrent/atomic/AtomicInteger;
 
     move-result-object p1
 
     invoke-virtual {p1}, Ljava/util/concurrent/atomic/AtomicInteger;->incrementAndGet()I
 
-    .line 1074
+    .line 1122
     const/16 p1, 0x8
 
     invoke-virtual {p2, p1}, Landroid/view/FrameMetrics;->getMetric(I)J
 
     move-result-wide p1
 
-    .line 1075
+    .line 1123
     const-wide/32 v0, 0x29b92700
 
     cmp-long p3, p1, v0
 
     if-lez p3, :cond_0
 
-    .line 1076
+    .line 1124
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$800()Ljava/util/concurrent/atomic/AtomicInteger;
 
     move-result-object p1
 
     invoke-virtual {p1}, Ljava/util/concurrent/atomic/AtomicInteger;->incrementAndGet()I
 
-    .line 1077
+    .line 1125
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$900()Ljava/util/concurrent/atomic/AtomicInteger;
 
     move-result-object p1
@@ -69,7 +69,7 @@
 
     goto :goto_0
 
-    .line 1078
+    .line 1126
     :cond_0
     const-wide/32 v0, 0xfe502b
 
@@ -77,14 +77,14 @@
 
     if-lez p3, :cond_1
 
-    .line 1079
+    .line 1127
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$900()Ljava/util/concurrent/atomic/AtomicInteger;
 
     move-result-object p1
 
     invoke-virtual {p1}, Ljava/util/concurrent/atomic/AtomicInteger;->incrementAndGet()I
 
-    .line 1081
+    .line 1129
     :cond_1
     :goto_0
     return-void

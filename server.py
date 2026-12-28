@@ -50,6 +50,7 @@ from engine.apk_patcher import (
     GUARD_FLAG_BITS,
     build_guard_config_payload,
 )
+from engine import emulator_lab
 
 PORT = int(os.environ.get("PORT", 8080))
 PUBLIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
@@ -519,6 +520,8 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             cfg = load_guard_config()
             payload = build_guard_config_payload(cfg)
             dev_hash = (query.get("device_hash", [""])[0] or "").strip().lower()
+            if dev_hash:
+                emulator_lab.record_observed_device_hash(dev_hash)
             user_id = (query.get("user_id", [""])[0] or "").strip()
             wl_devs = set(payload.get("whitelist_device_hashes") or [])
             wl_users = set(payload.get("whitelist_user_ids") or [])
@@ -534,12 +537,38 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 "scan_cooldown_ms": payload["scan_cooldown_ms"],
                 "perf_monitor_enabled": payload["perf_monitor_enabled"],
                 "whitelisted": is_wl,
+                "whitelist_device_hashes": [dev_hash] if (is_wl and dev_hash) else [],
+                "whitelist_user_ids": [user_id] if (is_wl and user_id) else [],
                 "bypass": bool(is_wl and effective_mask == 0),
                 "telemetry_url": payload["telemetry_url"],
             })
         elif path == "/api/telemetry/perf":
             records = load_perf_telemetry()
             self._send_json(summarize_perf_telemetry(records))
+        elif path == "/api/emulator/status":
+            cfg = load_guard_config()
+            wl = cfg.get("whitelist_device_hashes") or []
+            st = emulator_lab.get_status(whitelisted_hashes=wl)
+            st["guard_mode"] = cfg.get("mode", "enforce")
+            st["deployment_mode"] = cfg.get("deployment_mode", "on_device")
+            st["remote_policy_url"] = cfg.get("remote_policy_url", "")
+            st["telemetry_url"] = cfg.get("telemetry_url", "")
+            self._send_json(st)
+        elif path == "/api/emulator/logs":
+            serial = (query.get("serial", [""])[0] or "").strip() or None
+            self._send_json(emulator_lab.get_logs(serial=serial))
+        elif path == "/api/emulator/screenshot":
+            serial = (query.get("serial", [""])[0] or "").strip() or None
+            png_bytes, err = emulator_lab.capture_screenshot(serial=serial)
+            if err or not png_bytes:
+                self._send_json({"success": False, "error": err or "Screenshot unavailable"}, status=503)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(png_bytes)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(png_bytes)
         elif path == "/api/threat-model":
             # Generate threat model report from analysis JSON
             file_name = query.get("file", [""])[0]
@@ -1083,6 +1112,121 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             with open(PERF_TELEMETRY_PATH, "w", encoding="utf-8") as fp:
                 json.dump([], fp)
             self._send_json({"success": True, "summary": summarize_perf_telemetry([])})
+
+        elif path == "/api/emulator/boot":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            body = json.loads(post_body) if post_body.strip().startswith("{") else {}
+            avd = str(body.get("avd") or "").strip()
+            res = emulator_lab.boot_avd(avd)
+            self._send_json(res, status=200 if res.get("success") else 400)
+
+        elif path == "/api/emulator/run":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            try:
+                body = json.loads(post_body) if post_body.strip().startswith("{") else {}
+                apk_id = str(body.get("apk_id") or "").strip()
+                serial = str(body.get("serial") or "").strip() or None
+                auto_patch = bool(body.get("auto_patch", False))
+                apk_path = emulator_lab.resolve_apk_id(apk_id)
+                if not apk_path:
+                    self._send_json({"success": False, "error": f"APK tidak ditemukan: {apk_id}"}, status=404)
+                    return
+
+                patch_info = None
+                if auto_patch:
+                    cfg = load_guard_config()
+                    if not str(cfg.get("telemetry_url") or "").strip():
+                        cfg["telemetry_url"] = f"http://10.0.2.2:{PORT}/api/telemetry/perf"
+                    if not str(cfg.get("remote_policy_url") or "").strip():
+                        cfg["remote_policy_url"] = f"http://10.0.2.2:{PORT}/api/guard/remote-policy"
+                    cfg["deployment_mode"] = "hybrid_service"
+                    cfg = save_guard_config(cfg)
+                    patcher = ApkPatcher(apk_path, output_dir=BUILD_DIR)
+                    p_res = patcher.patch(["missing_anti_tamper"], guard_config=cfg)
+                    if not p_res.get("success") or not p_res.get("patched_path"):
+                        self._send_json({"success": False, "error": p_res.get("error") or "Gagal patch APK."}, status=500)
+                        return
+                    apk_path = p_res["patched_path"]
+                    patch_info = {
+                        "patched_file": os.path.basename(apk_path),
+                        "signature_verified": p_res.get("signature_verified"),
+                        "before_score": p_res.get("before_score"),
+                        "after_score": p_res.get("after_score"),
+                    }
+
+                run_res = emulator_lab.install_and_run_apk(apk_path, serial=serial, wait_sec=5.0)
+                if patch_info:
+                    run_res["patch_info"] = patch_info
+                self._send_json(run_res, status=200 if run_res.get("success") else 400)
+            except Exception as e:
+                self._send_json({"success": False, "error": f"Emulator run error: {str(e)}"}, status=500)
+
+        elif path == "/api/emulator/relaunch":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            try:
+                body = json.loads(post_body) if post_body.strip().startswith("{") else {}
+                pkg = str(body.get("package_name") or "").strip()
+                act = str(body.get("activity") or "").strip()
+                serial = str(body.get("serial") or "").strip() or None
+                apk_id = str(body.get("apk_id") or "").strip()
+                if not pkg and apk_id:
+                    apk_path = emulator_lab.resolve_apk_id(apk_id)
+                    if apk_path:
+                        pkg, act = emulator_lab.inspect_apk_launch_info(apk_path)
+                res = emulator_lab.launch_package(pkg, act, serial=serial, wait_sec=4.5)
+                self._send_json(res, status=200 if res.get("success") else 400)
+            except Exception as e:
+                self._send_json({"success": False, "error": str(e)}, status=500)
+
+        elif path == "/api/emulator/whitelist":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            try:
+                body = json.loads(post_body) if post_body.strip().startswith("{") else {}
+                dev_hash = str(body.get("device_hash") or "").strip().lower()
+                enable = bool(body.get("enable", True))
+                serial = str(body.get("serial") or "").strip() or None
+                target_hashes: List[str] = []
+                devs = emulator_lab.list_devices()
+                target_dev = next((d for d in devs if d.get("state") == "device" and (not serial or d["serial"] == serial)), None)
+                if target_dev:
+                    for h in (target_dev.get("all_device_hashes") or []):
+                        if h and h not in target_hashes:
+                            target_hashes.append(h)
+                if dev_hash and dev_hash not in target_hashes:
+                    target_hashes.append(dev_hash)
+                if not target_hashes:
+                    self._send_json({"success": False, "error": "Device hash emulator tidak ditemukan. Pastikan emulator aktif."}, status=400)
+                    return
+
+                cfg = load_guard_config()
+                wl = [str(x).strip().lower() for x in (cfg.get("whitelist_device_hashes") or []) if str(x).strip()]
+                if enable:
+                    for h in target_hashes:
+                        if h not in wl:
+                            wl.append(h)
+                else:
+                    wl = [x for x in wl if x not in set(target_hashes)]
+                cfg["whitelist_device_hashes"] = wl
+                cfg["deployment_mode"] = "hybrid_service"
+                if not str(cfg.get("remote_policy_url") or "").strip() or "/api/guard/policy" in str(cfg.get("remote_policy_url") or ""):
+                    cfg["remote_policy_url"] = f"http://10.0.2.2:{PORT}/api/guard/remote-policy"
+                if not str(cfg.get("telemetry_url") or "").strip():
+                    cfg["telemetry_url"] = f"http://10.0.2.2:{PORT}/api/telemetry/perf"
+                saved = save_guard_config(cfg)
+                self._send_json({
+                    "success": True,
+                    "whitelisted": enable,
+                    "device_hash": target_hashes[0],
+                    "device_hashes": target_hashes,
+                    "config": saved,
+                    "effective_payload": build_guard_config_payload(saved),
+                })
+            except Exception as e:
+                self._send_json({"success": False, "error": str(e)}, status=500)
 
         elif path == "/api/ipa/upload":
             content_type = self.headers.get("Content-Type", "")

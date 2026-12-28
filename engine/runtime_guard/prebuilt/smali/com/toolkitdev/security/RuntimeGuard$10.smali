@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 1546
+    .line 1594
     iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$10;->val$activity:Landroid/app/Activity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,11 +43,11 @@
 .method public onDismiss(Landroid/content/DialogInterface;)V
     .locals 0
 
-    .line 1549
+    .line 1597
     iget-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$10;->val$activity:Landroid/app/Activity;
 
     invoke-static {p1}, Lcom/toolkitdev/security/RuntimeGuard;->access$1100(Landroid/app/Activity;)V
 
-    .line 1550
+    .line 1598
     return-void
 .end method

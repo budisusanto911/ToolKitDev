@@ -30,7 +30,7 @@
         }
     .end annotation
 
-    .line 1021
+    .line 1069
     iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$2;->val$activity:Landroid/app/Activity;
 
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
@@ -43,7 +43,7 @@
 .method public run()V
     .locals 9
 
-    .line 1024
+    .line 1072
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$100()Ljava/util/concurrent/atomic/AtomicBoolean;
 
     move-result-object v0
@@ -58,17 +58,17 @@
 
     if-eqz v0, :cond_3
 
-    .line 1025
+    .line 1073
     invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
 
     move-result-wide v0
 
-    .line 1026
+    .line 1074
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$200()J
 
     move-result-wide v2
 
-    .line 1027
+    .line 1075
     sget v4, Landroid/os/Build$VERSION;->SDK_INT:I
 
     const/16 v5, 0x18
@@ -77,7 +77,7 @@
 
     if-lt v4, v5, :cond_1
 
-    .line 1029
+    .line 1077
     :try_start_0
     invoke-static {}, Landroid/os/Process;->getStartElapsedRealtime()J
 
@@ -85,7 +85,7 @@
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 1030
+    .line 1078
     cmp-long v8, v4, v6
 
     if-lez v8, :cond_0
@@ -94,10 +94,10 @@
 
     if-gtz v8, :cond_0
 
-    .line 1031
+    .line 1079
     move-wide v2, v4
 
-    .line 1033
+    .line 1081
     :cond_0
     :goto_0
     goto :goto_1
@@ -107,7 +107,7 @@
 
     goto :goto_0
 
-    .line 1035
+    .line 1083
     :cond_1
     :goto_1
     cmp-long v4, v2, v6
@@ -123,19 +123,19 @@
     :cond_2
     invoke-static {v6, v7}, Lcom/toolkitdev/security/RuntimeGuard;->access$302(J)J
 
-    .line 1038
+    .line 1086
     iget-object v0, p0, Lcom/toolkitdev/security/RuntimeGuard$2;->val$activity:Landroid/app/Activity;
 
     invoke-static {v0}, Lcom/toolkitdev/security/RuntimeGuard;->access$400(Landroid/app/Activity;)V
 
-    .line 1041
+    .line 1089
     iget-object v0, p0, Lcom/toolkitdev/security/RuntimeGuard$2;->val$activity:Landroid/app/Activity;
 
     invoke-virtual {v0}, Landroid/app/Activity;->getApplicationContext()Landroid/content/Context;
 
     move-result-object v0
 
-    .line 1042
+    .line 1090
     invoke-static {}, Landroid/os/Looper;->myQueue()Landroid/os/MessageQueue;
 
     move-result-object v1
@@ -146,7 +146,7 @@
 
     invoke-virtual {v1, v2}, Landroid/os/MessageQueue;->addIdleHandler(Landroid/os/MessageQueue$IdleHandler;)V
 
-    .line 1056
+    .line 1104
     :cond_3
     return-void
 .end method

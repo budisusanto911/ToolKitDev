@@ -593,7 +593,11 @@ class ApkAnalyzer:
 
         root_sigs = [b"RootBeer", b"com/scottyab/rootbeer", b"/system/bin/su", b"/system/xbin/su", b"/sbin/su", b"which su", b"test-keys"]
         frida_sigs = [b"27042", b"frida-server", b"frida-agent", b"gumjs", b"libfrida", b"/proc/net/tcp"]
-        emu_sigs = [b"goldfish", b"qemu", b"sdk_gphone", b"vbox86p"]
+        emu_sigs = [
+            b"goldfish", b"ranchu", b"qemu", b"ro.kernel.qemu",
+            b"sdk_gphone", b"vbox86", b"genymotion", b"bluestacks",
+            b"ldplayer", b"waydroid", b"cuttlefish", b"isEmulatorDetected",
+        ]
 
         has_root = any(sig in all_dex for sig in root_sigs)
         has_frida = any(sig in all_dex for sig in frida_sigs)

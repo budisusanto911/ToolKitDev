@@ -21,7 +21,7 @@
 .method public constructor <init>()V
     .locals 0
 
-    .line 1627
+    .line 1675
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
 
     return-void
@@ -32,71 +32,71 @@
 .method public onActivityCreated(Landroid/app/Activity;Landroid/os/Bundle;)V
     .locals 0
 
-    .line 1630
+    .line 1678
     new-instance p2, Ljava/lang/ref/WeakReference;
 
     invoke-direct {p2, p1}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
 
     invoke-static {p2}, Lcom/toolkitdev/security/RuntimeGuard;->access$1802(Ljava/lang/ref/WeakReference;)Ljava/lang/ref/WeakReference;
 
-    .line 1631
+    .line 1679
     invoke-static {p1}, Lcom/toolkitdev/security/RuntimeGuard;->access$2200(Landroid/app/Activity;)V
 
-    .line 1632
+    .line 1680
     return-void
 .end method
 
 .method public onActivityDestroyed(Landroid/app/Activity;)V
     .locals 0
 
-    .line 1657
+    .line 1705
     return-void
 .end method
 
 .method public onActivityPaused(Landroid/app/Activity;)V
     .locals 0
 
-    .line 1646
+    .line 1694
     return-void
 .end method
 
 .method public onActivityResumed(Landroid/app/Activity;)V
     .locals 1
 
-    .line 1641
+    .line 1689
     new-instance v0, Ljava/lang/ref/WeakReference;
 
     invoke-direct {v0, p1}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
 
     invoke-static {v0}, Lcom/toolkitdev/security/RuntimeGuard;->access$1802(Ljava/lang/ref/WeakReference;)Ljava/lang/ref/WeakReference;
 
-    .line 1642
+    .line 1690
     const/4 v0, 0x1
 
     invoke-static {p1, v0}, Lcom/toolkitdev/security/RuntimeGuard;->access$600(Landroid/content/Context;Z)V
 
-    .line 1643
+    .line 1691
     return-void
 .end method
 
 .method public onActivitySaveInstanceState(Landroid/app/Activity;Landroid/os/Bundle;)V
     .locals 0
 
-    .line 1654
+    .line 1702
     return-void
 .end method
 
 .method public onActivityStarted(Landroid/app/Activity;)V
     .locals 0
 
-    .line 1637
+    .line 1685
     return-void
 .end method
 
 .method public onActivityStopped(Landroid/app/Activity;)V
     .locals 1
 
-    .line 1650
+    .line 1698
     invoke-virtual {p1}, Landroid/app/Activity;->getApplicationContext()Landroid/content/Context;
 
     move-result-object p1
@@ -105,6 +105,6 @@
 
     invoke-static {p1, v0}, Lcom/toolkitdev/security/RuntimeGuard;->access$1700(Landroid/content/Context;Ljava/lang/String;)V
 
-    .line 1651
+    .line 1699
     return-void
 .end method

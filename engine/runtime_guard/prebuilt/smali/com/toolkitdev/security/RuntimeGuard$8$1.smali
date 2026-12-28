@@ -43,7 +43,7 @@
         }
     .end annotation
 
-    .line 1478
+    .line 1526
     iput-object p1, p0, Lcom/toolkitdev/security/RuntimeGuard$8$1;->this$0:Lcom/toolkitdev/security/RuntimeGuard$8;
 
     iput-object p2, p0, Lcom/toolkitdev/security/RuntimeGuard$8$1;->val$threat:Ljava/lang/String;
@@ -58,7 +58,7 @@
 .method public run()V
     .locals 3
 
-    .line 1481
+    .line 1529
     invoke-static {}, Lcom/toolkitdev/security/RuntimeGuard;->access$1800()Ljava/lang/ref/WeakReference;
 
     move-result-object v0
@@ -69,7 +69,7 @@
 
     check-cast v0, Landroid/app/Activity;
 
-    .line 1482
+    .line 1530
     if-eqz v0, :cond_0
 
     invoke-virtual {v0}, Landroid/app/Activity;->isFinishing()Z
@@ -85,7 +85,7 @@
 
     iget-object v0, v0, Lcom/toolkitdev/security/RuntimeGuard$8;->val$ctx:Landroid/content/Context;
 
-    .line 1483
+    .line 1531
     :goto_0
     iget-object v1, p0, Lcom/toolkitdev/security/RuntimeGuard$8$1;->val$threat:Ljava/lang/String;
 
@@ -95,6 +95,6 @@
 
     invoke-static {v0, v1, v2}, Lcom/toolkitdev/security/RuntimeGuard;->access$1900(Landroid/content/Context;Ljava/lang/String;Z)V
 
-    .line 1484
+    .line 1532
     return-void
 .end method
