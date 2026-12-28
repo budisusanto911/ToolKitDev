@@ -2175,16 +2175,24 @@ class ApkPatcher:
         with zipfile.ZipFile(src_apk, "r") as zin, zipfile.ZipFile(dst_apk, "w") as zout:
             for item in zin.infolist():
                 name = item.filename
+                data = zin.read(name)
                 if strip_meta:
+                    is_root_version_prop = (
+                        "/" not in name
+                        and name.endswith(".properties")
+                        and len(data) < 512
+                        and b"version=" in data
+                    )
                     is_leak_meta = (
                         (name.startswith("META-INF/") and name.endswith(".version"))
                         or name.startswith("META-INF/com/android/build/")
                         or name in ("kotlin-tooling-metadata.json", "DebugProbesKt.bin")
+                        or ("/" not in name and name.endswith(".proto"))
+                        or is_root_version_prop
                     )
                     if is_leak_meta:
                         stripped_count += 1
                         continue
-                data = zin.read(name)
                 ctype = zipfile.ZIP_STORED if name.endswith(".so") else item.compress_type
                 zi = zipfile.ZipInfo(filename=name, date_time=item.date_time)
                 zi.compress_type = ctype
@@ -2767,12 +2775,12 @@ class ApkPatcher:
                 self._log("OK", "Patched APK rebuilt successfully.")
 
                 # 6b. Strip build/tooling metadata leakage & flatten/obfuscate res/ folder structure via aapt2
-                self._log("INFO", "Obfuscating APK resource paths (aapt2 --enable-resource-path-shortening) & stripping build metadata...")
+                self._log("INFO", "Obfuscating APK resource paths (aapt2 --shorten-resource-paths) & stripping build metadata...")
                 optimized_apk = os.path.join(work_dir, "optimized.apk")
                 opt_cmd = [
                     self._find_sdk_build_tool("aapt2"),
                     "optimize",
-                    "--enable-resource-path-shortening",
+                    "--shorten-resource-paths",
                     "-o",
                     optimized_apk,
                     rebuilt_apk,
@@ -2794,16 +2802,23 @@ class ApkPatcher:
                         "fix_id": "obfuscate_structure",
                         "status": "patched",
                         "file": "res/* & META-INF/*",
-                        "detail": f"Flattened & obfuscated all res/ folder paths via aapt2 (--enable-resource-path-shortening) and stripped {stripped_count} build metadata file(s).",
+                        "detail": f"Flattened & obfuscated all res/ folder paths via aapt2 (--shorten-resource-paths) and stripped {stripped_count} build metadata file(s).",
                     })
                     self._log("OK", f"Resource paths flattened/obfuscated & {stripped_count} metadata file(s) stripped.")
                 else:
                     self._log("WARN", f"aapt2 optimize skipped: {(opt_proc.stderr or opt_proc.stdout)[-200:]}")
-                    # Still guarantee all .so files are uncompressed ZIP_STORED for extractNativeLibs="false"
+                    # Still strip build metadata & guarantee all .so files are uncompressed ZIP_STORED for extractNativeLibs="false"
                     uncompressed_apk = os.path.join(work_dir, "uncompressed_so.apk")
                     try:
-                        self._ensure_uncompressed_so_and_strip_meta(rebuilt_apk, uncompressed_apk, strip_meta=False)
+                        stripped_count = self._ensure_uncompressed_so_and_strip_meta(rebuilt_apk, uncompressed_apk, strip_meta=True)
                         rebuilt_apk = uncompressed_apk
+                        if stripped_count > 0:
+                            patches_applied.append({
+                                "fix_id": "obfuscate_structure",
+                                "status": "patched",
+                                "file": "root & META-INF/*",
+                                "detail": f"Stripped {stripped_count} build/SDK metadata file(s) from APK.",
+                            })
                     except Exception:
                         pass
 
