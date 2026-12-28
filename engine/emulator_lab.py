@@ -409,6 +409,9 @@ def launch_package(package_name: str, activity: str = "", serial: Optional[str] 
     if not package_name:
         return {"success": False, "error": "Package name tidak boleh kosong."}
 
+    # Ensure USB reverse port forwarding so both physical phones & emulators reach localhost:PORT
+    srv_port = str(os.environ.get("PORT", "8080"))
+    _run_text(_adb_cmd(adb, sel_serial, "reverse", f"tcp:{srv_port}", f"tcp:{srv_port}"), timeout=5)
     _run_text(_adb_cmd(adb, sel_serial, "shell", "am", "force-stop", package_name), timeout=10)
     _run_text(_adb_cmd(adb, sel_serial, "logcat", "-c"), timeout=8)
 
