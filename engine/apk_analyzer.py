@@ -16,7 +16,9 @@ Performs comprehensive static analysis on Android APK/AAB binaries:
 
 import os
 import re
+import glob
 import json
+import shutil
 import struct
 import zipfile
 import subprocess
@@ -106,7 +108,7 @@ class ApkAnalyzer:
 
         # Advanced Security Audits
         crypto_audit = self._audit_crypto()
-        net_sec_audit = self._audit_network_security_config()
+        net_sec_audit = self._audit_network_security_config(manifest_tree)
         sensitive_comps = self._audit_sensitive_exported_components(manifest_tree)
         biometric_audit = self._audit_biometric_auth()
         anti_tamper_audit = self._audit_anti_tamper()
@@ -173,6 +175,43 @@ class ApkAnalyzer:
             "sca_analysis": sca_analysis
         }
 
+    @staticmethod
+    def _find_tool(tool_name: str) -> str:
+        """Locate Android SDK build-tools (aapt, aapt2, apksigner) or JDK tools (keytool) reliably."""
+        found = shutil.which(tool_name)
+        if found:
+            return found
+
+        if tool_name in ("aapt", "aapt2", "apksigner"):
+            sdk_roots = [
+                os.environ.get("ANDROID_HOME") or "",
+                os.environ.get("ANDROID_SDK_ROOT") or "",
+                os.path.expanduser("~/Android/Sdk"),
+                os.path.expanduser("~/Android/SDK"),
+                "/usr/lib/android-sdk",
+            ]
+            candidates: List[str] = []
+            for root in sdk_roots:
+                if root and os.path.isdir(root):
+                    candidates.extend(glob.glob(os.path.join(root, "build-tools", "*", tool_name)))
+            for cand in sorted(set(candidates), reverse=True):
+                if os.path.isfile(cand) and os.access(cand, os.X_OK):
+                    return cand
+
+        if tool_name == "keytool":
+            java_candidates = [
+                os.path.join(os.environ.get("JAVA_HOME") or "", "bin", "keytool"),
+                "/opt/android-studio/jbr/bin/keytool",
+                os.path.expanduser("~/android-studio/jbr/bin/keytool"),
+                "/usr/local/android-studio/jbr/bin/keytool",
+            ]
+            java_candidates.extend(sorted(glob.glob("/usr/lib/jvm/*/bin/keytool"), reverse=True))
+            for cand in java_candidates:
+                if cand and os.path.isfile(cand) and os.access(cand, os.X_OK):
+                    return cand
+
+        return tool_name
+
     def _parse_badging(self) -> Dict[str, Any]:
         """Parse badging information via aapt or fallback to zip archive introspection."""
         meta = {
@@ -189,7 +228,8 @@ class ApkAnalyzer:
         # 1. Try aapt if standard APK
         if not self.is_aab:
             try:
-                cmd = ["aapt", "dump", "badging", self.apk_path]
+                aapt_bin = self._find_tool("aapt")
+                cmd = [aapt_bin, "dump", "badging", self.apk_path]
                 output = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=15).decode("utf-8", errors="replace")
                 
                 pkg_match = re.search(r"package:\s+name='([^']+)'(?:\s+versionCode='([^']+)')?(?:\s+versionName='([^']+)')?", output)
@@ -281,7 +321,8 @@ class ApkAnalyzer:
         # 1. Try indentation-aware aapt xmltree if standard APK
         if not self.is_aab:
             try:
-                cmd = ["aapt", "dump", "xmltree", self.apk_path, "AndroidManifest.xml"]
+                aapt_bin = self._find_tool("aapt")
+                cmd = [aapt_bin, "dump", "xmltree", self.apk_path, "AndroidManifest.xml"]
                 lines = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=15).decode("utf-8", errors="replace").splitlines()
                 
                 comps: Dict[str, List[Dict[str, Any]]] = {
@@ -295,15 +336,24 @@ class ApkAnalyzer:
 
                 for line in lines:
                     stripped = line.strip()
-                    if "A: android:debuggable" in stripped and ("0xffffffff" in stripped or "true" in stripped.lower()):
-                        info["debuggable"] = True
-                    if "A: android:allowBackup" in stripped:
-                        if "0x0" in stripped or "false" in stripped.lower():
-                            info["allow_backup"] = False
-                        elif "0xffffffff" in stripped or "true" in stripped.lower():
+                    if "A: android:debuggable" in stripped and "=" in stripped:
+                        rhs = stripped.split("=", 1)[1].strip().lower()
+                        if "0xffffffff" in rhs or "true" in rhs:
+                            info["debuggable"] = True
+                        elif rhs.endswith("0x0") or "false" in rhs:
+                            info["debuggable"] = False
+                    if "A: android:allowBackup" in stripped and "=" in stripped:
+                        rhs = stripped.split("=", 1)[1].strip().lower()
+                        if "0xffffffff" in rhs or "true" in rhs:
                             info["allow_backup"] = True
-                    if "A: android:usesCleartextTraffic" in stripped and ("0xffffffff" in stripped or "true" in stripped.lower()):
-                        info["uses_cleartext_traffic"] = True
+                        elif rhs.endswith("0x0") or "false" in rhs:
+                            info["allow_backup"] = False
+                    if "A: android:usesCleartextTraffic" in stripped and "=" in stripped:
+                        rhs = stripped.split("=", 1)[1].strip().lower()
+                        if "0xffffffff" in rhs or "true" in rhs:
+                            info["uses_cleartext_traffic"] = True
+                        elif rhs.endswith("0x0") or "false" in rhs:
+                            info["uses_cleartext_traffic"] = False
 
                     m_e = re.match(r"^(\s*)E:\s+([a-zA-Z0-9_\-]+)", line)
                     if m_e:
@@ -479,7 +529,7 @@ class ApkAnalyzer:
 
         return results
 
-    def _audit_network_security_config(self) -> Dict[str, Any]:
+    def _audit_network_security_config(self, manifest: Dict[str, Any] = None) -> Dict[str, Any]:
         """
         Network Security Config Audit:
         Checks for cleartextTrafficPermitted on staging/internal domains and user cert trust.
@@ -492,13 +542,15 @@ class ApkAnalyzer:
             "has_pin_set": False,
             "config_file": None
         }
+        is_debuggable = bool((manifest or {}).get("debuggable", False))
+        local_dev_hosts = {"10.0.2.2", "10.0.3.2", "127.0.0.1", "localhost"}
 
         try:
             with zipfile.ZipFile(self.apk_path, "r") as z:
-                # Find network security config file
+                # Find network security config file (including aapt2 shortened paths)
                 target_names = [n for n in z.namelist() if "network_security_config.xml" in n or "network_security" in n]
                 if not target_names:
-                    target_names = [n for n in z.namelist() if n.startswith("res/xml/") or n.startswith("base/res/xml/")]
+                    target_names = [n for n in z.namelist() if n.startswith("res/xml/") or n.startswith("base/res/xml/") or (n.startswith("res/") and n.endswith(".xml"))]
 
                 for name in target_names:
                     raw = z.read(name)
@@ -506,24 +558,73 @@ class ApkAnalyzer:
                         audit["has_config"] = True
                         audit["config_file"] = name
 
-                        # Check cleartext traffic permitted
-                        if b"cleartextTrafficPermitted" in raw and (b"true" in raw or b"\xff\xff\xff\xff" in raw):
-                            # Extract domains
-                            domain_matches = re.findall(rb"(?:[a-zA-Z0-9_\-]+\.)+[a-zA-Z]{2,}", raw)
-                            for dm in domain_matches:
-                                d_str = dm.decode("utf-8", errors="ignore").lower()
-                                if not d_str.endswith(".xml") and not d_str.endswith(".com/apk") and \
-                                   "schema" not in d_str and "android" not in d_str and "w3.org" not in d_str:
-                                    if d_str not in audit["cleartext_domains"]:
-                                        audit["cleartext_domains"].append(d_str)
+                        # 1. Prefer structured aapt xmltree parsing on APK to distinguish <debug-overrides> vs active config
+                        parsed_via_aapt = False
+                        if not self.is_aab:
+                            try:
+                                aapt_bin = self._find_tool("aapt")
+                                xml_lines = subprocess.check_output(
+                                    [aapt_bin, "dump", "xmltree", self.apk_path, name],
+                                    stderr=subprocess.DEVNULL,
+                                    timeout=10,
+                                ).decode("utf-8", errors="replace").splitlines()
+                                if xml_lines:
+                                    parsed_via_aapt = True
+                                    stack: List[Tuple[int, str, Dict[str, Any]]] = []
+                                    for xl in xml_lines:
+                                        m_e = re.match(r"^(\s*)E:\s+([a-zA-Z0-9_\-]+)", xl)
+                                        if m_e:
+                                            ind = len(m_e.group(1))
+                                            tag = m_e.group(2)
+                                            while stack and stack[-1][0] >= ind:
+                                                stack.pop()
+                                            stack.append((ind, tag, {"cleartext": False}))
+                                            if tag == "pin-set":
+                                                audit["has_pin_set"] = True
+                                            continue
+                                        m_a = re.match(r"^(\s*)A:\s+([a-zA-Z0-9_:\-]+)(?:\(0x[0-9a-f]+\))?=(.+)", xl)
+                                        if m_a and stack:
+                                            attr = m_a.group(2).split(":")[-1]
+                                            rhs = m_a.group(3).strip().lower()
+                                            cur_tag = stack[-1][1]
+                                            ancestors = [s[1] for s in stack]
+                                            in_debug_overrides = "debug-overrides" in ancestors
+                                            if attr == "cleartextTrafficPermitted" and ("0xffffffff" in rhs or "true" in rhs):
+                                                stack[-1][2]["cleartext"] = True
+                                            if cur_tag == "certificates" and attr == "src" and '"user"' in rhs:
+                                                # <debug-overrides> only applies when android:debuggable="true"
+                                                if (not in_debug_overrides) or is_debuggable:
+                                                    audit["trusts_user_certs"] = True
+                                            continue
+                                        m_c = re.match(r'^\s*C:\s+"([^"]+)"', xl)
+                                        if m_c and stack and stack[-1][1] == "domain":
+                                            dom = m_c.group(1).strip().lower()
+                                            in_cleartext = any(s[1] == "domain-config" and s[2].get("cleartext") for s in stack)
+                                            if in_cleartext and dom and dom not in local_dev_hosts and dom not in audit["cleartext_domains"]:
+                                                audit["cleartext_domains"].append(dom)
+                            except Exception:
+                                parsed_via_aapt = False
 
-                        # Check user certificate trust
-                        if b'src="user"' in raw or b"src\x00user" in raw or (b"certificates" in raw and b"user" in raw):
-                            audit["trusts_user_certs"] = True
+                        if not parsed_via_aapt:
+                            # Fallback raw byte scan (AAB or when aapt unavailable)
+                            if b"cleartextTrafficPermitted" in raw and (b"true" in raw or b"\xff\xff\xff\xff" in raw):
+                                domain_matches = re.findall(rb"(?:[a-zA-Z0-9_\-]+\.)+[a-zA-Z]{2,}", raw)
+                                for dm in domain_matches:
+                                    d_str = dm.decode("utf-8", errors="ignore").lower()
+                                    if d_str in local_dev_hosts:
+                                        continue
+                                    if not d_str.endswith(".xml") and not d_str.endswith(".com/apk") and \
+                                       "schema" not in d_str and "android" not in d_str and "w3.org" not in d_str:
+                                        if d_str not in audit["cleartext_domains"]:
+                                            audit["cleartext_domains"].append(d_str)
 
-                        # Check pin set
-                        if b"pin-set" in raw:
-                            audit["has_pin_set"] = True
+                            # Check user certificate trust (avoid flagging <debug-overrides> on non-debuggable release APKs)
+                            if (b'src="user"' in raw or b"src\x00user" in raw or (b"certificates" in raw and b"user" in raw)):
+                                if is_debuggable or b"debug-overrides" not in raw:
+                                    audit["trusts_user_certs"] = True
+
+                            if b"pin-set" in raw:
+                                audit["has_pin_set"] = True
 
                         break
         except Exception:
@@ -2606,7 +2707,8 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
 
         # 1. Try apksigner verify --verbose --print-certs first
         try:
-            cmd_apk = ["apksigner", "verify", "--verbose", "--print-certs", self.apk_path]
+            apksigner_bin = self._find_tool("apksigner")
+            cmd_apk = [apksigner_bin, "verify", "--verbose", "--print-certs", self.apk_path]
             out_apk = subprocess.check_output(cmd_apk, stderr=subprocess.STDOUT, timeout=12).decode("utf-8", errors="replace")
 
             if "Verifies" in out_apk:
@@ -2664,7 +2766,8 @@ SecurityContext context = SecurityContext(withTrustedRoots: false);
 
         # 2. Also run keytool -printcert -jarfile for v1 / AAB JAR signatures (validity dates, serial, issuer)
         try:
-            cmd = ["keytool", "-printcert", "-jarfile", self.apk_path]
+            keytool_bin = self._find_tool("keytool")
+            cmd = [keytool_bin, "-printcert", "-jarfile", self.apk_path]
             output = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=10).decode("utf-8", errors="replace")
 
             if "Owner:" in output or "Issuer:" in output:

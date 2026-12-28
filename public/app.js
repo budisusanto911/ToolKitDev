@@ -3405,6 +3405,11 @@ async function runApkAutoPatch(fixIds, label) {
       const patchesHtml = (result.patches_applied || []).map(p =>
         `<li><strong>[${escapeHtml(p.file)}]</strong> ${escapeHtml(p.detail)}</li>`
       ).join("");
+      const skippedNoteHtml = (result.skipped_unsafe && result.skipped_unsafe.length > 0)
+        ? `<div style="margin-top:8px; padding:8px 10px; border-radius:6px; background:#fffbeb; border:1px solid #fcd34d; color:#92400e; font-size:11.5px;">
+            ⚠️ <strong>Mode Runtime-Safe:</strong> <code>${escapeHtml(result.skipped_unsafe.join(", "))}</code> sengaja dilewati saat batch <em>Tutup Semua</em> agar Firebase/API key &amp; enkripsi aplikasi tidak Force Close. Jika tetap ingin meredaksi/patch paksa, klik tombol <strong>Tutup Celah Otomatis</strong> langsung pada item celah atau tombol <strong>Redaksi Semua Secret Otomatis</strong> di panel Secret Hunter.
+          </div>`
+        : "";
       const logsText = (result.logs || []).join("\n");
 
       updatedBanner.className = "autofix-banner success";
@@ -3424,6 +3429,7 @@ async function runApkAutoPatch(fixIds, label) {
             ⬇️ Download Patched APK
           </a>
         </div>
+        ${skippedNoteHtml}
         ${patchesHtml ? `<ul class="autofix-changes-list">${patchesHtml}</ul>` : ""}
         <details class="autofix-log-details">
           <summary>Lihat Log Pipeline Patching (${(result.logs || []).length} baris)</summary>

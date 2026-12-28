@@ -2664,6 +2664,8 @@ class ApkPatcher:
                 "uses_cleartext_traffic",
                 "cleartext_domains",
                 "trusts_user_certs",
+                "debug_activities",
+                "sensitive_activities",
                 "exported_components",
                 "missing_anti_tamper",
             })
@@ -2888,6 +2890,7 @@ class ApkPatcher:
                 "before_findings_count": len(before_findings),
                 "after_findings_count": len(after_findings),
                 "closed_findings": closed_findings,
+                "skipped_unsafe": skipped_unsafe,
                 "patches_applied": patches_applied,
                 "logs": self.logs,
                 "new_analysis": after_analysis,
