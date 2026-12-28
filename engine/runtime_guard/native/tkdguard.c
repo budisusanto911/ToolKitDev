@@ -31,9 +31,13 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
 #include <sys/socket.h>
 #include <sys/syscall.h>
 #include <sys/system_properties.h>
+#include <time.h>
+#include <zlib.h>
 #include <android/log.h>
 
 #define LOG_TAG "ToolKitDevGuard"
@@ -1490,6 +1494,460 @@ Java_com_toolkitdev_security_RuntimeGuard_nativeHardTerminate(JNIEnv *env, jclas
     _exit(1);
 }
 
+/* ============================================================================
+ * ToolKitDev AppSealing Engine — Parallel Native ChaCha20 + Zlib DEX Unsealer
+ * Zero-copy ZIP mmap reader + multi-threaded pthread decryption directly into
+ * DirectByteBuffers for Android InMemoryDexClassLoader (Zero-FC, ~15-35ms).
+ * ============================================================================ */
+
+static inline uint32_t rd_u16le(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8);
+}
+
+static inline uint32_t rd_u32le(const uint8_t *p) {
+    return (uint32_t)p[0]
+         | ((uint32_t)p[1] << 8)
+         | ((uint32_t)p[2] << 16)
+         | ((uint32_t)p[3] << 24);
+}
+
+static inline uint32_t rotl32(uint32_t v, int c) {
+    return (v << c) | (v >> (32 - c));
+}
+
+#define CHACHA_QR(a, b, c, d) do { \
+    a += b; d ^= a; d = rotl32(d, 16); \
+    c += d; b ^= c; b = rotl32(b, 12); \
+    a += b; d ^= a; d = rotl32(d, 8);  \
+    c += d; b ^= c; b = rotl32(b, 7);  \
+} while (0)
+
+static void chacha20_block(uint32_t out[16], const uint32_t in[16]) {
+    uint32_t x[16];
+    memcpy(x, in, sizeof(x));
+    for (int i = 0; i < 10; i++) {
+        CHACHA_QR(x[0], x[4], x[8],  x[12]);
+        CHACHA_QR(x[1], x[5], x[9],  x[13]);
+        CHACHA_QR(x[2], x[6], x[10], x[14]);
+        CHACHA_QR(x[3], x[7], x[11], x[15]);
+        CHACHA_QR(x[0], x[5], x[10], x[15]);
+        CHACHA_QR(x[1], x[6], x[11], x[12]);
+        CHACHA_QR(x[2], x[7], x[8],  x[13]);
+        CHACHA_QR(x[3], x[4], x[9],  x[14]);
+    }
+    for (int i = 0; i < 16; i++) {
+        out[i] = x[i] + in[i];
+    }
+}
+
+static void chacha20_xor(
+    const uint8_t key[32],
+    const uint8_t nonce[12],
+    uint32_t counter,
+    const uint8_t *in,
+    uint8_t *out,
+    size_t len
+) {
+    uint32_t state[16];
+    state[0]  = 0x61707865u;
+    state[1]  = 0x3320646eu;
+    state[2]  = 0x79622d32u;
+    state[3]  = 0x6b206574u;
+    for (int i = 0; i < 8; i++) state[4 + i] = rd_u32le(key + i * 4);
+    state[12] = counter;
+    state[13] = rd_u32le(nonce + 0);
+    state[14] = rd_u32le(nonce + 4);
+    state[15] = rd_u32le(nonce + 8);
+
+    uint32_t ks_words[16];
+    uint8_t ks[64];
+    size_t off = 0;
+    while (off < len) {
+        chacha20_block(ks_words, state);
+        state[12]++;
+        for (int i = 0; i < 16; i++) {
+            uint32_t w = ks_words[i];
+            ks[i * 4 + 0] = (uint8_t)(w & 0xFFu);
+            ks[i * 4 + 1] = (uint8_t)((w >> 8) & 0xFFu);
+            ks[i * 4 + 2] = (uint8_t)((w >> 16) & 0xFFu);
+            ks[i * 4 + 3] = (uint8_t)((w >> 24) & 0xFFu);
+        }
+        size_t chunk = (len - off < 64) ? (len - off) : 64;
+        for (size_t j = 0; j < chunk; j++) {
+            out[off + j] = in[off + j] ^ ks[j];
+        }
+        off += chunk;
+    }
+}
+
+/* Derive 256-bit ChaCha20 key from obfuscated native seed + packageName */
+static void derive_seal_key(uint8_t out_key[32], const char *pkg_name) {
+    static const uint8_t masked_seed[32] = {
+        0xC7, 0x91, 0x3B, 0x5E, 0xA2, 0x4D, 0x88, 0x19,
+        0x6F, 0xD3, 0x24, 0xB0, 0x51, 0xE8, 0x7A, 0x0C,
+        0x94, 0x3F, 0xC1, 0x62, 0x15, 0xAA, 0x47, 0xDF,
+        0x83, 0x29, 0xF6, 0x58, 0x0E, 0xB7, 0x64, 0x9D
+    };
+    for (int i = 0; i < 32; i++) {
+        out_key[i] = masked_seed[i] ^ (uint8_t)((i * 37 + 0x5A) & 0xFF);
+    }
+    if (pkg_name && *pkg_name) {
+        size_t plen = strlen(pkg_name);
+        for (size_t i = 0; i < plen; i++) {
+            uint8_t b = (uint8_t)pkg_name[i];
+            out_key[i & 31] ^= (uint8_t)((b + (uint8_t)(i * 13)) & 0xFF);
+            out_key[(i + 7) & 31] = (uint8_t)((out_key[(i + 7) & 31] + b * 31) & 0xFF);
+        }
+    }
+    /* Mix rounds (simple ARX avalanche matching Python patcher) */
+    for (int r = 0; r < 4; r++) {
+        for (int i = 0; i < 32; i++) {
+            uint8_t prev = out_key[(i + 31) & 31];
+            uint8_t next = out_key[(i + 1) & 31];
+            out_key[i] = (uint8_t)(((out_key[i] ^ prev) + next + (uint8_t)(r * 17 + i)) & 0xFF);
+        }
+    }
+}
+
+/* Locate an uncompressed (ZIP_STORED) entry directly in an mmap'd APK */
+static int find_zip_stored_entry(
+    const uint8_t *zip,
+    size_t zip_len,
+    const char *target_name,
+    const uint8_t **out_data,
+    size_t *out_len
+) {
+    if (!zip || zip_len < 22 || !target_name) return -1;
+    size_t target_len = strlen(target_name);
+    size_t max_search = (zip_len < 65557) ? zip_len : 65557;
+    size_t eocd_pos = (size_t)-1;
+
+    for (size_t back = 22; back <= max_search; back++) {
+        size_t pos = zip_len - back;
+        if (rd_u32le(zip + pos) == 0x06054b50u) {
+            uint32_t comment_len = rd_u16le(zip + pos + 20);
+            if (pos + 22 + comment_len == zip_len) {
+                eocd_pos = pos;
+                break;
+            }
+        }
+    }
+    if (eocd_pos == (size_t)-1) return -2;
+
+    uint32_t cd_entries = rd_u16le(zip + eocd_pos + 10);
+    uint32_t cd_size    = rd_u32le(zip + eocd_pos + 12);
+    uint32_t cd_offset  = rd_u32le(zip + eocd_pos + 16);
+    if ((size_t)cd_offset + (size_t)cd_size > zip_len) return -3;
+
+    size_t cur = cd_offset;
+    for (uint32_t i = 0; i < cd_entries && cur + 46 <= zip_len; i++) {
+        if (rd_u32le(zip + cur) != 0x02014b50u) break;
+        uint32_t method   = rd_u16le(zip + cur + 10);
+        uint32_t comp_sz  = rd_u32le(zip + cur + 20);
+        uint32_t uncomp   = rd_u32le(zip + cur + 24);
+        uint32_t name_len = rd_u16le(zip + cur + 28);
+        uint32_t extra_ln = rd_u16le(zip + cur + 30);
+        uint32_t cmt_len  = rd_u16le(zip + cur + 32);
+        uint32_t lfh_off  = rd_u32le(zip + cur + 42);
+
+        if (cur + 46 + name_len > zip_len) break;
+        if (name_len == target_len && memcmp(zip + cur + 46, target_name, target_len) == 0) {
+            if (method != 0) return -4; /* Must be ZIP_STORED */
+            if ((size_t)lfh_off + 30 > zip_len) return -5;
+            if (rd_u32le(zip + lfh_off) != 0x04034b50u) return -6;
+            uint32_t lfh_name  = rd_u16le(zip + lfh_off + 26);
+            uint32_t lfh_extra = rd_u16le(zip + lfh_off + 28);
+            size_t data_pos = (size_t)lfh_off + 30 + lfh_name + lfh_extra;
+            if (data_pos + (size_t)comp_sz > zip_len) return -7;
+            *out_data = zip + data_pos;
+            *out_len  = (size_t)uncomp;
+            return 0;
+        }
+        cur += 46 + name_len + extra_ln + cmt_len;
+    }
+    return -8;
+}
+
+typedef struct {
+    const uint8_t *seal_base;
+    size_t seal_len;
+    uint8_t key[32];
+    uint8_t master_nonce[12];
+    uint32_t flags;
+    uint32_t dex_index;
+    uint32_t uncomp_size;
+    uint32_t cipher_size;
+    uint32_t data_offset;
+    uint32_t expected_crc;
+    uint8_t *out_buf;
+    int status;
+} SealWorkerTask;
+
+static void *seal_worker_fn(void *arg) {
+    SealWorkerTask *t = (SealWorkerTask *)arg;
+    t->status = -1;
+    t->out_buf = NULL;
+
+    if ((size_t)t->data_offset + (size_t)t->cipher_size > t->seal_len || t->uncomp_size == 0 || t->uncomp_size > 128u * 1024u * 1024u) {
+        t->status = -2;
+        return NULL;
+    }
+
+    uint8_t nonce[12];
+    memcpy(nonce, t->master_nonce, 12);
+    uint32_t idx_mix = t->dex_index + 1u;
+    nonce[8]  ^= (uint8_t)(idx_mix & 0xFFu);
+    nonce[9]  ^= (uint8_t)((idx_mix >> 8) & 0xFFu);
+    nonce[10] ^= (uint8_t)((idx_mix >> 16) & 0xFFu);
+    nonce[11] ^= (uint8_t)((idx_mix >> 24) & 0xFFu);
+
+    const uint8_t *cipher_ptr = t->seal_base + t->data_offset;
+    uint8_t *decrypted = (uint8_t *)malloc(t->cipher_size);
+    if (!decrypted) {
+        t->status = -3;
+        return NULL;
+    }
+    chacha20_xor(t->key, nonce, 1u, cipher_ptr, decrypted, t->cipher_size);
+
+    uint8_t *plain = NULL;
+    if (t->flags & 1u) {
+        plain = (uint8_t *)malloc(t->uncomp_size);
+        if (!plain) {
+            free(decrypted);
+            t->status = -4;
+            return NULL;
+        }
+        uLongf dest_len = (uLongf)t->uncomp_size;
+        int zrc = uncompress(plain, &dest_len, decrypted, (uLong)t->cipher_size);
+        free(decrypted);
+        if (zrc != Z_OK || dest_len != (uLongf)t->uncomp_size) {
+            free(plain);
+            t->status = -5;
+            return NULL;
+        }
+    } else {
+        if (t->cipher_size != t->uncomp_size) {
+            free(decrypted);
+            t->status = -6;
+            return NULL;
+        }
+        plain = decrypted;
+    }
+
+    uint32_t actual_crc = (uint32_t)crc32(0L, plain, t->uncomp_size);
+    if (t->expected_crc != 0 && actual_crc != t->expected_crc) {
+        free(plain);
+        t->status = -7;
+        return NULL;
+    }
+
+    t->out_buf = plain;
+    t->status = 0;
+    return NULL;
+}
+
+static double monotonic_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1000000.0;
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_com_toolkitdev_security_SealAppComponentFactory_nativeUnsealFromApk(
+    JNIEnv *env,
+    jclass clazz,
+    jstring jApkPath,
+    jstring jPkgName,
+    jobjectArray jOutMeta
+) {
+    (void)clazz;
+    if (!jApkPath) return NULL;
+    double t0 = monotonic_ms();
+
+    const char *apk_path = (*env)->GetStringUTFChars(env, jApkPath, NULL);
+    const char *pkg_name = jPkgName ? (*env)->GetStringUTFChars(env, jPkgName, NULL) : NULL;
+    if (!apk_path) {
+        if (pkg_name) (*env)->ReleaseStringUTFChars(env, jPkgName, pkg_name);
+        return NULL;
+    }
+
+    int fd = open(apk_path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "AppSealing: open failed (%d) for %s", errno, apk_path);
+        (*env)->ReleaseStringUTFChars(env, jApkPath, apk_path);
+        if (pkg_name) (*env)->ReleaseStringUTFChars(env, jPkgName, pkg_name);
+        return NULL;
+    }
+
+    struct stat st;
+    if (fstat(fd, &st) != 0 || st.st_size < 64) {
+        close(fd);
+        (*env)->ReleaseStringUTFChars(env, jApkPath, apk_path);
+        if (pkg_name) (*env)->ReleaseStringUTFChars(env, jPkgName, pkg_name);
+        return NULL;
+    }
+
+    size_t file_size = (size_t)st.st_size;
+    const uint8_t *mapped = (const uint8_t *)mmap(NULL, file_size, PROT_READ, MAP_PRIVATE, fd, 0);
+    close(fd);
+    if (mapped == MAP_FAILED) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "AppSealing: mmap failed (%d)", errno);
+        (*env)->ReleaseStringUTFChars(env, jApkPath, apk_path);
+        if (pkg_name) (*env)->ReleaseStringUTFChars(env, jPkgName, pkg_name);
+        return NULL;
+    }
+
+    const uint8_t *seal = NULL;
+    size_t seal_len = 0;
+    int zrc = find_zip_stored_entry(mapped, file_size, "assets/tkd_seal.dat", &seal, &seal_len);
+    if (zrc != 0 || !seal || seal_len < 32) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "AppSealing: tkd_seal.dat not found in APK (rc=%d)", zrc);
+        munmap((void *)mapped, file_size);
+        (*env)->ReleaseStringUTFChars(env, jApkPath, apk_path);
+        if (pkg_name) (*env)->ReleaseStringUTFChars(env, jPkgName, pkg_name);
+        return NULL;
+    }
+
+    /* Validate header: TKDS (4) + version (2) + flags (2) + dex_count (4) + nonce (12) + meta_len (4) + rsv (4) */
+    if (memcmp(seal, "TKDS", 4) != 0) {
+        munmap((void *)mapped, file_size);
+        (*env)->ReleaseStringUTFChars(env, jApkPath, apk_path);
+        if (pkg_name) (*env)->ReleaseStringUTFChars(env, jPkgName, pkg_name);
+        return NULL;
+    }
+    uint32_t version   = rd_u16le(seal + 4);
+    uint32_t flags     = rd_u16le(seal + 6);
+    uint32_t dex_count = rd_u32le(seal + 8);
+    uint8_t master_nonce[12];
+    memcpy(master_nonce, seal + 12, 12);
+    uint32_t meta_len  = rd_u32le(seal + 24);
+
+    if (version != 1 || dex_count == 0 || dex_count > 64 || 32u + (size_t)meta_len + (size_t)dex_count * 16u > seal_len) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "AppSealing: invalid header (ver=%u count=%u meta=%u)", version, dex_count, meta_len);
+        munmap((void *)mapped, file_size);
+        (*env)->ReleaseStringUTFChars(env, jApkPath, apk_path);
+        if (pkg_name) (*env)->ReleaseStringUTFChars(env, jPkgName, pkg_name);
+        return NULL;
+    }
+
+    uint8_t key[32];
+    derive_seal_key(key, pkg_name);
+
+    /* Decrypt optional JSON metadata (original AppComponentFactory, etc.) */
+    if (meta_len > 0 && jOutMeta != NULL && (*env)->GetArrayLength(env, jOutMeta) > 0) {
+        char *meta_plain = (char *)malloc((size_t)meta_len + 1);
+        if (meta_plain) {
+            uint8_t meta_nonce[12];
+            memcpy(meta_nonce, master_nonce, 12);
+            meta_nonce[11] ^= 0xFFu;
+            chacha20_xor(key, meta_nonce, 1u, seal + 32, (uint8_t *)meta_plain, meta_len);
+            meta_plain[meta_len] = '\0';
+            jstring jMeta = (*env)->NewStringUTF(env, meta_plain);
+            if (jMeta) {
+                (*env)->SetObjectArrayElement(env, jOutMeta, 0, jMeta);
+                (*env)->DeleteLocalRef(env, jMeta);
+            }
+            free(meta_plain);
+        }
+    }
+
+    /* Prepare parallel worker tasks */
+    const uint8_t *dir_ptr = seal + 32 + meta_len;
+    SealWorkerTask *tasks = (SealWorkerTask *)calloc(dex_count, sizeof(SealWorkerTask));
+    pthread_t *threads = (pthread_t *)calloc(dex_count, sizeof(pthread_t));
+    if (!tasks || !threads) {
+        free(tasks);
+        free(threads);
+        munmap((void *)mapped, file_size);
+        (*env)->ReleaseStringUTFChars(env, jApkPath, apk_path);
+        if (pkg_name) (*env)->ReleaseStringUTFChars(env, jPkgName, pkg_name);
+        return NULL;
+    }
+
+    size_t total_plain_bytes = 0;
+    for (uint32_t i = 0; i < dex_count; i++) {
+        const uint8_t *ent = dir_ptr + i * 16;
+        tasks[i].seal_base    = seal;
+        tasks[i].seal_len     = seal_len;
+        memcpy(tasks[i].key, key, 32);
+        memcpy(tasks[i].master_nonce, master_nonce, 12);
+        tasks[i].flags        = flags;
+        tasks[i].dex_index    = i;
+        tasks[i].uncomp_size  = rd_u32le(ent + 0);
+        tasks[i].cipher_size  = rd_u32le(ent + 4);
+        tasks[i].data_offset  = rd_u32le(ent + 8);
+        tasks[i].expected_crc = rd_u32le(ent + 12);
+        total_plain_bytes    += tasks[i].uncomp_size;
+    }
+
+    /* Run all DEX unseals in parallel (1 thread per DEX; run last DEX on caller thread to save 1 spawn) */
+    uint32_t spawned = 0;
+    for (uint32_t i = 0; i + 1 < dex_count; i++) {
+        if (pthread_create(&threads[i], NULL, seal_worker_fn, &tasks[i]) == 0) {
+            spawned++;
+        } else {
+            seal_worker_fn(&tasks[i]);
+        }
+    }
+    seal_worker_fn(&tasks[dex_count - 1]);
+    for (uint32_t i = 0; i < spawned; i++) {
+        pthread_join(threads[i], NULL);
+    }
+
+    munmap((void *)mapped, file_size);
+    (*env)->ReleaseStringUTFChars(env, jApkPath, apk_path);
+    if (pkg_name) (*env)->ReleaseStringUTFChars(env, jPkgName, pkg_name);
+
+    int all_ok = 1;
+    for (uint32_t i = 0; i < dex_count; i++) {
+        if (tasks[i].status != 0 || !tasks[i].out_buf) {
+            __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "AppSealing: DEX #%u unseal failed (status=%d)", i, tasks[i].status);
+            all_ok = 0;
+        }
+    }
+
+    jobjectArray result = NULL;
+    if (all_ok) {
+        jclass bb_cls = (*env)->FindClass(env, "java/nio/ByteBuffer");
+        if (bb_cls) {
+            result = (*env)->NewObjectArray(env, (jsize)dex_count, bb_cls, NULL);
+            if (result) {
+                for (uint32_t i = 0; i < dex_count; i++) {
+                    jobject bb = (*env)->NewDirectByteBuffer(env, tasks[i].out_buf, (jlong)tasks[i].uncomp_size);
+                    if (bb) {
+                        (*env)->SetObjectArrayElement(env, result, (jsize)i, bb);
+                        (*env)->DeleteLocalRef(env, bb);
+                    } else {
+                        all_ok = 0;
+                    }
+                }
+            }
+            (*env)->DeleteLocalRef(env, bb_cls);
+        }
+    }
+
+    if (!all_ok) {
+        for (uint32_t i = 0; i < dex_count; i++) {
+            free(tasks[i].out_buf);
+        }
+        result = NULL;
+    } else {
+        double elapsed = monotonic_ms() - t0;
+        __android_log_print(
+            ANDROID_LOG_INFO,
+            LOG_TAG,
+            "AppSealing: unsealed %u DEX(s) (%.2f MB) in %.1f ms (parallel native ChaCha20+zlib)",
+            dex_count,
+            (double)total_plain_bytes / (1024.0 * 1024.0),
+            elapsed
+        );
+    }
+
+    free(tasks);
+    free(threads);
+    return result;
+}
+
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void)reserved;
     JNIEnv *env = NULL;
@@ -1510,6 +1968,17 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
         };
         (*env)->RegisterNatives(env, cls, methods, (jint)(sizeof(methods) / sizeof(methods[0])));
         (*env)->DeleteLocalRef(env, cls);
+    } else {
+        (*env)->ExceptionClear(env);
+    }
+
+    jclass sealCls = (*env)->FindClass(env, "com/toolkitdev/security/SealAppComponentFactory");
+    if (sealCls != NULL) {
+        static const JNINativeMethod sealMethods[] = {
+            { "nativeUnsealFromApk", "(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)[Ljava/nio/ByteBuffer;", (void *)Java_com_toolkitdev_security_SealAppComponentFactory_nativeUnsealFromApk }
+        };
+        (*env)->RegisterNatives(env, sealCls, sealMethods, (jint)(sizeof(sealMethods) / sizeof(sealMethods[0])));
+        (*env)->DeleteLocalRef(env, sealCls);
     } else {
         (*env)->ExceptionClear(env);
     }

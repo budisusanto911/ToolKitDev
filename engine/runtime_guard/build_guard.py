@@ -122,7 +122,7 @@ def build_native():
             cc,
             "-shared",
             "-fPIC",
-            "-O2",
+            "-O3",
             "-Wall",
             "-Wextra",
             "-fvisibility=hidden",
@@ -135,7 +135,7 @@ def build_native():
         if is_64bit:
             # 16KB ELF segment alignment for Android 15+ 16KB page-size devices
             cmd.append("-Wl,-z,max-page-size=16384")
-        cmd += [NATIVE_SRC, "-llog", "-o", out_so]
+        cmd += [NATIVE_SRC, "-llog", "-lz", "-o", out_so]
 
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0:

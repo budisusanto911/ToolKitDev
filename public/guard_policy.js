@@ -41,6 +41,7 @@
     $("gpDeploy").value = cfg.deployment_mode || "on_device";
     $("gpCooldown").value = cfg.scan_cooldown_ms || 60000;
     $("gpPerf").checked = cfg.perf_monitor_enabled !== false;
+    if ($("gpAppSealing")) $("gpAppSealing").checked = cfg.app_sealing !== false;
     $("gpRemoteUrl").value = cfg.remote_policy_url || "";
     $("gpTelemetryUrl").value = cfg.telemetry_url || "";
     $("gpWlDevices").value = (cfg.whitelist_device_hashes || []).join("\n");
@@ -55,6 +56,7 @@
       deployment_mode: $("gpDeploy").value,
       scan_cooldown_ms: parseInt($("gpCooldown").value, 10) || 60000,
       perf_monitor_enabled: $("gpPerf").checked,
+      app_sealing: $("gpAppSealing") ? $("gpAppSealing").checked : true,
       remote_policy_url: $("gpRemoteUrl").value.trim(),
       telemetry_url: $("gpTelemetryUrl").value.trim(),
       whitelist_device_hashes: lines($("gpWlDevices").value),

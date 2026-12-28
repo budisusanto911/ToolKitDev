@@ -97,6 +97,7 @@ def save_guard_config(cfg: dict) -> dict:
     merged["deployment_mode"] = normalized["deployment_mode"]
     merged["scan_cooldown_ms"] = normalized["scan_cooldown_ms"]
     merged["perf_monitor_enabled"] = normalized["perf_monitor_enabled"]
+    merged["app_sealing"] = normalized["app_sealing"]
     merged["whitelist_device_hashes"] = normalized["whitelist_device_hashes"]
     merged["whitelist_user_ids"] = normalized["whitelist_user_ids"]
     merged["remote_policy_url"] = str(cfg.get("remote_policy_url") or "").strip() if isinstance(cfg, dict) else ""

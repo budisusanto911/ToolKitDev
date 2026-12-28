@@ -17,6 +17,8 @@ import os
 import re
 import glob
 import json
+import zlib
+import struct
 import shutil
 import zipfile
 import tempfile
@@ -1401,6 +1403,7 @@ DEFAULT_GUARD_CONFIG: Dict[str, Any] = {
     "scan_cooldown_ms": 60000,
     "perf_monitor_enabled": True,
     "check_tee_attestation": True,
+    "app_sealing": True,
     "toggles": {
         "block_root": True,
         "block_root_mount": True,
@@ -1487,9 +1490,10 @@ def build_guard_config_payload(guard_config: Optional[Dict[str, Any]] = None) ->
     telemetry_url = str(cfg.get("telemetry_url") or "").strip()
 
     return {
-        "version": "3.0",
+        "version": "3.1",
         "policy_mask": policy_mask,
         "check_tee_attestation": bool(cfg.get("check_tee_attestation", toggles.get("block_bootloader_tee", True))),
+        "app_sealing": bool(cfg.get("app_sealing", DEFAULT_GUARD_CONFIG["app_sealing"])),
         "mode": mode,
         "deployment_mode": deployment_mode,
         "scan_cooldown_ms": cooldown,
@@ -1501,6 +1505,156 @@ def build_guard_config_payload(guard_config: Optional[Dict[str, Any]] = None) ->
         "telemetry_url": telemetry_url,
         "toggles": toggles,
     }
+
+
+def _derive_seal_key(pkg_name: str) -> bytes:
+    """Derive 256-bit ChaCha20 key matching native tkdguard.c derive_seal_key() bit-for-bit."""
+    masked_seed = [
+        0xC7, 0x91, 0x3B, 0x5E, 0xA2, 0x4D, 0x88, 0x19,
+        0x6F, 0xD3, 0x24, 0xB0, 0x51, 0xE8, 0x7A, 0x0C,
+        0x94, 0x3F, 0xC1, 0x62, 0x15, 0xAA, 0x47, 0xDF,
+        0x83, 0x29, 0xF6, 0x58, 0x0E, 0xB7, 0x64, 0x9D,
+    ]
+    key = [(masked_seed[i] ^ ((i * 37 + 0x5A) & 0xFF)) for i in range(32)]
+    if pkg_name:
+        for i, b in enumerate(pkg_name.encode("utf-8")):
+            key[i & 31] ^= (b + ((i * 13) & 0xFF)) & 0xFF
+            key[(i + 7) & 31] = (key[(i + 7) & 31] + b * 31) & 0xFF
+    for r in range(4):
+        for i in range(32):
+            prev_b = key[(i + 31) & 31]
+            next_b = key[(i + 1) & 31]
+            key[i] = ((key[i] ^ prev_b) + next_b + ((r * 17 + i) & 0xFF)) & 0xFF
+    return bytes(key)
+
+
+def _chacha20_xor(key: bytes, nonce: bytes, counter: int, data: bytes) -> bytes:
+    """RFC 8439 ChaCha20 XOR stream cipher matching native tkdguard.c bit-for-bit."""
+    M32 = 0xFFFFFFFF
+    k_words = struct.unpack("<8I", key)
+    n_words = struct.unpack("<3I", nonce)
+    base = [
+        0x61707865, 0x3320646E, 0x79622D32, 0x6B206574,
+        k_words[0], k_words[1], k_words[2], k_words[3],
+        k_words[4], k_words[5], k_words[6], k_words[7],
+        counter & M32, n_words[0], n_words[1], n_words[2],
+    ]
+    out = bytearray(len(data))
+    mv = memoryview(data)
+    pack16 = struct.Struct("<16I").pack
+    from_bytes = int.from_bytes
+    off = 0
+    total = len(data)
+    ctr = counter & M32
+
+    while off < total:
+        x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15 = (
+            base[0], base[1], base[2], base[3],
+            base[4], base[5], base[6], base[7],
+            base[8], base[9], base[10], base[11],
+            ctr, base[13], base[14], base[15],
+        )
+        for _ in range(10):
+            # Column rounds
+            x0 = (x0 + x4) & M32; x12 ^= x0; x12 = ((x12 << 16) | (x12 >> 16)) & M32
+            x8 = (x8 + x12) & M32; x4 ^= x8; x4 = ((x4 << 12) | (x4 >> 20)) & M32
+            x0 = (x0 + x4) & M32; x12 ^= x0; x12 = ((x12 << 8) | (x12 >> 24)) & M32
+            x8 = (x8 + x12) & M32; x4 ^= x8; x4 = ((x4 << 7) | (x4 >> 25)) & M32
+
+            x1 = (x1 + x5) & M32; x13 ^= x1; x13 = ((x13 << 16) | (x13 >> 16)) & M32
+            x9 = (x9 + x13) & M32; x5 ^= x9; x5 = ((x5 << 12) | (x5 >> 20)) & M32
+            x1 = (x1 + x5) & M32; x13 ^= x1; x13 = ((x13 << 8) | (x13 >> 24)) & M32
+            x9 = (x9 + x13) & M32; x5 ^= x9; x5 = ((x5 << 7) | (x5 >> 25)) & M32
+
+            x2 = (x2 + x6) & M32; x14 ^= x2; x14 = ((x14 << 16) | (x14 >> 16)) & M32
+            x10 = (x10 + x14) & M32; x6 ^= x10; x6 = ((x6 << 12) | (x6 >> 20)) & M32
+            x2 = (x2 + x6) & M32; x14 ^= x2; x14 = ((x14 << 8) | (x14 >> 24)) & M32
+            x10 = (x10 + x14) & M32; x6 ^= x10; x6 = ((x6 << 7) | (x6 >> 25)) & M32
+
+            x3 = (x3 + x7) & M32; x15 ^= x3; x15 = ((x15 << 16) | (x15 >> 16)) & M32
+            x11 = (x11 + x15) & M32; x7 ^= x11; x7 = ((x7 << 12) | (x7 >> 20)) & M32
+            x3 = (x3 + x7) & M32; x15 ^= x3; x15 = ((x15 << 8) | (x15 >> 24)) & M32
+            x11 = (x11 + x15) & M32; x7 ^= x11; x7 = ((x7 << 7) | (x7 >> 25)) & M32
+
+            # Diagonal rounds
+            x0 = (x0 + x5) & M32; x15 ^= x0; x15 = ((x15 << 16) | (x15 >> 16)) & M32
+            x10 = (x10 + x15) & M32; x5 ^= x10; x5 = ((x5 << 12) | (x5 >> 20)) & M32
+            x0 = (x0 + x5) & M32; x15 ^= x0; x15 = ((x15 << 8) | (x15 >> 24)) & M32
+            x10 = (x10 + x15) & M32; x5 ^= x10; x5 = ((x5 << 7) | (x5 >> 25)) & M32
+
+            x1 = (x1 + x6) & M32; x12 ^= x1; x12 = ((x12 << 16) | (x12 >> 16)) & M32
+            x11 = (x11 + x12) & M32; x6 ^= x11; x6 = ((x6 << 12) | (x6 >> 20)) & M32
+            x1 = (x1 + x6) & M32; x12 ^= x1; x12 = ((x12 << 8) | (x12 >> 24)) & M32
+            x11 = (x11 + x12) & M32; x6 ^= x11; x6 = ((x6 << 7) | (x6 >> 25)) & M32
+
+            x2 = (x2 + x7) & M32; x13 ^= x2; x13 = ((x13 << 16) | (x13 >> 16)) & M32
+            x8 = (x8 + x13) & M32; x7 ^= x8; x7 = ((x7 << 12) | (x7 >> 20)) & M32
+            x2 = (x2 + x7) & M32; x13 ^= x2; x13 = ((x13 << 8) | (x13 >> 24)) & M32
+            x8 = (x8 + x13) & M32; x7 ^= x8; x7 = ((x7 << 7) | (x7 >> 25)) & M32
+
+            x3 = (x3 + x4) & M32; x14 ^= x3; x14 = ((x14 << 16) | (x14 >> 16)) & M32
+            x9 = (x9 + x14) & M32; x4 ^= x9; x4 = ((x4 << 12) | (x4 >> 20)) & M32
+            x3 = (x3 + x4) & M32; x14 ^= x3; x14 = ((x14 << 8) | (x14 >> 24)) & M32
+            x9 = (x9 + x14) & M32; x4 ^= x9; x4 = ((x4 << 7) | (x4 >> 25)) & M32
+
+        ks = pack16(
+            (x0 + base[0]) & M32, (x1 + base[1]) & M32, (x2 + base[2]) & M32, (x3 + base[3]) & M32,
+            (x4 + base[4]) & M32, (x5 + base[5]) & M32, (x6 + base[6]) & M32, (x7 + base[7]) & M32,
+            (x8 + base[8]) & M32, (x9 + base[9]) & M32, (x10 + base[10]) & M32, (x11 + base[11]) & M32,
+            (x12 + ctr) & M32, (x13 + base[13]) & M32, (x14 + base[14]) & M32, (x15 + base[15]) & M32,
+        )
+        ctr = (ctr + 1) & M32
+        chunk_len = min(64, total - off)
+        b_in = from_bytes(mv[off:off + chunk_len], "little")
+        b_ks = from_bytes(ks[:chunk_len], "little")
+        out[off:off + chunk_len] = (b_in ^ b_ks).to_bytes(chunk_len, "little")
+        off += chunk_len
+
+    return bytes(out)
+
+
+def build_tkd_seal_dat(dex_blobs: List[bytes], pkg_name: str, orig_factory: str = "") -> bytes:
+    """Compress (zlib level 6) and ChaCha20-encrypt all original DEX files into TKDS v1 container."""
+    key = _derive_seal_key(pkg_name)
+    master_nonce = os.urandom(12)
+    meta_json = json.dumps({"factory": orig_factory or ""}, separators=(",", ":")).encode("utf-8")
+    meta_nonce = bytearray(master_nonce)
+    meta_nonce[11] ^= 0xFF
+    meta_cipher = _chacha20_xor(key, bytes(meta_nonce), 1, meta_json)
+
+    dex_count = len(dex_blobs)
+    header_size = 32
+    dir_size = dex_count * 16
+    data_cursor = header_size + len(meta_cipher) + dir_size
+
+    dir_entries = bytearray()
+    encrypted_blocks: List[bytes] = []
+
+    for idx, plain_dex in enumerate(dex_blobs):
+        crc = zlib.crc32(plain_dex) & 0xFFFFFFFF
+        comp = zlib.compress(plain_dex, level=6)
+        nonce = bytearray(master_nonce)
+        mix = idx + 1
+        nonce[8] ^= mix & 0xFF
+        nonce[9] ^= (mix >> 8) & 0xFF
+        nonce[10] ^= (mix >> 16) & 0xFF
+        nonce[11] ^= (mix >> 24) & 0xFF
+        cipher = _chacha20_xor(key, bytes(nonce), 1, comp)
+        dir_entries.extend(struct.pack("<4I", len(plain_dex), len(cipher), data_cursor, crc))
+        encrypted_blocks.append(cipher)
+        data_cursor += len(cipher)
+
+    header = struct.pack(
+        "<4sHHI12sII",
+        b"TKDS",
+        1,          # version = 1
+        1,          # flags bit 0 = zlib compressed
+        dex_count,
+        master_nonce,
+        len(meta_cipher),
+        0,
+    )
+    return header + meta_cipher + bytes(dir_entries) + b"".join(encrypted_blocks)
 
 
 def infer_fix_id_from_title(title: str) -> Optional[str]:
@@ -2212,6 +2366,98 @@ class ApkPatcher:
                     zout.writestr(zi, dex_bytes, compress_type=zipfile.ZIP_DEFLATED)
         return stripped_count
 
+    def _apply_app_sealing_to_apk(self, src_apk: str, dst_apk: str, seal_cfg: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Pack all host classes*.dex into encrypted assets/tkd_seal.dat (ZIP_STORED for zero-copy mmap)
+        and replace APK DEX entries with only the tiny stub guard.dex (~50 KB).
+        Preserves existing assets/tkd_seal.dat if re-patching an already-sealed APK.
+        """
+        already_sealed = bool(seal_cfg.get("already_sealed"))
+        pkg_name = str(seal_cfg.get("package") or "")
+        orig_factory = str(seal_cfg.get("orig_factory") or "")
+        extra_dex_name = (getattr(self, "_injected_raw_dex", None) or (None, None))[0]
+
+        with open(RUNTIME_GUARD_PREBUILT_DEX, "rb") as gfp:
+            stub_dex_bytes = gfp.read()
+
+        dex_re = re.compile(r"^classes(\d*)\.dex$")
+        with zipfile.ZipFile(src_apk, "r") as zin:
+            all_items = zin.infolist()
+            has_existing_seal = any(it.filename == "assets/tkd_seal.dat" for it in all_items)
+
+            dex_entries: List[Tuple[int, str, bytes]] = []
+            if not (already_sealed and has_existing_seal):
+                for it in all_items:
+                    m = dex_re.match(it.filename)
+                    if not m:
+                        continue
+                    idx = 1 if m.group(1) == "" else int(m.group(1))
+                    raw_dex = zin.read(it.filename)
+                    # Skip standalone RuntimeGuard DEX if it was injected alongside original DEXs
+                    if extra_dex_name and it.filename == extra_dex_name:
+                        continue
+                    if (
+                        len(raw_dex) < 250_000
+                        and b"Lcom/toolkitdev/security/SealAppComponentFactory;" in raw_dex
+                        and b"Lcom/toolkitdev/security/RuntimeGuard;" in raw_dex
+                    ):
+                        continue
+                    dex_entries.append((idx, it.filename, raw_dex))
+
+            dex_entries.sort(key=lambda x: x[0])
+
+            if dex_entries:
+                orig_blobs = [b for _, _, b in dex_entries]
+                total_orig_bytes = sum(len(b) for b in orig_blobs)
+                seal_bytes = build_tkd_seal_dat(orig_blobs, pkg_name, orig_factory)
+                sealed_count = len(orig_blobs)
+                reused_existing = False
+            elif has_existing_seal:
+                seal_bytes = zin.read("assets/tkd_seal.dat")
+                total_orig_bytes = len(seal_bytes)
+                sealed_count = 0
+                reused_existing = True
+            else:
+                # Nothing to seal; copy unmodified
+                shutil.copy2(src_apk, dst_apk)
+                return {"sealed": False}
+
+            with zipfile.ZipFile(dst_apk, "w") as zout:
+                for it in all_items:
+                    name = it.filename
+                    if dex_re.match(name):
+                        continue
+                    if name == "assets/tkd_seal.dat":
+                        continue
+                    # Drop stale ART baseline profiles referencing old plaintext DEX checksums
+                    if name.startswith("assets/dexopt/baseline.prof"):
+                        continue
+                    data = zin.read(name)
+                    ctype = zipfile.ZIP_STORED if name.endswith(".so") else it.compress_type
+                    zi = zipfile.ZipInfo(filename=name, date_time=it.date_time)
+                    zi.compress_type = ctype
+                    zi.external_attr = it.external_attr
+                    zout.writestr(zi, data, compress_type=ctype)
+
+                # Write tiny stub classes.dex (RuntimeGuard + SealAppComponentFactory only)
+                zi_dex = zipfile.ZipInfo(filename="classes.dex", date_time=(2025, 1, 1, 0, 0, 0))
+                zi_dex.compress_type = zipfile.ZIP_DEFLATED
+                zout.writestr(zi_dex, stub_dex_bytes, compress_type=zipfile.ZIP_DEFLATED)
+
+                # Write encrypted DEX vault as ZIP_STORED (zero-copy mmap in libtkdguard.so!)
+                zi_seal = zipfile.ZipInfo(filename="assets/tkd_seal.dat", date_time=(2025, 1, 1, 0, 0, 0))
+                zi_seal.compress_type = zipfile.ZIP_STORED
+                zout.writestr(zi_seal, seal_bytes, compress_type=zipfile.ZIP_STORED)
+
+        return {
+            "sealed": True,
+            "reused_existing": reused_existing,
+            "dex_count": sealed_count,
+            "orig_bytes": total_orig_bytes,
+            "seal_bytes": len(seal_bytes),
+            "stub_bytes": len(stub_dex_bytes),
+        }
+
     def _inject_runtime_guard(
         self,
         decode_dir: str,
@@ -2226,6 +2472,9 @@ class ApkPatcher:
         """
         applied: List[Dict[str, Any]] = []
         self._injected_raw_dex = None
+        self._seal_config = None
+        guard_payload_pre = build_guard_config_payload(guard_config)
+        want_app_sealing = bool(guard_payload_pre.get("app_sealing", True)) and os.path.isfile(RUNTIME_GUARD_PREBUILT_DEX)
 
         # 1. Detect Zero-Touch Raw-DEX mode (apktool d -s) vs Full-Smali mode
         existing_smali = [
@@ -2431,6 +2680,26 @@ class ApkPatcher:
                         self._log("PATCH", f"Registered Zero-Touch {prov_cls} in AndroidManifest.xml")
                     else:
                         hooked_targets.append(f"{prov_cls} [already registered]")
+
+                    # AppSealing: install SealAppComponentFactory in AndroidManifest.xml (API 28+)
+                    if want_app_sealing:
+                        seal_factory_cls = "com.toolkitdev.security.SealAppComponentFactory"
+                        orig_factory = app_elem.get(f"{ANDROID_ATTR}appComponentFactory", "")
+                        already_sealed = os.path.isfile(os.path.join(decode_dir, "assets", "tkd_seal.dat"))
+                        if orig_factory != seal_factory_cls:
+                            app_elem.set(f"{ANDROID_ATTR}appComponentFactory", seal_factory_cls)
+                            manifest_dirty = True
+                        self._seal_config = {
+                            "enabled": True,
+                            "already_sealed": already_sealed,
+                            "package": pkg,
+                            "orig_factory": "" if orig_factory == seal_factory_cls else orig_factory,
+                        }
+                        hooked_targets.append(f"{seal_factory_cls} (AppSealing DEX Vault)")
+                        self._log(
+                            "PATCH",
+                            f"Configured AppSealing entry {seal_factory_cls} (delegates to: {orig_factory or 'default'})",
+                        )
 
                 if manifest_dirty:
                     tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
@@ -2821,6 +3090,34 @@ class ApkPatcher:
                             })
                     except Exception:
                         pass
+
+                # 6c. Apply AppSealing DEX Vault (encrypt all original classes*.dex into assets/tkd_seal.dat)
+                if getattr(self, "_seal_config", None) and self._seal_config.get("enabled"):
+                    sealed_apk = os.path.join(work_dir, "sealed.apk")
+                    try:
+                        seal_res = self._apply_app_sealing_to_apk(rebuilt_apk, sealed_apk, self._seal_config)
+                        if seal_res.get("sealed"):
+                            rebuilt_apk = sealed_apk
+                            if seal_res.get("reused_existing"):
+                                detail = (
+                                    f"Preserved existing AppSealing DEX Vault assets/tkd_seal.dat "
+                                    f"({seal_res['seal_bytes'] / (1024 * 1024):.2f} MB) with updated {seal_res['stub_bytes'] // 1024} KB stub classes.dex."
+                                )
+                            else:
+                                detail = (
+                                    f"Encrypted {seal_res['dex_count']} original DEX file(s) "
+                                    f"({seal_res['orig_bytes'] / (1024 * 1024):.2f} MB -> {seal_res['seal_bytes'] / (1024 * 1024):.2f} MB ChaCha20+zlib) "
+                                    f"into zero-copy assets/tkd_seal.dat; APK now exposes only {seal_res['stub_bytes'] // 1024} KB stub classes.dex."
+                                )
+                            patches_applied.append({
+                                "fix_id": "app_sealing",
+                                "status": "patched",
+                                "file": "classes.dex -> assets/tkd_seal.dat",
+                                "detail": detail,
+                            })
+                            self._log("OK", f"AppSealing: {detail}")
+                    except Exception as seal_exc:
+                        self._log("WARN", f"AppSealing step skipped: {seal_exc}")
 
             # 7. Zipalign (prefer 16KB page alignment for Android 15+ .so compatibility, fallback to 4KB)
             zipalign_bin, supports_16kb = self._find_best_zipalign()
