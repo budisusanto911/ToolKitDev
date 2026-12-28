@@ -757,7 +757,7 @@
       <section class="slide active" data-title="ToolKitDev &amp; RuntimeGuard — Ringkasan Platform">
         <div class="slide-top">
           <span class="pill-badge">PLATFORM KEAMANAN &amp; DEVSECOPS TERPADU</span>
-          <span class="slide-counter">01 / 14</span>
+          <span class="slide-counter">01 / 15</span>
         </div>
 
         <h1 class="slide-title hero">ToolKitDev &amp; RuntimeGuard</h1>
@@ -816,7 +816,7 @@
       <section class="slide" data-title="Fungsi Semua Menu Web Dashboard (Bagian 1: Audit &amp; Mobile)">
         <div class="slide-top">
           <span class="pill-badge">01 • FUNGSI SEMUA MENU WEB (BAGIAN 1 DARI 2)</span>
-          <span class="slide-counter">02 / 14</span>
+          <span class="slide-counter">02 / 15</span>
         </div>
 
         <h2 class="slide-title">Fungsi Setiap Menu di Web Dashboard — Analisis Kode &amp; Mobile</h2>
@@ -893,7 +893,7 @@
       <section class="slide" data-title="Fungsi Semua Menu Web Dashboard (Bagian 2: AI, SecOps &amp; Guard)">
         <div class="slide-top">
           <span class="pill-badge">02 • FUNGSI SEMUA MENU WEB (BAGIAN 2 DARI 2)</span>
-          <span class="slide-counter">03 / 14</span>
+          <span class="slide-counter">03 / 15</span>
         </div>
 
         <h2 class="slide-title">Fungsi Setiap Menu — Konteks AI, SecOps, Guard Policy &amp; Tools Global</h2>
@@ -966,7 +966,7 @@
       <section class="slide" data-title="Alur Penggunaan Web Dashboard (4 Langkah)">
         <div class="slide-top">
           <span class="pill-badge">03 • CARA PAKAI WEB DASHBOARD</span>
-          <span class="slide-counter">04 / 14</span>
+          <span class="slide-counter">04 / 15</span>
         </div>
 
         <h2 class="slide-title">Alur Penggunaan End-to-End dari Web (Zero-Dashboard Friction)</h2>
@@ -1026,7 +1026,7 @@
       <section class="slide" data-title="Bahasa Pemrograman &amp; Teknologi yang Digunakan">
         <div class="slide-top">
           <span class="pill-badge">04 • BAHASA PEMROGRAMAN &amp; TECH STACK</span>
-          <span class="slide-counter">05 / 14</span>
+          <span class="slide-counter">05 / 15</span>
         </div>
 
         <h2 class="slide-title">Di Web &amp; Platform Ini Pakai Bahasa Apa Saja?</h2>
@@ -1090,7 +1090,7 @@
       <section class="slide" data-title="Kenapa Memilih Python &amp; Vanilla Web? (Justifikasi Arsitektur)">
         <div class="slide-top">
           <span class="pill-badge">05 • ALASAN PEMILIHAN BAHASA (WEB &amp; BACKEND)</span>
-          <span class="slide-counter">06 / 14</span>
+          <span class="slide-counter">06 / 15</span>
         </div>
 
         <h2 class="slide-title">Kenapa Pakai Python 3 &amp; Vanilla HTML/CSS/JS? (Bukan React / Node / Java)</h2>
@@ -1135,7 +1135,7 @@
       <section class="slide" data-title="Kenapa RuntimeGuard Pakai C (NDK Syscall) &amp; Java/DEX?">
         <div class="slide-top">
           <span class="pill-badge">06 • ALASAN PEMILIHAN BAHASA (ANDROID RUNTIMEGUARD)</span>
-          <span class="slide-counter">07 / 14</span>
+          <span class="slide-counter">07 / 15</span>
         </div>
 
         <h2 class="slide-title">Kenapa Perisai HP Pakai Bahasa C (Raw Syscall) &amp; Prebuilt DEX?</h2>
@@ -1180,7 +1180,7 @@
       <section class="slide" data-title="Mekanisme Auto-Patch APK &amp; Pembungkusan RuntimeGuard">
         <div class="slide-top">
           <span class="pill-badge">07 • AUTO-PATCH &amp; PEMBUNGKUSAN APK</span>
-          <span class="slide-counter">08 / 14</span>
+          <span class="slide-counter">08 / 15</span>
         </div>
 
         <h2 class="slide-title">Bagaimana APK Diperbaiki &amp; Dibungkus Secara Otomatis?</h2>
@@ -1206,10 +1206,10 @@
               <div class="card-kicker">LAPIS 2 • BYTECODE &amp; RESOURCE</div>
               <div class="card-title">Hardening Kode &amp; Rahasia</div>
               <ul class="b-list">
-                <li>Meng-upgrade algoritma kriptografi lemah (<strong>Blowfish / DES / ECB → AES/GCM</strong>).</li>
-                <li>Meredaksi <strong>Hardcoded Secrets &amp; API Keys</strong> yang tertinggal di bytecode/resource.</li>
+                <li>Meng-upgrade algoritma kriptografi lemah (<strong>Blowfish / DES / ECB → AES/GCM</strong>) — tersedia on-demand.</li>
+                <li>Meredaksi <strong>Hardcoded Secrets &amp; API Keys</strong> di <span class="inline-code">strings.xml</span> &amp; <span class="inline-code">smali</span> — tersedia on-demand.</li>
                 <li>Menetralisasi endpoint staging &amp; actuator yang bocor ke produksi.</li>
-                <li>Meratakan &amp; mengaburkan jalur struktur resource (<span class="inline-code">aapt2</span> + strip metadata) untuk mempersulit reverse engineering.</li>
+                <li>Meratakan &amp; mengaburkan jalur <span class="inline-code">res/</span> (<span class="inline-code">aapt2 --shorten-resource-paths</span>) + membersihkan <strong>150+ file metadata build/SDK</strong> (<span class="inline-code">DebugProbesKt.bin</span>, <span class="inline-code">*.proto</span>, <span class="inline-code">META-INF/*.version</span>, SDK <span class="inline-code">*.properties</span>).</li>
               </ul>
             </div>
 
@@ -1226,18 +1226,64 @@
           </div>
 
           <div class="callout-box">
-            <strong>Analogi Sederhana:</strong> Proses Auto-Patch bekerja seperti <em>"renovasi + pemasangan brankas &amp; satpam otomatis"</em> — pintu belakang yang lupa dikunci ditutup, kebocoran rahasia disegel, satpam native (C) ditanam di dalam, lalu paket disegel ulang secara resmi agar langsung siap diinstal.
+            <strong>Analogi Sederhana:</strong> Proses Auto-Patch bekerja seperti <em>"renovasi + pemasangan brankas &amp; satpam otomatis"</em> — pintu belakang yang lupa dikunci ditutup, struktur <span class="inline-code">res/</span> di-obfuscate &amp; metadata dibersihkan, satpam native (C) ditanam di dalam, lalu paket disegel ulang secara resmi agar langsung siap diinstal.
           </div>
         </div>
       </section>
 
       <!-- =========================================================
-           SLIDE 09: OFFLINE-FIRST VS HYBRID & ALUR RUNTIME DI HP
+           SLIDE 09: KENAPA AUTO-PATCH TIDAK LANGSUNG 100% (RUNTIME-SAFE)
+      ========================================================== -->
+      <section class="slide" data-title="Kenapa Auto-Patch Tidak Langsung 100%? (Mode Runtime-Safe vs 100%)">
+        <div class="slide-top">
+          <span class="pill-badge">08 • RUNTIME-SAFE VS SKOR 100%</span>
+          <span class="slide-counter">09 / 15</span>
+        </div>
+
+        <h2 class="slide-title">Kenapa "Tutup Semua Celah Otomatis" Tidak Langsung 100 / 100?</h2>
+        <p class="slide-subtitle">
+          Bisa mencapai <strong>100 / 100</strong>, tetapi tombol batch <em>Tutup Semua</em> sengaja menggunakan prinsip <strong>Mode Runtime-Safe (Anti Force Close)</strong> agar aplikasi tetap stabil dijalankan di HP pengguna:
+        </p>
+
+        <div class="slide-body">
+          <div class="grid-2" style="flex:1;">
+            <div class="card c-amber">
+              <div class="card-kicker">KENAPA DILEWATI SAAT BATCH "TUTUP SEMUA"?</div>
+              <div class="card-title">Risiko Jika Secret &amp; Crypto Ditimpa Paksa di Binary</div>
+              <ul class="b-list">
+                <li><strong>Firebase / Google API Key (<span class="inline-code">AIza...</span> di <span class="inline-code">resources.arsc</span>):</strong> Jika langsung diganti teks <span class="inline-code">REDACTED</span> di APK, fitur Firebase, Push Notification (FCM), &amp; Google Maps akan gagal autentikasi saat app dipakai.</li>
+                <li><strong>Private Key (<span class="inline-code">-----BEGIN PRIVATE KEY-----</span> di <span class="inline-code">classes.dex</span>):</strong> Jika ditimpa di bytecode tanpa memindahkan logika pemanggilnya, modul enkripsi/signing berisiko <strong>Force Close (crash)</strong> saat membaca key.</li>
+                <li><strong>Weak Crypto (<span class="inline-code">Blowfish/ECB → AES/GCM</span>):</strong> Mengubah algoritma client tanpa sinkronisasi server backend dapat membuat dekripsi API gagal.</li>
+                <li><strong>Hasil Mode Runtime-Safe:</strong> Hanya menutup celah yang dijamin <strong>0% bikin crash</strong> (Manifest, Debug/Sensitive Activity, Dangerous Permissions, NetSec, Obfuscate <span class="inline-code">res/</span>, Strip Metadata, &amp; RuntimeGuard).</li>
+              </ul>
+            </div>
+
+            <div class="card c-emerald">
+              <div class="card-kicker">SOLUSI MENCAPAI SKOR 100 / 100</div>
+              <div class="card-title">2 Jalur Menuju Skor 100% Sesuai Kebutuhan</div>
+              <ul class="b-list">
+                <li><strong>1. Jalur Audit / Demo 100/100 (Langsung dari Web):</strong> Setelah <em>Tutup Semua Celah Otomatis</em>, klik tombol khusus <strong>⚡ Redaksi Semua Secret Otomatis</strong> → seluruh secret di <span class="inline-code">strings.xml</span> &amp; <span class="inline-code">smali</span> diredaksi dan skor langsung naik ke <strong>100 / 100 (0 Temuan)</strong>. <em>(Cocok untuk verifikasi audit; wajib dites ulang di HP)</em>.</li>
+                <li><strong>2. Jalur Produksi 100/100 &amp; Anti-Crash (Best Practice):</strong>
+                  Pindahkan <strong>Private Key</strong> ke <strong>server backend</strong> di source code asli (bukan disimpan di APK client).</li>
+                <li><strong>Pengamanan Firebase API Key (<span class="inline-code">AIza...</span>):</strong> Di Android, key dari <span class="inline-code">google-services.json</span> adalah <em>client identifier</em> — kunci keamanannya lewat <strong>Package Name + SHA-1 Restriction</strong> di Google Cloud Console.</li>
+                <li><strong>Sinkronisasi Crypto:</strong> Upgrade cipher ke <span class="inline-code">AES-256-GCM</span> serentak di backend &amp; app menggunakan panduan <strong>AI Fix Pack (.zip)</strong>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout-box">
+            <strong>Prinsip Rekayasa ToolKitDev:</strong> Keamanan tidak boleh merusak fungsi bisnis aplikasi di produksi. Karena itu perbaikan binary yang aman dijalankan <strong>1-klik otomatis</strong>, sementara perubahan yang menyentuh kontrak API/kunci rahasia dipisahkan secara sadar agar tim bebas memilih antara stabilitas produksi vs redaksi penuh 100%.
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 10: OFFLINE-FIRST VS HYBRID & ALUR RUNTIME DI HP
       ========================================================== -->
       <section class="slide" data-title="Arsitektur Offline-First &amp; Alur Kerja Runtime di HP">
         <div class="slide-top">
-          <span class="pill-badge">08 • OFFLINE-FIRST &amp; ALUR KERJA DI HP</span>
-          <span class="slide-counter">09 / 14</span>
+          <span class="pill-badge">09 • OFFLINE-FIRST &amp; ALUR KERJA DI HP</span>
+          <span class="slide-counter">10 / 15</span>
         </div>
 
         <h2 class="slide-title">Saat APK Dibuka di HP: Jalan Lokal (Offline) atau Hit ke Server?</h2>
@@ -1311,8 +1357,8 @@
       ========================================================== -->
       <section class="slide" data-title="12+ Jenis Ancaman yang Dideteksi &amp; Optimasi Anti-Lemot">
         <div class="slide-top">
-          <span class="pill-badge">09 • KEAMANAN &amp; OPTIMASI KECEPATAN</span>
-          <span class="slide-counter">10 / 14</span>
+          <span class="pill-badge">10 • KEAMANAN &amp; OPTIMASI KECEPATAN</span>
+          <span class="slide-counter">11 / 15</span>
         </div>
 
         <h2 class="slide-title">Apa Saja yang Dicegah &amp; Bagaimana Aplikasi Tetap Ngebut?</h2>
@@ -1356,8 +1402,8 @@
       ========================================================== -->
       <section class="slide" data-title="Whitelist QA/VIP &amp; Emulator Live Test Lab">
         <div class="slide-top">
-          <span class="pill-badge">10 • WHITELIST &amp; EMULATOR LIVE TEST LAB</span>
-          <span class="slide-counter">11 / 14</span>
+          <span class="pill-badge">11 • WHITELIST &amp; EMULATOR LIVE TEST LAB</span>
+          <span class="slide-counter">12 / 15</span>
         </div>
 
         <h2 class="slide-title">Meloloskan Tim QA/VIP (Whitelist) &amp; Tes Langsung di Emulator Lab</h2>
@@ -1400,8 +1446,8 @@
       ========================================================== -->
       <section class="slide" data-title="Proses Testing 4 Lapis &amp; Otomatisasi CI/CD">
         <div class="slide-top">
-          <span class="pill-badge">11 • PROSES TESTING &amp; CI/CD QUALITY GATE</span>
-          <span class="slide-counter">12 / 14</span>
+          <span class="pill-badge">12 • PROSES TESTING &amp; CI/CD QUALITY GATE</span>
+          <span class="slide-counter">13 / 15</span>
         </div>
 
         <h2 class="slide-title">Bagaimana Pengujian &amp; Quality Gate Dilakukan Sampai Siap Rilis?</h2>
@@ -1459,8 +1505,8 @@
       ========================================================== -->
       <section class="slide" data-title="FAQ &amp; Justifikasi Teknis Lengkap">
         <div class="slide-top">
-          <span class="pill-badge">12 • FAQ &amp; JUSTIFIKASI TEKNIS LENGKAP</span>
-          <span class="slide-counter">13 / 14</span>
+          <span class="pill-badge">13 • FAQ &amp; JUSTIFIKASI TEKNIS LENGKAP</span>
+          <span class="slide-counter">14 / 15</span>
         </div>
 
         <h2 class="slide-title">Pertanyaan yang Sering Muncul &amp; Jawaban Tuntas</h2>
@@ -1512,8 +1558,8 @@
       ========================================================== -->
       <section class="slide" data-title="Kesimpulan Utama &amp; Cara Menjalankan Demo">
         <div class="slide-top">
-          <span class="pill-badge">13 • RINGKASAN &amp; DEMO LANGSUNG</span>
-          <span class="slide-counter">14 / 14</span>
+          <span class="pill-badge">14 • RINGKASAN &amp; DEMO LANGSUNG</span>
+          <span class="slide-counter">15 / 15</span>
         </div>
 
         <h2 class="slide-title">Kesimpulan Utama</h2>
@@ -1603,7 +1649,7 @@
   <div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true" aria-label="Daftar Semua Slide">
     <div class="overview-header">
       <div>
-        <h3 style="font-size:18px; color:#fff;">Daftar Slide Presentasi (14 Slide)</h3>
+        <h3 style="font-size:18px; color:#fff;">Daftar Slide Presentasi (15 Slide)</h3>
         <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">Klik slide mana saja untuk langsung melompat ke halaman tersebut.</p>
       </div>
       <button type="button" class="ctrl-btn" id="btnCloseOverview">✕ Tutup (Esc)</button>
