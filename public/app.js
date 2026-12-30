@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initIpaInspector();
   initUpgradePremiumModal();
   initRedTeamAndThreatModel();
+  initComplianceDashboard();
   loadDashboardData();
   initShopeersInteractions();
 });
@@ -7130,6 +7131,230 @@ function initRedTeamAndThreatModel() {
       setTimeout(previewWebhook, 200);
     }
   });
+}
+
+/* =========================================================================
+   LIVE SECURITY & COMPLIANCE DASHBOARD (OWASP / UU PDP / ISO 27001 / OJK)
+   ========================================================================= */
+function initComplianceDashboard() {
+  const selectEl = document.getElementById("compTargetSelect");
+  const refreshBtn = document.getElementById("btnCompRefresh");
+  const exportBtn = document.getElementById("btnCompExportPdf");
+  const filterBar = document.getElementById("compFilterBar");
+  const gridEl = document.getElementById("compStandardsGrid");
+  const bodyEl = document.getElementById("compControlsBody");
+  if (!selectEl || !gridEl || !bodyEl) return;
+
+  let currentReport = null;
+  let activeFilter = "ALL";
+  let filesLoaded = false;
+
+  const STD_LABELS = {
+    OWASP: "OWASP Mobile",
+    UUPDP: "UU PDP / GDPR",
+    ISO27001: "ISO 27001",
+    OJK_SOC2: "OJK / SOC 2",
+  };
+
+  async function loadTargetList() {
+    try {
+      const r = await fetch("/api/apk/diff-list");
+      const j = await r.json();
+      const files = j.files || [];
+      if (files.length > 0) {
+        const prev = selectEl.value;
+        selectEl.innerHTML = files.map((f) => {
+          const icon = f.is_ios ? "🍏" : "🤖";
+          return `<option value="${escapeHtml(f.path)}">${icon} ${escapeHtml(f.name)} (${escapeHtml(f.size_fmt || "")})</option>`;
+        }).join("");
+        if (prev && files.some((f) => f.path === prev)) {
+          selectEl.value = prev;
+        }
+        filesLoaded = true;
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function colorForPct(pct, code) {
+    if (code === "passed" || pct >= 85) return "#10b981";
+    if (code === "in-review" || pct >= 60) return "#f59e0b";
+    return "#ef4444";
+  }
+
+  function verdictClass(code) {
+    if (code === "passed") return "diff-verdict-badge diff-verdict-improved";
+    if (code === "in-review") return "diff-verdict-badge";
+    return "diff-verdict-badge diff-verdict-degraded";
+  }
+
+  function renderControls() {
+    if (!currentReport) return;
+    let rows = currentReport.controls || [];
+    if (activeFilter === "ISSUES_ONLY") {
+      rows = rows.filter((c) => c.status !== "pass");
+    } else if (activeFilter !== "ALL") {
+      rows = rows.filter((c) => (c.standards || []).includes(activeFilter));
+    }
+
+    if (!rows.length) {
+      bodyEl.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:24px; color:#059669; font-weight:600;">✓ Tidak ada kontrol bermasalah pada filter ini — semua lulus!</td></tr>`;
+      return;
+    }
+
+    bodyEl.innerHTML = rows.map((c) => {
+      const pillLabel = c.status === "pass" ? "✓ LULUS" : (c.status === "warn" ? "⚠ PERINGATAN" : "✕ GAGAL");
+      const stdTags = (c.standards || []).map((k) => `<span class="comp-std-tag">${escapeHtml(STD_LABELS[k] || k)}</span>`).join("");
+      const actionHtml = c.action_tab
+        ? `<button type="button" class="comp-action-btn" data-comp-jump="${escapeHtml(c.action_tab)}">${escapeHtml(c.action_label)} →</button>`
+        : `<span class="comp-ok-chip">✓ ${escapeHtml(c.action_label || "Sudah Aman")}</span>`;
+      return `
+        <tr>
+          <td>
+            <div class="comp-ctrl-title">${escapeHtml(c.title)}</div>
+            <div class="comp-ctrl-meaning">${escapeHtml(c.plain_meaning)}</div>
+            <div class="comp-std-tags">${stdTags}</div>
+          </td>
+          <td><span class="comp-pill ${escapeHtml(c.status)}">${pillLabel}</span></td>
+          <td>${escapeHtml(c.evidence)}</td>
+          <td>${actionHtml}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderStandards() {
+    if (!currentReport) return;
+    gridEl.innerHTML = (currentReport.standards || []).map((s) => {
+      const barColor = colorForPct(s.score_pct, s.status_code);
+      const isSelected = activeFilter === s.key;
+      return `
+        <div class="comp-std-card ${isSelected ? "selected" : ""}" data-std-key="${escapeHtml(s.key)}" title="Klik untuk melihat detail kontrol ${escapeHtml(s.name)}">
+          <div class="comp-std-top">
+            <span class="${verdictClass(s.status_code)}" style="font-size:10px; padding:4px 10px;">${escapeHtml(s.status_label)}</span>
+            <span class="comp-std-pct" style="color:${barColor};">${s.score_pct}%</span>
+          </div>
+          <h4 class="comp-std-name">${escapeHtml(s.name)}</h4>
+          <div class="comp-std-sub">${escapeHtml(s.subtitle)}</div>
+          <p class="comp-std-desc">${escapeHtml(s.plain_desc)}</p>
+          <div class="comp-progress-track">
+            <div class="comp-progress-fill" style="width:${s.score_pct}%; background:${barColor};"></div>
+          </div>
+          <div class="comp-std-foot">
+            <span>${s.passed} Lulus · ${s.warned} Peringatan · ${s.failed} Gagal</span>
+            <span style="color:var(--accent-blue); font-weight:600;">Detail →</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function syncFilterPills() {
+    if (!filterBar) return;
+    filterBar.querySelectorAll(".comp-filter-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.compFilter === activeFilter);
+    });
+  }
+
+  async function loadComplianceReport(explicitFile) {
+    const chosen = explicitFile !== undefined ? explicitFile : selectEl.value;
+    if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "Mengevaluasi..."; }
+    try {
+      const qs = chosen ? `?file=${encodeURIComponent(chosen)}` : "";
+      const r = await fetch(`/api/compliance/report${qs}`);
+      const data = await r.json();
+      if (!r.ok || data.error) {
+        bodyEl.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:#dc2626;">${escapeHtml(data.error || "Gagal mengevaluasi kepatuhan.")}</td></tr>`;
+        return;
+      }
+      currentReport = data;
+      const t = data.target || {};
+      const o = data.overall || {};
+
+      if (t.file_path && Array.from(selectEl.options).some((opt) => opt.value === t.file_path)) {
+        selectEl.value = t.file_path;
+      }
+
+      const iconEl = document.getElementById("compAppIcon");
+      if (iconEl) iconEl.textContent = t.platform === "ios" ? "🍏" : "🤖";
+      const nameEl = document.getElementById("compAppName");
+      if (nameEl) nameEl.textContent = t.app_name || t.file_name || "Target App";
+      const platEl = document.getElementById("compPlatformTag");
+      if (platEl) platEl.textContent = t.platform === "ios" ? "iOS (.IPA)" : "Android (.APK)";
+      const metaEl = document.getElementById("compAppMeta");
+      if (metaEl) metaEl.textContent = `${t.identifier || ""} • v${t.version || "?"} • File: ${t.file_name || ""} • Skor Teknis: ${t.security_score ?? 0}/100`;
+      const sumEl = document.getElementById("compExecSummary");
+      if (sumEl) sumEl.textContent = o.executive_summary || "";
+
+      const pctEl = document.getElementById("compOverallPct");
+      const overallColor = colorForPct(o.readiness_pct, o.status_code);
+      if (pctEl) {
+        pctEl.textContent = `${o.readiness_pct}%`;
+        pctEl.style.color = overallColor;
+      }
+      const badgeEl = document.getElementById("compOverallBadge");
+      if (badgeEl) {
+        badgeEl.className = verdictClass(o.status_code);
+        badgeEl.textContent = o.status_label || "";
+      }
+      const cntEl = document.getElementById("compOverallCounts");
+      if (cntEl) cntEl.textContent = `${o.passed} Lulus · ${o.warned} Peringatan · ${o.failed} Gagal (dari ${o.total} kontrol)`;
+
+      renderStandards();
+      renderControls();
+    } catch (e) {
+      bodyEl.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:#dc2626;">Error: ${escapeHtml(e.message)}</td></tr>`;
+    } finally {
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = "Evaluasi Live"; }
+    }
+  }
+
+  refreshBtn?.addEventListener("click", () => loadComplianceReport());
+  selectEl.addEventListener("change", () => loadComplianceReport(selectEl.value));
+
+  exportBtn?.addEventListener("click", () => {
+    const dlg = document.getElementById("exportPdfDialog");
+    if (dlg && typeof dlg.showModal === "function") {
+      dlg.showModal();
+    } else {
+      window.open("/api/report/export-pdf", "_blank");
+    }
+  });
+
+  gridEl.addEventListener("click", (ev) => {
+    const card = ev.target.closest("[data-std-key]");
+    if (!card) return;
+    const key = card.dataset.stdKey;
+    activeFilter = (activeFilter === key) ? "ALL" : key;
+    syncFilterPills();
+    renderStandards();
+    renderControls();
+  });
+
+  filterBar?.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-comp-filter]");
+    if (!btn) return;
+    activeFilter = btn.dataset.compFilter;
+    syncFilterPills();
+    renderStandards();
+    renderControls();
+  });
+
+  bodyEl.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-comp-jump]");
+    if (!btn) return;
+    const tab = btn.dataset.compJump;
+    const navBtn = document.querySelector(`.sidebar-nav .nav-item[data-tab="${tab}"]`);
+    if (navBtn) navBtn.click();
+  });
+
+  const compNav = document.querySelector('.sidebar-nav .nav-item[data-tab="security-compliance"]');
+  compNav?.addEventListener("click", async () => {
+    if (!filesLoaded) await loadTargetList();
+    loadComplianceReport();
+  });
+
+  // Preload silently so it's ready immediately
+  loadTargetList().then(() => loadComplianceReport());
 }
 
 

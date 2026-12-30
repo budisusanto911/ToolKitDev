@@ -10,7 +10,7 @@
     } catch (_) {}
   </script>
   <title>ToolKitDev.ai — AI-Powered Context & Security Analysis</title>
-  <link rel="stylesheet" href="/style.css?v=7.5">
+  <link rel="stylesheet" href="/style.css?v=7.6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -2459,31 +2459,91 @@
           </div>
         </section>
 
-        <!-- View 4: Security & Compliance View -->
+        <!-- View 4: Security & Compliance View (Live & Plain-Language) -->
         <section id="view-security-compliance" class="tab-view">
-          <div class="card">
-            <h3 class="card-title">Security & Compliance Dashboard</h3>
-            <p class="section-desc">Kepatuhan standar industri SOC2, ISO27001, GDPR, dan OWASP.</p>
-            <div class="compliance-cards-grid">
-              <div class="comp-box">
-                <div class="comp-status passed">PASSED</div>
-                <h4>SOC 2 Type II</h4>
-                <p>Access control, secret rotation, dan CI/CD audit logs terverifikasi.</p>
+          <div class="card comp-shell-card">
+            <div class="comp-header-bar">
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="mobsf-dialog-badge" style="background:#2563eb; color:#fff;">LIVE AUDIT READINESS</span>
+                  <h3 class="card-title" style="margin:0;">Security &amp; Compliance Dashboard</h3>
+                </div>
+                <p class="section-desc" style="margin-top:6px;">
+                  Menerjemahkan hasil scan nyata <strong>APK / IPA</strong>, library pihak ketiga (<strong>SCA</strong>), dan status <strong>RuntimeGuard</strong> menjadi skor kepatuhan yang mudah dipahami tim bisnis, auditor, maupun developer.
+                </p>
               </div>
-              <div class="comp-box">
-                <div class="comp-status in-review">IN REVIEW</div>
-                <h4>ISO 27001</h4>
-                <p>69 dependensi rentan sedang dalam proses mitigasi patch.</p>
+              <div class="comp-toolbar">
+                <select id="compTargetSelect" class="comp-select" title="Pilih aplikasi APK atau IPA untuk dievaluasi">
+                  <option value="">Memuat daftar APK / IPA...</option>
+                </select>
+                <button type="button" class="btn btn-primary" id="btnCompRefresh">Evaluasi Live</button>
+                <button type="button" class="btn btn-outline" id="btnCompExportPdf">Export PDF Audit</button>
               </div>
-              <div class="comp-box">
-                <div class="comp-status passed">COMPLIANT</div>
-                <h4>GDPR / Privacy</h4>
-                <p>Data masking pada logging client dan verifikasi consent cookie.</p>
+            </div>
+
+            <!-- Executive Summary Banner -->
+            <div id="compExecBanner" class="comp-exec-banner">
+              <div class="comp-exec-left">
+                <div id="compAppIcon" class="comp-app-icon">🛡️</div>
+                <div>
+                  <div class="comp-exec-appname">
+                    <strong id="compAppName">Memuat hasil evaluasi...</strong>
+                    <span id="compPlatformTag" class="comp-platform-tag">LIVE</span>
+                  </div>
+                  <div id="compAppMeta" class="comp-exec-meta">Mengambil data APK/IPA, SCA, dan Guard Policy terbaru...</div>
+                  <div id="compExecSummary" class="comp-exec-summary"></div>
+                </div>
               </div>
-              <div class="comp-box">
-                <div class="comp-status passed">READY</div>
-                <h4>OWASP Mobile Top 10</h4>
-                <p>Proteksi M1 (Improper Credential Usage) dan M2 (Insecure Supply Chain).</p>
+              <div class="comp-exec-right">
+                <div class="comp-score-block">
+                  <div class="comp-score-caption">KESIAPAN AUDIT</div>
+                  <div id="compOverallPct" class="comp-score-big">--%</div>
+                </div>
+                <div class="comp-status-col">
+                  <span id="compOverallBadge" class="diff-verdict-badge">MEMERIKSA...</span>
+                  <div id="compOverallCounts" class="comp-overall-counts"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Plain-Language Guide Callout -->
+            <div class="comp-explainer-bar">
+              <span>💡 <strong>Cara baca cepat:</strong> Klik salah satu dari 4 kartu standar di bawah untuk menyaring daftar bukti kontrolnya. Jika Anda mem-patch APK atau mengaktifkan <strong>RuntimeGuard / App Sealing</strong>, klik <strong>Evaluasi Live</strong> untuk langsung melihat kenaikan skornya.</span>
+            </div>
+
+            <!-- 4 Live Standard Cards -->
+            <div id="compStandardsGrid" class="comp-live-grid"></div>
+
+            <!-- Control Evidence & Action Matrix -->
+            <div class="diff-panel-card" style="margin-top:18px;">
+              <div class="diff-panel-head" style="justify-content:space-between;">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <span class="diff-badge-status diff-badge-info">Matriks Bukti Kontrol</span>
+                  <h4 style="margin:0; font-size:14px;">Rincian Pemeriksaan &amp; Langkah Perbaikan (Bahasa Sederhana)</h4>
+                </div>
+                <div class="comp-filter-bar" id="compFilterBar">
+                  <button type="button" class="comp-filter-pill active" data-comp-filter="ALL">Semua</button>
+                  <button type="button" class="comp-filter-pill" data-comp-filter="OWASP">OWASP</button>
+                  <button type="button" class="comp-filter-pill" data-comp-filter="UUPDP">UU PDP</button>
+                  <button type="button" class="comp-filter-pill" data-comp-filter="ISO27001">ISO 27001</button>
+                  <button type="button" class="comp-filter-pill" data-comp-filter="OJK_SOC2">OJK / SOC 2</button>
+                  <button type="button" class="comp-filter-pill comp-filter-issue" data-comp-filter="ISSUES_ONLY">Perlu Tindakan</button>
+                </div>
+              </div>
+              <div class="comp-table-wrap">
+                <table class="comp-table">
+                  <thead>
+                    <tr>
+                      <th style="width:36%;">Kontrol &amp; Kenapa Penting</th>
+                      <th style="width:13%;">Status</th>
+                      <th style="width:34%;">Bukti Nyata Hasil Scan</th>
+                      <th style="width:17%;">Tindakan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="compControlsBody">
+                    <tr><td colspan="4" style="text-align:center; padding:24px; color:var(--text-secondary);">Memuat matriks kontrol kepatuhan...</td></tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -3351,7 +3411,7 @@
   </div>
 
   <div id="topbarToastContainer" class="topbar-toast-container" aria-live="polite"></div>
-  <script src="/app.js?v=7.2"></script>
+  <script src="/app.js?v=7.3"></script>
   <script src="/guard_policy.js?v=2.3"></script>
 </body>
 </html>

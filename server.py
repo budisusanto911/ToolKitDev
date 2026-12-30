@@ -40,6 +40,7 @@ from engine.sca_scanner import ScaScanner
 from engine.fix_pack_generator import FixPackGenerator
 from engine.ipa_analyzer import IpaAnalyzer
 from engine.ios_sdk_generator import build_ios_sdk_bundle
+from engine.compliance_engine import evaluate_compliance
 from engine.frida_runner import FridaRunner
 from engine.web_scanner import WebSecurityScanner
 from engine.threat_modeling import ThreatModelingEngine
@@ -738,6 +739,34 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(sarif_bytes)))
             self.end_headers()
             self.wfile.write(sarif_bytes)
+        elif path == "/api/compliance/report":
+            file_param = (query.get("file", [""])[0] or "").strip()
+            resolved = self._resolve_diff_target(file_param) if file_param else ""
+            if not resolved or not os.path.isfile(resolved):
+                # Prefer newest real binary: uploads/app (1)_patched.apk -> build/*_patched.apk -> uploads/*.apk -> samples
+                candidates = []
+                for folder in (UPLOADS_DIR, BUILD_DIR, SAMPLES_DIR):
+                    if os.path.isdir(folder):
+                        for fn in os.listdir(folder):
+                            if fn.lower().endswith((".apk", ".aab", ".ipa")):
+                                fp = os.path.join(folder, fn)
+                                if os.path.isfile(fp):
+                                    candidates.append((os.path.getmtime(fp), fp))
+                candidates.sort(reverse=True)
+                resolved = candidates[0][1] if candidates else ""
+            if not resolved or not os.path.isfile(resolved):
+                self._send_json({"error": "Belum ada file APK/IPA untuk dievaluasi."}, status=404)
+                return
+            try:
+                cfg = load_guard_config()
+                tel = load_perf_telemetry()
+                report = evaluate_compliance(resolved, guard_cfg=cfg, telemetry_records=tel)
+                # Also attach relative target path so dropdown can select it
+                rel_path = os.path.relpath(resolved, os.path.dirname(os.path.abspath(__file__)))
+                report["target"]["file_path"] = rel_path.replace("\\", "/")
+                self._send_json(report)
+            except Exception as e:
+                self._send_json({"error": f"Gagal menghitung laporan compliance: {str(e)}"}, status=500)
         elif path == "/api/ipa/sdk-bundle":
             file_name = query.get("file", ["sample-ios.ipa"])[0]
             resolved = self._resolve_diff_target(file_name)
