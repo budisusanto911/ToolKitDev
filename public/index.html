@@ -10,7 +10,7 @@
     } catch (_) {}
   </script>
   <title>ToolKitDev.ai — AI-Powered Context & Security Analysis</title>
-  <link rel="stylesheet" href="/style.css?v=7.8">
+  <link rel="stylesheet" href="/style.css?v=8.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -2148,20 +2148,36 @@
                   <h3 class="card-title" style="margin:0;">🧩 Third-Party SDK &amp; Dependency CVE Scanner</h3>
                 </div>
                 <p class="section-desc" style="margin-top:4px;">
-                  Audit inventaris seluruh library &amp; SDK pihak ketiga di dalam binary DEX bytecode, verifikasi kepatuhan lisensi open-source, dan petakan celah keamanan CVE yang tertanam.
+                  Audit inventaris seluruh library &amp; SDK pihak ketiga di dalam binary <strong>Android (DEX / APK / AAB)</strong> maupun <strong>iOS (Frameworks / Mach-O IPA)</strong>, verifikasi lisensi open-source, dan petakan celah keamanan CVE yang tertanam.
                 </p>
               </div>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <select id="scaTargetFileSelect" class="mcp-form-input" style="width:240px; font-size:12px;">
-                  <option value="uploads/base.apk">Access by KAI (base.apk)</option>
-                  <option value="baseline_analysis.json">Baseline Sample (Baseline)</option>
-                  <option value="samples/sample-debug.apk">Appium Settings (sample-debug.apk)</option>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="scaTargetFileSelect" class="mcp-form-input" style="width:260px; font-size:12px;">
+                  <option value="">Memuat daftar APK / IPA...</option>
                 </select>
+                <input type="file" id="scaFileInput" accept=".apk,.aab,.ipa,.zip" style="display:none;">
+                <button type="button" class="btn btn-outline" id="btnScaUploadFile" style="font-size:12px; padding:7px 12px;">
+                  📂 Upload APK / IPA
+                </button>
                 <button type="button" class="btn btn-primary" id="btnRunScaScan">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                   <span>Pindai SDK</span>
                 </button>
               </div>
+            </div>
+
+            <!-- SCA Upload Dropzone (.apk, .aab, .ipa, .zip) -->
+            <div id="scaDropZone" style="border:2px dashed #c4b5fd; border-radius:12px; padding:14px 18px; margin-bottom:16px; background:rgba(124,58,237,0.04); cursor:pointer; transition:all 0.2s ease; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <div style="width:38px; height:38px; border-radius:10px; background:rgba(124,58,237,0.12); color:#7c3aed; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                </div>
+                <div>
+                  <div style="font-weight:700; font-size:13px; color:var(--text-primary);">Upload File Android (<code>.apk</code> / <code>.aab</code>) atau iOS (<code>.ipa</code> / <code>.zip</code>) untuk Pindai SDK &amp; CVE</div>
+                  <div id="scaUploadStatus" style="font-size:12px; color:var(--text-secondary); margin-top:2px;">Tarik &amp; lepas file di sini atau klik untuk memilih — otomatis memindai seluruh library pihak ketiga &amp; CVE aktif.</div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-outline" id="btnScaDropChoose" style="font-size:12px; padding:6px 12px;">Pilih File</button>
             </div>
 
             <!-- SCA KPI Summary Strip -->
@@ -2574,9 +2590,26 @@
                 <select id="compTargetSelect" class="comp-select" title="Pilih aplikasi APK atau IPA untuk dievaluasi">
                   <option value="">Memuat daftar APK / IPA...</option>
                 </select>
+                <input type="file" id="compFileInput" accept=".apk,.aab,.ipa,.zip" style="display:none;">
+                <button type="button" class="btn btn-outline" id="btnCompUploadFile" title="Upload file APK, AAB, IPA, atau ZIP untuk dievaluasi kepatuhannya">📂 Upload APK / IPA</button>
                 <button type="button" class="btn btn-primary" id="btnCompRefresh">Evaluasi Live</button>
+                <button type="button" class="btn btn-outline" id="btnCompRefs" title="Lihat website rujukan resmi & alasan memilih 4 standar ini">📚 Rujukan Resmi &amp; Alasan</button>
                 <button type="button" class="btn btn-outline" id="btnCompExportPdf">Export PDF Audit</button>
               </div>
+            </div>
+
+            <!-- Compliance Upload Dropzone (.apk, .aab, .ipa, .zip) -->
+            <div id="compDropZone" style="border:2px dashed #93c5fd; border-radius:12px; padding:12px 16px; background:rgba(37,99,235,0.04); cursor:pointer; transition:all 0.2s ease; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <div style="width:36px; height:36px; border-radius:10px; background:rgba(37,99,235,0.12); color:#2563eb; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                </div>
+                <div>
+                  <div style="font-weight:700; font-size:13px; color:var(--text-primary);">Upload File <code>.apk</code> / <code>.aab</code> / <code>.ipa</code> / <code>.zip</code> untuk Evaluasi Kepatuhan Langsung</div>
+                  <div id="compUploadStatus" style="font-size:12px; color:var(--text-secondary); margin-top:2px;">Tarik &amp; lepas file di sini atau klik untuk memilih — skor OWASP, UU PDP, ISO 27001, &amp; OJK langsung dihitung.</div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-outline" id="btnCompDropChoose" style="font-size:12px; padding:6px 12px;">Pilih File</button>
             </div>
 
             <!-- Executive Summary Banner -->
@@ -3576,8 +3609,93 @@
     </div>
   </div>
 
+  <!-- Modal: Official Compliance References & Rationale (Why These 4 Standards?) -->
+  <div id="compRefModal" class="gp-modal-backdrop" style="display:none" role="dialog" aria-modal="true" aria-labelledby="compRefModalTitle">
+    <div class="gp-modal" style="width:min(680px,95vw);">
+      <div class="gp-modal-header">
+        <div>
+          <h3 id="compRefModalTitle" class="gp-modal-title">📚 Website Rujukan Resmi &amp; Kenapa Memilih 4 Standar Ini?</h3>
+          <div class="gp-modal-sub">4 standar ini dipilih karena mencakup 4 pilar lengkap keamanan aplikasi mobile di Indonesia &amp; enterprise global.</div>
+        </div>
+        <button type="button" class="gp-modal-close" id="compRefCloseBtn" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="gp-modal-body">
+        <div class="comp-ref-why">
+          💡 <strong>Kenapa 4 standar ini?</strong> Keamanan aplikasi tidak cukup hanya "kode aman" — manajemen, regulator, dan klien korporasi menilai dari <strong>4 sudut berbeda</strong>: (1) Teknis Mobile, (2) Hukum Privasi Data, (3) Manajemen Risiko &amp; Supply Chain, serta (4) Kontrol Operasional &amp; Regulasi Finansial. Keempat standar di bawah adalah rujukan resmi yang paling diakui di masing-masing pilar.
+        </div>
+
+        <div class="comp-ref-list">
+          <div class="comp-ref-item">
+            <div class="comp-ref-head">
+              <div>
+                <strong>1. OWASP Mobile Top 10 &amp; MASVS</strong>
+                <span class="comp-ref-pillar">Pilar Teknis Aplikasi Mobile</span>
+              </div>
+              <div class="comp-ref-links">
+                <a href="https://mas.owasp.org/MASVS/" target="_blank" rel="noopener noreferrer" class="btn btn-outline gp-mini-btn">MASVS Resmi ↗</a>
+                <a href="https://owasp.org/www-project-mobile-top-10/" target="_blank" rel="noopener noreferrer" class="btn btn-outline gp-mini-btn">Mobile Top 10 ↗</a>
+              </div>
+            </div>
+            <p><strong>Alasan dipilih:</strong> Standar global nomor 1 khusus aplikasi Android &amp; iOS yang dipakai pentester, Google Play/App Store security review, dan tim DevSecOps untuk menguji enkripsi TLS, anti-tamper, debugger, dan penyimpanan lokal.</p>
+          </div>
+
+          <div class="comp-ref-item">
+            <div class="comp-ref-head">
+              <div>
+                <strong>2. UU PDP (UU No. 27/2022) &amp; GDPR</strong>
+                <span class="comp-ref-pillar">Pilar Hukum &amp; Privasi Data Pribadi</span>
+              </div>
+              <div class="comp-ref-links">
+                <a href="https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022" target="_blank" rel="noopener noreferrer" class="btn btn-outline gp-mini-btn">UU PDP (BPK) ↗</a>
+                <a href="https://gdpr-info.eu/" target="_blank" rel="noopener noreferrer" class="btn btn-outline gp-mini-btn">GDPR Info ↗</a>
+              </div>
+            </div>
+            <p><strong>Alasan dipilih:</strong> Kewajiban hukum resmi di Indonesia (UU Pelindungan Data Pribadi) dan standar internasional (GDPR) agar aplikasi tidak membocorkan data pelanggan lewat log, backup bebas, atau meminta izin perangkat berlebihan.</p>
+          </div>
+
+          <div class="comp-ref-item">
+            <div class="comp-ref-head">
+              <div>
+                <strong>3. ISO / IEC 27001</strong>
+                <span class="comp-ref-pillar">Pilar Manajemen Risiko &amp; Supply Chain</span>
+              </div>
+              <div class="comp-ref-links">
+                <a href="https://www.iso.org/standard/27001" target="_blank" rel="noopener noreferrer" class="btn btn-outline gp-mini-btn">ISO 27001 Resmi ↗</a>
+              </div>
+            </div>
+            <p><strong>Alasan dipilih:</strong> Sertifikasi keamanan informasi paling sering disyaratkan dalam tender enterprise, BUMN, dan vendor assessment — memastikan tidak ada celah kritis terbuka maupun library pihak ketiga ber-CVE yang dibiarkan tanpa patch.</p>
+          </div>
+
+          <div class="comp-ref-item">
+            <div class="comp-ref-head">
+              <div>
+                <strong>4. OJK (Keamanan TI) &amp; AICPA SOC 2 Type II</strong>
+                <span class="comp-ref-pillar">Pilar Regulasi Finansial &amp; Kontrol Runtime</span>
+              </div>
+              <div class="comp-ref-links">
+                <a href="https://ojk.go.id/" target="_blank" rel="noopener noreferrer" class="btn btn-outline gp-mini-btn">Website OJK ↗</a>
+                <a href="https://www.aicpa-cima.com/topic/audit-assurance/audit-and-assurance-greater-than-soc-2" target="_blank" rel="noopener noreferrer" class="btn btn-outline gp-mini-btn">SOC 2 (AICPA) ↗</a>
+              </div>
+            </div>
+            <p><strong>Alasan dipilih:</strong> Acuan regulator sektor keuangan/pembayaran di Indonesia (OJK) dan standar audit SaaS/Enterprise global (SOC 2) yang menekankan pertahanan aktif saat aplikasi berjalan (anti-root/jailbreak, anti-Frida) serta jejak audit terpusat.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="gp-modal-footer">
+        <div class="gp-modal-footer-left">
+          <span style="font-size:11.5px; color:var(--text-secondary);">Seluruh tautan membuka situs resmi masing-masing lembaga di tab baru.</span>
+        </div>
+        <div class="gp-modal-footer-right">
+          <button type="button" class="btn btn-primary" id="compRefDoneBtn">Mengerti &amp; Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="topbarToastContainer" class="topbar-toast-container" aria-live="polite"></div>
-  <script src="/app.js?v=7.7"></script>
+  <script src="/app.js?v=8.0"></script>
   <script src="/guard_policy.js?v=2.3"></script>
 </body>
 </html>

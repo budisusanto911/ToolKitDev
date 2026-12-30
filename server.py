@@ -771,7 +771,9 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             self.wfile.write(sarif_bytes)
         elif path == "/api/compliance/report":
             file_param = (query.get("file", [""])[0] or "").strip()
-            resolved = self._resolve_diff_target(file_param) if file_param else ""
+            resolved = ""
+            if file_param and not file_param.lower().endswith(".json"):
+                resolved = self._resolve_diff_target(file_param)
             if not resolved or not os.path.isfile(resolved):
                 # Prefer newest real binary: uploads/app (1)_patched.apk -> build/*_patched.apk -> uploads/*.apk -> samples
                 candidates = []
@@ -1364,6 +1366,74 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 self._send_json(res, status=200 if res.get("success") else 400)
             except Exception as e:
                 self._send_json({"success": False, "error": str(e)}, status=500)
+
+        elif path == "/api/compliance/upload":
+            content_type = self.headers.get("Content-Type", "")
+            if not content_type.lower().startswith("multipart/form-data"):
+                self._send_json({"success": False, "error": "Invalid Content-Type, expected multipart/form-data"}, status=400)
+                return
+            files = self._parse_multipart_files()
+            file_item = None
+            for key in ("file", "binary", "apk", "ipa"):
+                if key in files:
+                    file_item = files[key]
+                    break
+            if not file_item:
+                self._send_json({"success": False, "error": "File tidak ditemukan pada request upload."}, status=400)
+                return
+            orig_name = os.path.basename(file_item.get("filename") or "uploaded.apk")
+            if not orig_name.lower().endswith((".apk", ".aab", ".ipa", ".zip")):
+                self._send_json({"success": False, "error": f"Format '{orig_name}' tidak didukung. Gunakan .apk, .aab, .ipa, atau .zip."}, status=400)
+                return
+            save_path = os.path.join(UPLOADS_DIR, orig_name)
+            try:
+                with open(save_path, "wb") as fp:
+                    fp.write(file_item["data"])
+                report = evaluate_compliance(save_path, guard_cfg=load_guard_config(), telemetry_records=load_perf_telemetry())
+                report["target"]["file_path"] = f"uploads/{orig_name}"
+                self._send_json({
+                    "success": True,
+                    "file_name": orig_name,
+                    "saved_path": f"uploads/{orig_name}",
+                    "report": report,
+                })
+            except Exception as e:
+                self._send_json({"success": False, "error": f"Gagal mengevaluasi compliance untuk {orig_name}: {str(e)}"}, status=500)
+
+        elif path == "/api/sca/upload":
+            content_type = self.headers.get("Content-Type", "")
+            if not content_type.lower().startswith("multipart/form-data"):
+                self._send_json({"success": False, "error": "Invalid Content-Type, expected multipart/form-data"}, status=400)
+                return
+            files = self._parse_multipart_files()
+            file_item = None
+            for key in ("file", "binary", "apk", "ipa"):
+                if key in files:
+                    file_item = files[key]
+                    break
+            if not file_item:
+                self._send_json({"success": False, "error": "File tidak ditemukan pada request upload."}, status=400)
+                return
+            orig_name = os.path.basename(file_item.get("filename") or "uploaded.apk")
+            if not orig_name.lower().endswith((".apk", ".aab", ".ipa", ".zip")):
+                self._send_json({"success": False, "error": f"Format '{orig_name}' tidak didukung. Gunakan .apk, .aab, .ipa, atau .zip."}, status=400)
+                return
+            save_path = os.path.join(UPLOADS_DIR, orig_name)
+            try:
+                with open(save_path, "wb") as fp:
+                    fp.write(file_item["data"])
+                sca_cache.pop(save_path, None)
+                scanner = ScaScanner(save_path)
+                scan_res = scanner.scan()
+                sca_cache[save_path] = scan_res
+                self._send_json({
+                    "success": True,
+                    "file_name": orig_name,
+                    "saved_path": f"uploads/{orig_name}",
+                    "scan": scan_res,
+                })
+            except Exception as e:
+                self._send_json({"success": False, "error": f"Gagal memindai SCA untuk {orig_name}: {str(e)}"}, status=500)
 
         elif path == "/api/mcp/cross-audit":
             content_len = int(self.headers.get("Content-Length", 0))

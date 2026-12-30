@@ -282,12 +282,94 @@
       "id": "appsflyer",
       "name": "AppsFlyer Attribution & Marketing Analytics",
       "category": "Analytics & Marketing",
-      "signatures": ["com/appsflyer/AppsFlyerLib", "com.appsflyer.AppsFlyerLib"],
-      "version_patterns": ["af-android-sdk:([0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "signatures": ["com/appsflyer/AppsFlyerLib", "com.appsflyer.AppsFlyerLib", "AppsFlyerLib.framework"],
+      "version_patterns": ["af-android-sdk:([0-9]+\\.[0-9]+\\.[0-9]+)", "AppsFlyerLib/([0-9]+\\.[0-9]+\\.[0-9]+)"],
       "default_detected_version": "6.10.1",
       "latest_safe_version": "6.14.0",
       "license": "Commercial / Proprietary",
       "website": "https://www.appsflyer.com",
+      "cves": []
+    },
+    {
+      "id": "alamofire_ios",
+      "name": "Alamofire (iOS Networking)",
+      "category": "Networking & HTTP",
+      "signatures": ["Alamofire.framework", "org.alamofire.Alamofire"],
+      "version_patterns": ["Alamofire/([0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "default_detected_version": "5.6.4",
+      "latest_safe_version": "5.9.1",
+      "license": "MIT",
+      "website": "https://github.com/Alamofire/Alamofire",
+      "cves": []
+    },
+    {
+      "id": "afnetworking_ios",
+      "name": "AFNetworking (iOS Legacy HTTP)",
+      "category": "Networking & HTTP",
+      "signatures": ["AFNetworking.framework", "AFHTTPSessionManager"],
+      "version_patterns": ["AFNetworking/([0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "default_detected_version": "3.2.1",
+      "latest_safe_version": "4.0.1",
+      "license": "MIT",
+      "website": "https://github.com/AFNetworking/AFNetworking",
+      "cves": [
+        {
+          "cve_id": "CVE-2015-3651",
+          "severity": "HIGH",
+          "cvss": 7.4,
+          "affected_versions": "< 4.0.0",
+          "title": "Deprecated Networking Library / SSL Validation Risk",
+          "description": "AFNetworking telah diarsipkan (EOL) dan versi lama rentan terhadap kesalahan validasi domain sertifikat SSL.",
+          "remediation": "Migrasi ke URLSession native Swift atau Alamofire versi terbaru dengan ServerTrustManager pinning."
+        }
+      ]
+    },
+    {
+      "id": "sdwebimage_ios",
+      "name": "SDWebImage (iOS Media)",
+      "category": "Media & UI",
+      "signatures": ["SDWebImage.framework", "org.cocoapods.SDWebImage"],
+      "version_patterns": ["SDWebImage/([0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "default_detected_version": "5.15.0",
+      "latest_safe_version": "5.19.7",
+      "license": "MIT",
+      "website": "https://github.com/SDWebImage/SDWebImage",
+      "cves": []
+    },
+    {
+      "id": "firebase_ios",
+      "name": "Firebase iOS SDK",
+      "category": "Analytics & Marketing",
+      "signatures": ["FirebaseCore.framework", "FirebaseAnalytics.framework", "FirebaseCrashlytics.framework"],
+      "version_patterns": ["FirebaseCore/([0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "default_detected_version": "10.15.0",
+      "latest_safe_version": "11.6.0",
+      "license": "Apache 2.0",
+      "website": "https://firebase.google.com",
+      "cves": []
+    },
+    {
+      "id": "realm_ios",
+      "name": "Realm Swift / Mobile Database",
+      "category": "Security & Crypto",
+      "signatures": ["RealmSwift.framework", "Realm.framework"],
+      "version_patterns": ["RealmSwift/([0-9]+\\.[0-9]+\\.[0-9]+)", "Realm/([0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "default_detected_version": "10.42.0",
+      "latest_safe_version": "10.54.0",
+      "license": "Apache 2.0",
+      "website": "https://realm.io",
+      "cves": []
+    },
+    {
+      "id": "sentry_ios",
+      "name": "Sentry iOS Crash Reporting",
+      "category": "Crash & Observability",
+      "signatures": ["Sentry.framework", "io.sentry.Sentry"],
+      "version_patterns": ["Sentry/([0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "default_detected_version": "8.15.0",
+      "latest_safe_version": "8.40.0",
+      "license": "MIT",
+      "website": "https://sentry.io",
       "cves": []
     }
   ]

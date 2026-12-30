@@ -8,8 +8,9 @@ identifies SDK versions, and checks against CVE vulnerability advisories.
 import os
 import json
 import re
+import plistlib
 import zipfile
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 
 
 class ScaScanner:
@@ -29,34 +30,86 @@ class ScaScanner:
         except Exception:
             return []
 
-    def _get_dex_and_string_blobs(self) -> List[bytes]:
-        if self._cached_dex_bytes:
-            return self._cached_dex_bytes
+    def _is_ios_archive(self, names: List[str]) -> bool:
+        if self.apk_path.lower().endswith(".ipa"):
+            return True
+        return any(".app/Info.plist" in n or ".app/Frameworks/" in n for n in names)
 
-        blobs = []
+    def _extract_ios_frameworks(self, z: zipfile.ZipFile, names: List[str]) -> List[Dict[str, str]]:
+        """Discover embedded iOS Frameworks/*.framework and read their Info.plist versions."""
+        found: Dict[str, Dict[str, str]] = {}
+        for name in names:
+            m = re.search(r"Frameworks/([^/]+)\.framework/", name)
+            if not m:
+                continue
+            fw_name = m.group(1)
+            entry = found.setdefault(fw_name, {"name": fw_name, "version": "", "bundle_id": ""})
+            if name.endswith(f"Frameworks/{fw_name}.framework/Info.plist"):
+                try:
+                    pl = plistlib.loads(z.read(name))
+                    if isinstance(pl, dict):
+                        entry["version"] = str(pl.get("CFBundleShortVersionString") or pl.get("CFBundleVersion") or "").strip()
+                        entry["bundle_id"] = str(pl.get("CFBundleIdentifier") or "").strip()
+                except Exception:
+                    pass
+        return list(found.values())
+
+    def _get_dex_and_string_blobs(self) -> Tuple[List[bytes], List[Dict[str, str]]]:
+        if self._cached_dex_bytes:
+            return self._cached_dex_bytes, getattr(self, "_cached_ios_frameworks", [])
+
+        blobs: List[bytes] = []
+        ios_frameworks: List[Dict[str, str]] = []
         try:
             with zipfile.ZipFile(self.apk_path, "r") as z:
-                for name in z.namelist():
-                    # Check DEX files and metadata files
-                    if name.endswith(".dex") or name.startswith("META-INF/") or name.endswith(".pom") or name.endswith(".version"):
-                        try:
-                            blobs.append(z.read(name))
-                        except Exception:
-                            pass
+                names = z.namelist()
+                is_ios = self._is_ios_archive(names)
+                if is_ios:
+                    ios_frameworks = self._extract_ios_frameworks(z, names)
+                    # Add framework names + bundle IDs as searchable blob
+                    if ios_frameworks:
+                        meta_lines = [
+                            f"{fw['name']}.framework {fw.get('bundle_id','')} {fw['name']}/{fw.get('version','')}"
+                            for fw in ios_frameworks
+                        ]
+                        blobs.append("\n".join(meta_lines).encode("utf-8"))
+                    for name in names:
+                        low = name.lower()
+                        info = z.getinfo(name)
+                        if info.is_dir() or info.file_size > 25_000_000:
+                            continue
+                        # Read Info.plist, pod/spm metadata, and main Mach-O executable
+                        if low.endswith(".plist") or low.endswith(".json") or low.endswith(".podspec") or (
+                            ".app/" in name and "/" not in name.split(".app/", 1)[1] and info.file_size > 0
+                        ):
+                            try:
+                                blobs.append(z.read(name))
+                            except Exception:
+                                pass
+                else:
+                    for name in names:
+                        # Check DEX files and metadata files
+                        if name.endswith(".dex") or name.startswith("META-INF/") or name.endswith(".pom") or name.endswith(".version"):
+                            try:
+                                blobs.append(z.read(name))
+                            except Exception:
+                                pass
         except Exception:
             pass
 
         self._cached_dex_bytes = blobs
-        return blobs
+        self._cached_ios_frameworks = ios_frameworks
+        return blobs, ios_frameworks
 
     def scan(self) -> Dict[str, Any]:
-        """Perform full SCA scan against the APK/AAB binary."""
-        blobs = self._get_dex_and_string_blobs()
-        if not blobs:
+        """Perform full SCA scan against Android (APK/AAB) or iOS (IPA/ZIP) binaries."""
+        blobs, ios_frameworks = self._get_dex_and_string_blobs()
+        if not blobs and not ios_frameworks:
             return {
                 "total_detected": 0,
                 "vulnerable_count": 0,
                 "outdated_count": 0,
+                "clean_count": 0,
                 "categories": {},
                 "sdks": []
             }
@@ -145,6 +198,33 @@ class ScaScanner:
                 "cves": matched_cves,
                 "remediation": matched_cves[0].get("remediation") if matched_cves else f"Perbarui dependensi {sdk.get('name')} ke versi terbaru {latest_safe}."
             })
+
+        # Also include any embedded iOS Frameworks not already matched by signature DB
+        if ios_frameworks:
+            matched_lower = {
+                (s.get("name") or "").lower() + " " + (s.get("matched_signature") or "").lower()
+                for s in detected_sdks
+            }
+            for fw in ios_frameworks:
+                fw_name = fw["name"]
+                if any(fw_name.lower() in m for m in matched_lower):
+                    continue
+                cat = "iOS Embedded Framework"
+                categories_map[cat] = categories_map.get(cat, 0) + 1
+                detected_sdks.append({
+                    "id": f"ios_fw_{fw_name.lower()}",
+                    "name": f"{fw_name}.framework (iOS)",
+                    "category": cat,
+                    "matched_signature": fw.get("bundle_id") or f"Frameworks/{fw_name}.framework",
+                    "detected_version": fw.get("version") or "Unknown",
+                    "latest_safe_version": fw.get("version") or "Latest",
+                    "is_vulnerable": False,
+                    "is_outdated": False,
+                    "license": "Third-Party / CocoaPods / SPM",
+                    "website": "",
+                    "cves": [],
+                    "remediation": f"Verifikasi versi {fw_name}.framework pada Podfile.lock / Package.resolved agar selalu mutakhir."
+                })
 
         # Sort: vulnerable first, then outdated, then name
         detected_sdks.sort(key=lambda s: (not s["is_vulnerable"], not s["is_outdated"], s["name"]))

@@ -6150,22 +6150,106 @@ async function initScaScanner() {
   const scanBtn = document.getElementById("btnRunScaScan");
   const targetSelect = document.getElementById("scaTargetFileSelect");
   const searchInput = document.getElementById("scaSearchInput");
+  const fileInput = document.getElementById("scaFileInput");
+  const btnUpload = document.getElementById("btnScaUploadFile");
+  const dropZone = document.getElementById("scaDropZone");
+  const btnDropChoose = document.getElementById("btnScaDropChoose");
+  const uploadStatus = document.getElementById("scaUploadStatus");
 
-  // Populate files list for SCA dropdown
-  try {
-    const res = await fetch("/api/apk/diff-list");
-    if (res.ok) {
-      const data = await res.json();
-      const files = data.files || [];
-      if (files.length > 0 && targetSelect) {
-        const curVal = targetSelect.value;
-        targetSelect.innerHTML = files.map(f => `<option value="${escapeHtml(f.path)}">${escapeHtml(f.name)} (${f.size_fmt})</option>`).join("");
-        if (targetSelect.querySelector(`option[value="${curVal}"]`)) targetSelect.value = curVal;
+  async function refreshScaFileList(selectPath) {
+    try {
+      const res = await fetch("/api/apk/diff-list");
+      if (res.ok) {
+        const data = await res.json();
+        const files = (data.files || []).filter(f => !String(f.path || "").toLowerCase().endsWith(".json"));
+        if (files.length > 0 && targetSelect) {
+          const prevVal = selectPath || targetSelect.value;
+          targetSelect.innerHTML = files.map(f => `<option value="${escapeHtml(f.path)}">${f.is_ios ? "🍏" : "🤖"} ${escapeHtml(f.name)} (${escapeHtml(f.size_fmt || "")})</option>`).join("");
+          if (prevVal && files.some(f => f.path === prevVal)) {
+            targetSelect.value = prevVal;
+          }
+        }
       }
+    } catch (e) {}
+  }
+
+  function applyScaData(data) {
+    scaState.currentData = data;
+    document.getElementById("scaKpiTotal").textContent = data.total_detected || 0;
+    document.getElementById("scaKpiVuln").textContent = data.vulnerable_count || 0;
+    document.getElementById("scaKpiOutdated").textContent = data.outdated_count || 0;
+    document.getElementById("scaKpiClean").textContent = data.clean_count || 0;
+    renderScaTable();
+  }
+
+  async function uploadAndScanSca(file) {
+    if (!file) return;
+    const low = file.name.toLowerCase();
+    if (!low.endsWith(".apk") && !low.endsWith(".aab") && !low.endsWith(".ipa") && !low.endsWith(".zip")) {
+      if (uploadStatus) uploadStatus.innerHTML = `<span style="color:#dc2626; font-weight:600;">Format '${escapeHtml(file.name)}' tidak didukung. Gunakan .apk, .aab, .ipa, atau .zip.</span>`;
+      showToast("Format file tidak didukung untuk SCA Scanner.", "error");
+      return;
     }
-  } catch (e) {}
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+    if (uploadStatus) uploadStatus.innerHTML = `⏳ Mengunggah &amp; memindai SDK pada <strong>${escapeHtml(file.name)}</strong> (${sizeMb} MB)...`;
+    if (btnUpload) btnUpload.disabled = true;
+    if (btnDropChoose) btnDropChoose.disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/sca/upload", { method: "POST", body: fd });
+      const j = await res.json();
+      if (!res.ok || !j.success) {
+        throw new Error(j.error || "Gagal memindai file SCA");
+      }
+      await refreshScaFileList(j.saved_path);
+      applyScaData(j.scan || {});
+      const det = (j.scan && j.scan.total_detected) || 0;
+      const vuln = (j.scan && j.scan.vulnerable_count) || 0;
+      if (uploadStatus) {
+        uploadStatus.innerHTML = `✓ Selesai memindai <strong>${escapeHtml(file.name)}</strong> (${sizeMb} MB) — terdeteksi <strong>${det} SDK</strong> (${vuln} mengandung CVE).`;
+      }
+      showToast(`✓ SCA selesai untuk ${file.name}: ${det} SDK terdeteksi!`, "success");
+    } catch (err) {
+      if (uploadStatus) uploadStatus.innerHTML = `<span style="color:#dc2626; font-weight:600;">✕ ${escapeHtml(err.message)}</span>`;
+      showToast("Gagal upload SCA: " + err.message, "error");
+    } finally {
+      if (btnUpload) btnUpload.disabled = false;
+      if (btnDropChoose) btnDropChoose.disabled = false;
+    }
+  }
+
+  await refreshScaFileList();
 
   scanBtn?.addEventListener("click", () => runScaScan());
+  targetSelect?.addEventListener("change", () => runScaScan());
+
+  btnUpload?.addEventListener("click", () => fileInput?.click());
+  btnDropChoose?.addEventListener("click", (e) => { e.stopPropagation(); fileInput?.click(); });
+  dropZone?.addEventListener("click", () => fileInput?.click());
+  dropZone?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.style.borderColor = "#7c3aed";
+    dropZone.style.background = "rgba(124,58,237,0.10)";
+  });
+  dropZone?.addEventListener("dragleave", () => {
+    dropZone.style.borderColor = "#c4b5fd";
+    dropZone.style.background = "rgba(124,58,237,0.04)";
+  });
+  dropZone?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.style.borderColor = "#c4b5fd";
+    dropZone.style.background = "rgba(124,58,237,0.04)";
+    const dropped = e.dataTransfer?.files?.[0];
+    if (dropped) uploadAndScanSca(dropped);
+  });
+  fileInput?.addEventListener("change", () => {
+    const chosen = fileInput.files?.[0];
+    if (chosen) {
+      uploadAndScanSca(chosen);
+      fileInput.value = "";
+    }
+  });
 
   // Category filter chips
   document.querySelectorAll(".sca-chip[data-cat]").forEach(chip => {
@@ -7287,6 +7371,15 @@ function initRedTeamAndThreatModel() {
 function initComplianceDashboard() {
   const selectEl = document.getElementById("compTargetSelect");
   const refreshBtn = document.getElementById("btnCompRefresh");
+  const uploadBtn = document.getElementById("btnCompUploadFile");
+  const fileInput = document.getElementById("compFileInput");
+  const dropZone = document.getElementById("compDropZone");
+  const dropChooseBtn = document.getElementById("btnCompDropChoose");
+  const uploadStatusEl = document.getElementById("compUploadStatus");
+  const refsBtn = document.getElementById("btnCompRefs");
+  const refModal = document.getElementById("compRefModal");
+  const refCloseBtn = document.getElementById("compRefCloseBtn");
+  const refDoneBtn = document.getElementById("compRefDoneBtn");
   const exportBtn = document.getElementById("btnCompExportPdf");
   const filterBar = document.getElementById("compFilterBar");
   const gridEl = document.getElementById("compStandardsGrid");
@@ -7304,11 +7397,34 @@ function initComplianceDashboard() {
     OJK_SOC2: "OJK / SOC 2",
   };
 
+  const STD_REF_URLS = {
+    OWASP: { url: "https://mas.owasp.org/MASVS/", label: "OWASP MASVS ↗" },
+    UUPDP: { url: "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022", label: "UU PDP Resmi ↗" },
+    ISO27001: { url: "https://www.iso.org/standard/27001", label: "ISO 27001 ↗" },
+    OJK_SOC2: { url: "https://ojk.go.id/", label: "OJK / SOC 2 ↗" },
+  };
+
+  function openRefModal() {
+    if (refModal) refModal.style.display = "flex";
+  }
+  function closeRefModal() {
+    if (refModal) refModal.style.display = "none";
+  }
+  refsBtn?.addEventListener("click", openRefModal);
+  refCloseBtn?.addEventListener("click", closeRefModal);
+  refDoneBtn?.addEventListener("click", closeRefModal);
+  refModal?.addEventListener("click", (ev) => {
+    if (ev.target === refModal) closeRefModal();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && refModal && refModal.style.display !== "none") closeRefModal();
+  });
+
   async function loadTargetList() {
     try {
       const r = await fetch("/api/apk/diff-list");
       const j = await r.json();
-      const files = j.files || [];
+      const files = (j.files || []).filter((f) => !String(f.path || "").toLowerCase().endsWith(".json"));
       if (files.length > 0) {
         const prev = selectEl.value;
         selectEl.innerHTML = files.map((f) => {
@@ -7375,6 +7491,10 @@ function initComplianceDashboard() {
     gridEl.innerHTML = (currentReport.standards || []).map((s) => {
       const barColor = colorForPct(s.score_pct, s.status_code);
       const isSelected = activeFilter === s.key;
+      const refObj = STD_REF_URLS[s.key];
+      const refLinkHtml = refObj
+        ? `<a href="${refObj.url}" target="_blank" rel="noopener noreferrer" class="comp-std-ref-link" onclick="event.stopPropagation()" title="Buka website rujukan resmi ${escapeHtml(s.name)}">${escapeHtml(refObj.label)}</a>`
+        : "";
       return `
         <div class="comp-std-card ${isSelected ? "selected" : ""}" data-std-key="${escapeHtml(s.key)}" title="Klik untuk melihat detail kontrol ${escapeHtml(s.name)}">
           <div class="comp-std-top">
@@ -7389,7 +7509,10 @@ function initComplianceDashboard() {
           </div>
           <div class="comp-std-foot">
             <span>${s.passed} Lolos · ${s.warned} Perlu Perbaikan · ${s.failed} Tidak Lolos</span>
-            <span style="color:var(--accent-blue); font-weight:600;">Detail →</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              ${refLinkHtml}
+              <span style="color:var(--accent-blue); font-weight:600; white-space:nowrap;">Detail →</span>
+            </div>
           </div>
         </div>
       `;
@@ -7403,6 +7526,44 @@ function initComplianceDashboard() {
     });
   }
 
+  function applyComplianceReport(data) {
+    currentReport = data;
+    const t = data.target || {};
+    const o = data.overall || {};
+
+    if (t.file_path && Array.from(selectEl.options).some((opt) => opt.value === t.file_path)) {
+      selectEl.value = t.file_path;
+    }
+
+    const iconEl = document.getElementById("compAppIcon");
+    if (iconEl) iconEl.textContent = t.platform === "ios" ? "🍏" : "🤖";
+    const nameEl = document.getElementById("compAppName");
+    if (nameEl) nameEl.textContent = t.app_name || t.file_name || "Target App";
+    const platEl = document.getElementById("compPlatformTag");
+    if (platEl) platEl.textContent = t.platform === "ios" ? "iOS (.IPA)" : "Android (.APK)";
+    const metaEl = document.getElementById("compAppMeta");
+    if (metaEl) metaEl.textContent = `${t.identifier || ""} • v${t.version || "?"} • File: ${t.file_name || ""} • Skor Teknis: ${t.security_score ?? 0}/100`;
+    const sumEl = document.getElementById("compExecSummary");
+    if (sumEl) sumEl.textContent = o.executive_summary || "";
+
+    const pctEl = document.getElementById("compOverallPct");
+    const overallColor = colorForPct(o.readiness_pct, o.status_code);
+    if (pctEl) {
+      pctEl.textContent = `${o.readiness_pct}%`;
+      pctEl.style.color = overallColor;
+    }
+    const badgeEl = document.getElementById("compOverallBadge");
+    if (badgeEl) {
+      badgeEl.className = verdictClass(o.status_code);
+      badgeEl.textContent = o.status_label || "";
+    }
+    const cntEl = document.getElementById("compOverallCounts");
+    if (cntEl) cntEl.textContent = `${o.passed} Lolos · ${o.warned} Perlu Perbaikan · ${o.failed} Tidak Lolos (dari ${o.total} kontrol)`;
+
+    renderStandards();
+    renderControls();
+  }
+
   async function loadComplianceReport(explicitFile) {
     const chosen = explicitFile !== undefined ? explicitFile : selectEl.value;
     if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "Mengevaluasi..."; }
@@ -7414,41 +7575,7 @@ function initComplianceDashboard() {
         bodyEl.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:#dc2626;">${escapeHtml(data.error || "Gagal mengevaluasi kepatuhan.")}</td></tr>`;
         return;
       }
-      currentReport = data;
-      const t = data.target || {};
-      const o = data.overall || {};
-
-      if (t.file_path && Array.from(selectEl.options).some((opt) => opt.value === t.file_path)) {
-        selectEl.value = t.file_path;
-      }
-
-      const iconEl = document.getElementById("compAppIcon");
-      if (iconEl) iconEl.textContent = t.platform === "ios" ? "🍏" : "🤖";
-      const nameEl = document.getElementById("compAppName");
-      if (nameEl) nameEl.textContent = t.app_name || t.file_name || "Target App";
-      const platEl = document.getElementById("compPlatformTag");
-      if (platEl) platEl.textContent = t.platform === "ios" ? "iOS (.IPA)" : "Android (.APK)";
-      const metaEl = document.getElementById("compAppMeta");
-      if (metaEl) metaEl.textContent = `${t.identifier || ""} • v${t.version || "?"} • File: ${t.file_name || ""} • Skor Teknis: ${t.security_score ?? 0}/100`;
-      const sumEl = document.getElementById("compExecSummary");
-      if (sumEl) sumEl.textContent = o.executive_summary || "";
-
-      const pctEl = document.getElementById("compOverallPct");
-      const overallColor = colorForPct(o.readiness_pct, o.status_code);
-      if (pctEl) {
-        pctEl.textContent = `${o.readiness_pct}%`;
-        pctEl.style.color = overallColor;
-      }
-      const badgeEl = document.getElementById("compOverallBadge");
-      if (badgeEl) {
-        badgeEl.className = verdictClass(o.status_code);
-        badgeEl.textContent = o.status_label || "";
-      }
-      const cntEl = document.getElementById("compOverallCounts");
-      if (cntEl) cntEl.textContent = `${o.passed} Lolos · ${o.warned} Perlu Perbaikan · ${o.failed} Tidak Lolos (dari ${o.total} kontrol)`;
-
-      renderStandards();
-      renderControls();
+      applyComplianceReport(data);
     } catch (e) {
       bodyEl.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:#dc2626;">Error: ${escapeHtml(e.message)}</td></tr>`;
     } finally {
@@ -7456,8 +7583,74 @@ function initComplianceDashboard() {
     }
   }
 
+  async function uploadAndEvaluateCompliance(file) {
+    if (!file) return;
+    const low = file.name.toLowerCase();
+    if (!low.endsWith(".apk") && !low.endsWith(".aab") && !low.endsWith(".ipa") && !low.endsWith(".zip")) {
+      if (uploadStatusEl) uploadStatusEl.innerHTML = `<span style="color:#dc2626; font-weight:600;">Format '${escapeHtml(file.name)}' tidak didukung. Gunakan .apk, .aab, .ipa, atau .zip.</span>`;
+      showToast("Format file tidak didukung untuk Compliance Dashboard.", "error");
+      return;
+    }
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+    if (uploadStatusEl) uploadStatusEl.innerHTML = `⏳ Mengunggah &amp; mengevaluasi kepatuhan <strong>${escapeHtml(file.name)}</strong> (${sizeMb} MB)...`;
+    if (uploadBtn) uploadBtn.disabled = true;
+    if (dropChooseBtn) dropChooseBtn.disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await fetch("/api/compliance/upload", { method: "POST", body: fd });
+      const j = await r.json();
+      if (!r.ok || !j.success) {
+        throw new Error(j.error || "Gagal mengevaluasi file");
+      }
+      await loadTargetList();
+      if (j.saved_path && Array.from(selectEl.options).some((opt) => opt.value === j.saved_path)) {
+        selectEl.value = j.saved_path;
+      }
+      applyComplianceReport(j.report);
+      const pct = j.report?.overall?.readiness_pct ?? 0;
+      if (uploadStatusEl) {
+        uploadStatusEl.innerHTML = `✓ Selesai mengevaluasi <strong>${escapeHtml(file.name)}</strong> (${sizeMb} MB) — kesiapan audit: <strong>${pct}%</strong>.`;
+      }
+      showToast(`✓ Evaluasi kepatuhan ${file.name} selesai (${pct}%)!`, "success");
+    } catch (err) {
+      if (uploadStatusEl) uploadStatusEl.innerHTML = `<span style="color:#dc2626; font-weight:600;">✕ ${escapeHtml(err.message)}</span>`;
+      showToast("Gagal upload compliance: " + err.message, "error");
+    } finally {
+      if (uploadBtn) uploadBtn.disabled = false;
+      if (dropChooseBtn) dropChooseBtn.disabled = false;
+    }
+  }
+
   refreshBtn?.addEventListener("click", () => loadComplianceReport());
   selectEl.addEventListener("change", () => loadComplianceReport(selectEl.value));
+
+  uploadBtn?.addEventListener("click", () => fileInput?.click());
+  dropChooseBtn?.addEventListener("click", (e) => { e.stopPropagation(); fileInput?.click(); });
+  dropZone?.addEventListener("click", () => fileInput?.click());
+  dropZone?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.style.borderColor = "#2563eb";
+    dropZone.style.background = "rgba(37,99,235,0.10)";
+  });
+  dropZone?.addEventListener("dragleave", () => {
+    dropZone.style.borderColor = "#93c5fd";
+    dropZone.style.background = "rgba(37,99,235,0.04)";
+  });
+  dropZone?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.style.borderColor = "#93c5fd";
+    dropZone.style.background = "rgba(37,99,235,0.04)";
+    const dropped = e.dataTransfer?.files?.[0];
+    if (dropped) uploadAndEvaluateCompliance(dropped);
+  });
+  fileInput?.addEventListener("change", () => {
+    const chosen = fileInput.files?.[0];
+    if (chosen) {
+      uploadAndEvaluateCompliance(chosen);
+      fileInput.value = "";
+    }
+  });
 
   exportBtn?.addEventListener("click", () => {
     const dlg = document.getElementById("exportPdfDialog");
