@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initUpgradePremiumModal();
   initRedTeamAndThreatModel();
   initComplianceDashboard();
+  initMcpCrossSourceAudit();
   loadDashboardData();
   initShopeersInteractions();
 });
@@ -4530,12 +4531,24 @@ function renderMcpConnectors(connectors) {
                 </div>
               </div>
             </div>
+          ` : (isConn ? `
+            <div class="mcp-auth-user-box">
+              <div style="width:36px; height:36px; border-radius:999px; background:#eff6ff; color:#2563eb; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:16px; flex-shrink:0;">📁</div>
+              <div class="mcp-auth-user-info">
+                <div class="mcp-auth-user-name">Local Workspace &amp; ADR Docs</div>
+                <div class="mcp-auth-user-meta">
+                  <span style="color:#059669; font-weight:600;">✓ Terhubung Lokal</span>
+                  <span>•</span>
+                  <span>${c.indexed_adrs || 0} ADR terindeks</span>
+                </div>
+              </div>
+            </div>
           ` : `
             <div style="background:#fef2f2; border:1px dashed #fecaca; border-radius:8px; padding:10px 12px; margin:10px 0; font-size:12px; color:#991b1b; display:flex; align-items:center; gap:8px;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
               Konektor belum terautentikasi. Hubungkan akun via OAuth untuk mengaktifkan context sync.
             </div>
-          `}
+          `)}
 
           <!-- Resource Scope Detail -->
           <div class="mcp-desc" style="margin-top:10px;">
@@ -6964,11 +6977,23 @@ function initRedTeamAndThreatModel() {
   const btnRun = document.getElementById("btnRunThreatModel");
   const btnSarif = document.getElementById("btnDownloadSarif");
   const btnPreviewWebhook = document.getElementById("btnPreviewWebhook");
+  const btnSendWebhookLive = document.getElementById("btnSendWebhookLive");
+  const webhookUrlInput = document.getElementById("webhookUrlInput");
   const webhookPlatform = document.getElementById("webhookPlatformSelect");
   const webhookSeverity = document.getElementById("webhookSeveritySelect");
   const webhookMessage = document.getElementById("webhookMessageInput");
   const webhookPreview = document.getElementById("webhookPayloadPreview");
   const webhookStatus = document.getElementById("webhookStatusIndicator");
+
+  if (webhookUrlInput) {
+    try {
+      const savedUrl = localStorage.getItem("tkd_webhook_url");
+      if (savedUrl) webhookUrlInput.value = savedUrl;
+      webhookUrlInput.addEventListener("change", () => {
+        try { localStorage.setItem("tkd_webhook_url", webhookUrlInput.value.trim()); } catch (_) {}
+      });
+    } catch (_) {}
+  }
 
   async function refreshThreatTargetOptions(preferValue) {
     if (!targetSelect) return;
@@ -6977,17 +7002,17 @@ function initRedTeamAndThreatModel() {
       const res = await fetch("/api/apk/diff-list");
       if (!res.ok) return;
       const data = await res.json();
-      const files = (data.files || []).filter(f => !f.is_ios);
+      const files = data.files || [];
       if (files.length > 0) {
         targetSelect.innerHTML = files
-          .map(f => `<option value="${escapeHtml(f.path)}">${escapeHtml(f.name)} (${escapeHtml(f.size_fmt)})</option>`)
+          .map(f => `<option value="${escapeHtml(f.path)}">${f.is_ios ? "🍏" : "🤖"} ${escapeHtml(f.name)} (${escapeHtml(f.size_fmt)})</option>`)
           .join("");
         if (prevVal && targetSelect.querySelector(`option[value="${CSS.escape(prevVal)}"]`)) {
           targetSelect.value = prevVal;
         }
       }
     } catch (e) {
-      console.error("Gagal memuat daftar APK untuk Threat Modeling:", e);
+      console.error("Gagal memuat daftar APK/IPA untuk Threat Modeling:", e);
     }
   }
 
@@ -7050,32 +7075,97 @@ function initRedTeamAndThreatModel() {
       if (residualEl) residualEl.textContent = data.summary?.total_residual_risk?.toFixed(1) || "-";
       if (reductionEl) reductionEl.textContent = `${data.summary?.risk_reduction_percent?.toFixed(1) || 0}%`;
 
+      // Plain-Indonesian summary banner (ready-to-explain script for demos/stakeholders)
+      const plainSumEl = document.getElementById("tmPlainSummary");
+      if (plainSumEl) {
+        const tName = data.target_name || file;
+        const cnt = data.findings_count || 0;
+        const mitCnt = data.mitigated_count || 0;
+        const inh = (data.summary?.total_inherent_risk ?? 0).toFixed(1);
+        const resRisk = (data.summary?.total_residual_risk ?? 0).toFixed(1);
+        const red = (data.summary?.risk_reduction_percent ?? 0).toFixed(1);
+        const m = data.active_mitigations || {};
+        const activeList = [];
+        if (m.has_guard_config || m.overall_protected) activeList.push("RuntimeGuard");
+        if (m.has_app_sealing) activeList.push("App Sealing");
+        if (m.has_network_config) activeList.push("HTTPS Config");
+        const activeTxt = activeList.length ? activeList.join(" + ") : "belum ada proteksi RuntimeGuard/Sealing";
+
+        if (cnt === 0) {
+          plainSumEl.innerHTML = `📌 <strong>Ringkasan (${escapeHtml(tName)}):</strong> Tidak ditemukan potensi ancaman aktif pada target ini. Risiko tersisa <strong>0.0</strong>.`;
+        } else if (parseFloat(red) >= 40) {
+          plainSumEl.innerHTML = `📌 <strong>Ringkasan (${escapeHtml(tName)}):</strong> Ditemukan <strong>${cnt} temuan</strong> (${mitCnt} sudah teredam oleh <strong>${escapeHtml(activeTxt)}</strong>). Total bahaya turun <strong>${red}%</strong> — dari risiko awal <strong>${inh}</strong> menjadi sisa <strong>${resRisk}</strong>.`;
+        } else {
+          plainSumEl.innerHTML = `📌 <strong>Ringkasan (${escapeHtml(tName)}):</strong> Ditemukan <strong>${cnt} potensi ancaman</strong> dengan risiko awal <strong>${inh}</strong> dan risiko sisa <strong>${resRisk}</strong> (penurunan baru <strong>${red}%</strong>, status: ${escapeHtml(activeTxt)}). Untuk menurunkan risiko drastis, bungkus APK dengan <strong>RuntimeGuard + App Sealing</strong> di tab Guard Policy / APK Inspector.`;
+        }
+      }
+
+      // Update live STRIDE category counts on the 4 cards
+      const catCounts = data.category_counts || {};
+      const badgeMap = {
+        "Spoofing": "strideCountSpoofing",
+        "Tampering": "strideCountTampering",
+        "Information Disclosure": "strideCountDisclosure",
+        "Elevation of Privilege": "strideCountElevation",
+      };
+      Object.entries(badgeMap).forEach(([cat, elId]) => {
+        const el = document.getElementById(elId);
+        const c = catCounts[cat] || { total: 0, mitigated: 0, active: 0 };
+        if (!el) return;
+        if (c.total === 0) {
+          el.textContent = "0 temuan";
+          el.style.background = "rgba(16,185,129,0.12)";
+          el.style.color = "#059669";
+        } else {
+          el.textContent = c.mitigated > 0 ? `${c.total} temuan (${c.mitigated} termitigasi)` : `${c.total} temuan aktif`;
+          el.style.background = c.active > 0 ? "rgba(239,68,68,0.12)" : "rgba(16,185,129,0.12)";
+          el.style.color = c.active > 0 ? "#dc2626" : "#059669";
+        }
+      });
+
+      // Auto-sync live alert message with real scan summary
+      if (webhookMessage) {
+        const tName = data.target_name || file;
+        const red = (data.summary?.risk_reduction_percent ?? 0).toFixed(1);
+        const resRisk = (data.summary?.total_residual_risk ?? 0).toFixed(1);
+        webhookMessage.value = `🚨 [ToolKitDev] ${tName}: ${data.findings_count || 0} temuan STRIDE (${data.mitigated_count || 0} termitigasi), Residual Risk ${resRisk}, Risk Reduction ${red}%.`;
+      }
+
       // Update Detailed STRIDE Table
       const tbody = document.getElementById("threatModelTableBody");
-      if (tbody && data.stride_mapping) {
+      const details = data.finding_details || [];
+      if (tbody) {
         tbody.innerHTML = "";
-        const fids = Object.keys(data.stride_mapping);
-        if (fids.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:16px;">Tidak ada temuan aktif yang terpetakan.</td></tr>`;
+        if (details.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:16px; color:#059669; font-weight:600;">✓ Tidak ada temuan ancaman aktif pada target ini.</td></tr>`;
         } else {
-          fids.forEach(fid => {
-            const mappings = data.stride_mapping[fid] || [];
-            const scores = (data.risk_scores && data.risk_scores[fid]) || { inherent: 5, residual: 5 };
-            const strideStr = mappings.map(m => m.stride).join(", ");
-            const techStr = mappings.flatMap(m => m.techniques).join(", ");
+          details.forEach(item => {
+            const strideBadges = (item.strides || []).map(s => `<span class="badge" style="background:rgba(37,99,235,0.12); color:#2563eb; font-weight:600; font-size:11px; padding:2px 7px; border-radius:6px;">${escapeHtml(s)}</span>`).join(" ");
+            const techStr = (item.techniques || []).join(", ");
+            const mitPill = item.mitigated
+              ? `<span class="comp-pill pass">✓ Termitigasi</span><div style="font-size:11.5px; color:var(--text-secondary); margin-top:4px;">${escapeHtml(item.mitigation_reason)}</div>`
+              : `<span class="comp-pill fail">✕ Belum Dimitigasi</span><div style="font-size:11.5px; color:var(--text-secondary); margin-top:4px;">${escapeHtml(item.mitigation_reason)}</div>`;
             const tr = document.createElement("tr");
             tr.style.borderBottom = "1px solid var(--border-light)";
             tr.innerHTML = `
-              <td style="padding:10px; font-weight:600; font-family:'JetBrains Mono', monospace; font-size:12px; color:#0284c7;">${fid}</td>
-              <td style="padding:10px;"><span class="badge" style="background:rgba(37,99,235,0.12); color:#2563eb; font-weight:600; font-size:11.5px; padding:3px 8px; border-radius:4px;">${strideStr || 'Information Disclosure'}</span></td>
-              <td style="padding:10px; font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--text-primary);">${techStr || 'T1406'}</td>
-              <td style="padding:10px; font-weight:700; color:#dc2626;">${scores.inherent}</td>
-              <td style="padding:10px; font-weight:700; color:#059669;">${scores.residual}</td>
+              <td style="padding:10px; max-width:340px;">
+                <div style="font-weight:700; font-size:13px; color:var(--text-primary);">${escapeHtml(item.title)}</div>
+                ${item.description ? `<div style="font-size:12px; color:var(--text-secondary); margin-top:3px; line-height:1.4;">${escapeHtml(item.description)}</div>` : ""}
+                <div style="font-size:11px; font-family:'JetBrains Mono', monospace; color:#0284c7; margin-top:4px;">${escapeHtml(item.id)} • ${escapeHtml(item.severity)}</div>
+              </td>
+              <td style="padding:10px;">
+                <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:4px;">${strideBadges}</div>
+                <div style="font-family:'JetBrains Mono', monospace; font-size:11.5px; color:var(--text-secondary);">MITRE: ${escapeHtml(techStr || "T1406")}</div>
+              </td>
+              <td style="padding:10px; max-width:260px;">${mitPill}</td>
+              <td style="padding:10px; font-weight:700; color:#dc2626;">${item.inherent}</td>
+              <td style="padding:10px; font-weight:700; color:${item.mitigated ? "#059669" : "#d97706"};">${item.residual}</td>
             `;
             tbody.appendChild(tr);
           });
         }
       }
+      previewWebhook();
       showToast("Model ancaman STRIDE & MITRE ATT&CK berhasil dihitung!", "success");
     } catch (e) {
       showToast(`Error: ${e.message}`, "error");
@@ -7088,6 +7178,7 @@ function initRedTeamAndThreatModel() {
   }
 
   btnRun?.addEventListener("click", loadThreatModel);
+  targetSelect?.addEventListener("change", loadThreatModel);
 
   // SARIF Export
   btnSarif?.addEventListener("click", () => {
@@ -7101,7 +7192,7 @@ function initRedTeamAndThreatModel() {
     const platform = webhookPlatform ? webhookPlatform.value : "slack";
     const severity = webhookSeverity ? webhookSeverity.value : "danger";
     const message = webhookMessage ? webhookMessage.value : "Alert";
-    if (webhookStatus) webhookStatus.textContent = "Mengirim simulasi...";
+    if (webhookStatus) webhookStatus.textContent = "Memformat payload...";
     try {
       const res = await fetch(`/api/webhooks/test?platform=${platform}&severity=${severity}&message=${encodeURIComponent(message)}`);
       const payload = await res.json();
@@ -7109,18 +7200,75 @@ function initRedTeamAndThreatModel() {
         webhookPreview.textContent = JSON.stringify(payload, null, 2);
       }
       if (webhookStatus) {
-        webhookStatus.textContent = `✓ Berhasil diformat (${platform.toUpperCase()})`;
-        webhookStatus.style.color = "#34d399";
+        webhookStatus.textContent = `✓ Preview siap (${platform.toUpperCase()})`;
+        webhookStatus.style.color = "#059669";
       }
     } catch (e) {
       if (webhookStatus) {
-        webhookStatus.textContent = `❌ Gagal: ${e.message}`;
-        webhookStatus.style.color = "#f87171";
+        webhookStatus.textContent = `✕ Gagal: ${e.message}`;
+        webhookStatus.style.color = "#dc2626";
       }
     }
   }
 
+  // Real Live Webhook Dispatch
+  async function sendWebhookLive() {
+    const url = webhookUrlInput ? webhookUrlInput.value.trim() : "";
+    const platform = webhookPlatform ? webhookPlatform.value : "slack";
+    const severity = webhookSeverity ? webhookSeverity.value : "danger";
+    const message = webhookMessage ? webhookMessage.value : "Alert";
+    if (!url) {
+      if (webhookStatus) {
+        webhookStatus.textContent = "⚠ Isi Webhook URL dulu untuk kirim live.";
+        webhookStatus.style.color = "#d97706";
+      }
+      webhookUrlInput?.focus();
+      return;
+    }
+    try { localStorage.setItem("tkd_webhook_url", url); } catch (_) {}
+    if (btnSendWebhookLive) { btnSendWebhookLive.disabled = true; btnSendWebhookLive.textContent = "Mengirim..."; }
+    if (webhookStatus) { webhookStatus.textContent = "Mengirim ke webhook..."; webhookStatus.style.color = "#2563eb"; }
+    try {
+      const res = await fetch("/api/webhooks/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          webhook_url: url,
+          platform,
+          severity,
+          title: "ToolKitDev Security Alert",
+          message,
+        }),
+      });
+      const data = await res.json();
+      if (data.payload && webhookPreview) {
+        webhookPreview.textContent = JSON.stringify(data.payload, null, 2);
+      }
+      if (data.success) {
+        if (webhookStatus) {
+          webhookStatus.textContent = `✓ Terkirim LIVE! (HTTP ${data.http_status})`;
+          webhookStatus.style.color = "#059669";
+        }
+        showToast(`Alert berhasil dikirim ke ${platform.toUpperCase()} (HTTP ${data.http_status})!`, "success");
+      } else {
+        if (webhookStatus) {
+          webhookStatus.textContent = `✕ ${data.error || "Gagal kirim webhook"}`;
+          webhookStatus.style.color = "#dc2626";
+        }
+        showToast(data.error || "Gagal kirim webhook", "error");
+      }
+    } catch (e) {
+      if (webhookStatus) {
+        webhookStatus.textContent = `✕ Error: ${e.message}`;
+        webhookStatus.style.color = "#dc2626";
+      }
+    } finally {
+      if (btnSendWebhookLive) { btnSendWebhookLive.disabled = false; btnSendWebhookLive.textContent = "🚀 Kirim Alert Live"; }
+    }
+  }
+
   btnPreviewWebhook?.addEventListener("click", previewWebhook);
+  btnSendWebhookLive?.addEventListener("click", sendWebhookLive);
 
   // Auto trigger threat model on view switch if data not yet loaded
   const navItem = document.querySelector(`.sidebar-nav .nav-item[data-tab="redteam-threat"]`);
@@ -7202,7 +7350,7 @@ function initComplianceDashboard() {
     }
 
     bodyEl.innerHTML = rows.map((c) => {
-      const pillLabel = c.status === "pass" ? "✓ LULUS" : (c.status === "warn" ? "⚠ PERINGATAN" : "✕ GAGAL");
+      const pillLabel = c.status === "pass" ? "✓ LOLOS" : (c.status === "warn" ? "⚠ PERLU PERBAIKAN" : "✕ TIDAK LOLOS");
       const stdTags = (c.standards || []).map((k) => `<span class="comp-std-tag">${escapeHtml(STD_LABELS[k] || k)}</span>`).join("");
       const actionHtml = c.action_tab
         ? `<button type="button" class="comp-action-btn" data-comp-jump="${escapeHtml(c.action_tab)}">${escapeHtml(c.action_label)} →</button>`
@@ -7240,7 +7388,7 @@ function initComplianceDashboard() {
             <div class="comp-progress-fill" style="width:${s.score_pct}%; background:${barColor};"></div>
           </div>
           <div class="comp-std-foot">
-            <span>${s.passed} Lulus · ${s.warned} Peringatan · ${s.failed} Gagal</span>
+            <span>${s.passed} Lolos · ${s.warned} Perlu Perbaikan · ${s.failed} Tidak Lolos</span>
             <span style="color:var(--accent-blue); font-weight:600;">Detail →</span>
           </div>
         </div>
@@ -7297,7 +7445,7 @@ function initComplianceDashboard() {
         badgeEl.textContent = o.status_label || "";
       }
       const cntEl = document.getElementById("compOverallCounts");
-      if (cntEl) cntEl.textContent = `${o.passed} Lulus · ${o.warned} Peringatan · ${o.failed} Gagal (dari ${o.total} kontrol)`;
+      if (cntEl) cntEl.textContent = `${o.passed} Lolos · ${o.warned} Perlu Perbaikan · ${o.failed} Tidak Lolos (dari ${o.total} kontrol)`;
 
       renderStandards();
       renderControls();
@@ -7355,6 +7503,202 @@ function initComplianceDashboard() {
 
   // Preload silently so it's ready immediately
   loadTargetList().then(() => loadComplianceReport());
+}
+
+/* =========================================================================
+   MCP HUB SUB-TABS & CROSS-SOURCE DATA LEAK / LOGIC DRIFT AUDITOR
+   ========================================================================= */
+function initMcpCrossSourceAudit() {
+  const tabsBar = document.getElementById("mcpHubTabsBar");
+  const panelConn = document.getElementById("mcpPanelConnectors");
+  const panelAudit = document.getElementById("mcpPanelCrossAudit");
+  const btnGoAudit = document.getElementById("btnGoCrossAudit");
+  const binSelect = document.getElementById("xaTargetBinary");
+  const wsInput = document.getElementById("xaWorkspacePath");
+  const specText = document.getElementById("xaSpecText");
+  const specFileInput = document.getElementById("xaSpecFileInput");
+  const btnUploadSpec = document.getElementById("btnXaUploadSpec");
+  const btnFillSample = document.getElementById("btnXaFillSample");
+  const btnRun = document.getElementById("btnRunCrossAudit");
+  const resultsWrap = document.getElementById("xaResultsWrap");
+  const summaryEl = document.getElementById("xaSummaryBanner");
+  const kpiGrid = document.getElementById("xaKpiGrid");
+  const issuesList = document.getElementById("xaIssuesList");
+
+  if (!tabsBar || !panelConn || !panelAudit) return;
+
+  let lastReport = null;
+  let activeCat = "ALL";
+
+  const CAT_LABELS = {
+    data_leak: "🔐 Data Leak & Secret",
+    shadow_api: "🌐 Shadow API & Protokol",
+    logic_mismatch: "⚖️ Logic Mismatch PRD",
+    architecture_drift: "🏗️ Drift Arsitektur & UI",
+  };
+
+  function switchMcpSubTab(tabKey) {
+    tabsBar.querySelectorAll("[data-mcptab]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mcptab === tabKey);
+    });
+    panelConn.style.display = tabKey === "connectors" ? "flex" : "none";
+    panelAudit.style.display = tabKey === "cross-audit" ? "flex" : "none";
+    if (tabKey === "cross-audit") {
+      loadBinaryOptions();
+    }
+  }
+
+  tabsBar.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-mcptab]");
+    if (btn) switchMcpSubTab(btn.dataset.mcptab);
+  });
+
+  btnGoAudit?.addEventListener("click", () => switchMcpSubTab("cross-audit"));
+
+  async function loadBinaryOptions() {
+    if (!binSelect) return;
+    try {
+      const r = await fetch("/api/apk/diff-list");
+      const j = await r.json();
+      const files = j.files || [];
+      const prev = binSelect.value;
+      binSelect.innerHTML = `<option value="">(Tanpa biner — hanya cek kode &amp; spek)</option>` + files.map((f) => {
+        const icon = f.is_ios ? "🍏" : "🤖";
+        return `<option value="${escapeHtml(f.path)}">${icon} ${escapeHtml(f.name)} (${escapeHtml(f.size_fmt || "")})</option>`;
+      }).join("");
+      if (prev && files.some((f) => f.path === prev)) {
+        binSelect.value = prev;
+      } else if (files.length > 0) {
+        binSelect.value = files[0].path;
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  btnUploadSpec?.addEventListener("click", () => specFileInput?.click());
+  specFileInput?.addEventListener("change", () => {
+    const f = specFileInput.files?.[0];
+    if (!f || !specText) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      specText.value = String(reader.result || "");
+      showToast(`Dokumen spek '${f.name}' berhasil dimuat (${specText.value.length} karakter).`, "success");
+    };
+    reader.readAsText(f);
+    specFileInput.value = "";
+  });
+
+  btnFillSample?.addEventListener("click", () => {
+    if (!specText) return;
+    specText.value = [
+      "# PRD & Security Architecture Spec (Mobile Release)",
+      "## 1. API Resmi Produksi (OpenAPI)",
+      "- https://api.acmefintech.example/v1/auth",
+      "- https://api.alfamart.co.id/v1/transactions",
+      "- Larang endpoint staging/dev/uat masuk build produksi (production only).",
+      "",
+      "## 2. Aturan Bisnis & Keamanan Wajib",
+      "- Seluruh komunikasi jaringan wajib HTTPS/TLS (larang cleartext HTTP).",
+      "- Build rilis wajib production (non-debuggable / get-task-allow=false).",
+      "- Transaksi sensitif > Rp 1.000.000 wajib verifikasi Biometrik / PIN.",
+      "- Wajib proteksi Anti-Root, Anti-Jailbreak, Anti-Frida, dan App Sealing.",
+      "- Penyimpanan token wajib EncryptedSharedPreferences / Keychain, dan layar PIN wajib FLAG_SECURE.",
+      "",
+      "## 3. Prinsip Privasi (UU PDP)",
+      "- Aplikasi hanya membutuhkan izin Kamera untuk scan QRIS/e-KYC.",
+      "- Dilarang meminta izin kontak, audio, atau lokasi tanpa persetujuan PRD.",
+    ].join("\n");
+    showToast("Contoh PRD & OpenAPI dimuat — klik 'Jalankan Cross-Source Audit'!", "info");
+  });
+
+  function renderIssues() {
+    if (!lastReport || !issuesList) return;
+    let items = lastReport.issues || [];
+    if (activeCat !== "ALL") {
+      items = items.filter((i) => i.category === activeCat);
+    }
+    if (!items.length) {
+      issuesList.innerHTML = `<div style="padding:20px; text-align:center; border-radius:12px; border:1px solid #a7f3d0; background:#ecfdf5; color:#059669; font-weight:600;">✓ Bersih! Tidak ditemukan masalah pada kategori ini.</div>`;
+      return;
+    }
+    issuesList.innerHTML = items.map((it) => {
+      const sevClass = it.severity === "CRITICAL" ? "fail" : (it.severity === "HIGH" ? "fail" : "warn");
+      const srcPills = (it.sources_compared || []).map((s) => `<span class="xa-source-pill">${escapeHtml(s)}</span>`).join(`<span style="opacity:.5;font-size:11px;">↔</span>`);
+      return `
+        <div class="xa-issue-card sev-${escapeHtml(it.severity)}">
+          <div class="xa-issue-top">
+            <div>
+              <div class="xa-issue-title">${escapeHtml(it.title)}</div>
+              <div class="xa-source-pills" style="margin-top:6px;">
+                <span class="xa-source-pill" style="background:rgba(37,99,235,.1);color:var(--accent-blue);border-color:rgba(37,99,235,.25);">${escapeHtml(CAT_LABELS[it.category] || it.category)}</span>
+                ${srcPills}
+              </div>
+            </div>
+            <span class="comp-pill ${sevClass}">${escapeHtml(it.severity)}</span>
+          </div>
+          <div class="xa-issue-explain"><strong>Kenapa penting:</strong> ${escapeHtml(it.plain_explanation)}</div>
+          <div class="xa-issue-evidence"><strong>Bukti:</strong> ${escapeHtml(it.evidence)}</div>
+          <div class="xa-issue-suggest"><strong>🛠️ Saran Perbaikan:</strong> ${escapeHtml(it.suggestion)}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  kpiGrid?.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-xa-cat]");
+    if (!btn) return;
+    activeCat = btn.dataset.xaCat;
+    kpiGrid.querySelectorAll("[data-xa-cat]").forEach((b) => b.classList.toggle("active", b.dataset.xaCat === activeCat));
+    renderIssues();
+  });
+
+  async function runAudit() {
+    if (!btnRun) return;
+    btnRun.disabled = true;
+    btnRun.textContent = "Memindai lintas sumber...";
+    try {
+      const r = await fetch("/api/mcp/cross-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target_file: binSelect ? binSelect.value : "",
+          workspace_path: wsInput ? wsInput.value.trim() : "",
+          spec_text: specText ? specText.value : "",
+        }),
+      });
+      const data = await r.json();
+      if (!r.ok || !data.success) {
+        showToast(data.error || "Gagal menjalankan Cross-Source Audit.", "error");
+        return;
+      }
+      lastReport = data;
+      activeCat = "ALL";
+      kpiGrid?.querySelectorAll("[data-xa-cat]").forEach((b) => b.classList.toggle("active", b.dataset.xaCat === "ALL"));
+
+      if (resultsWrap) resultsWrap.style.display = "flex";
+      const srcTxt = (data.sources_used || []).join(" · ");
+      if (summaryEl) {
+        summaryEl.innerHTML = `📌 <strong>Hasil Audit Silang</strong> <span style="opacity:.75">(${escapeHtml(srcTxt)})</span><br>${escapeHtml(data.summary_text)}`;
+      }
+      const cc = data.category_counts || {};
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("xaCntAll", data.total_issues || 0);
+      setTxt("xaCntLeak", cc.data_leak || 0);
+      setTxt("xaCntApi", cc.shadow_api || 0);
+      setTxt("xaCntLogic", cc.logic_mismatch || 0);
+      setTxt("xaCntArch", cc.architecture_drift || 0);
+
+      renderIssues();
+      showToast(`Cross-Source Audit selesai: ${data.total_issues || 0} temuan!`, "success");
+    } catch (e) {
+      showToast("Error Cross-Source Audit: " + e.message, "error");
+    } finally {
+      btnRun.disabled = false;
+      btnRun.textContent = "🔍 Jalankan Cross-Source Audit";
+    }
+  }
+
+  btnRun?.addEventListener("click", runAudit);
+  loadBinaryOptions();
 }
 
 

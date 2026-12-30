@@ -500,9 +500,9 @@ def _assemble_report(
     if overall_failed == 0 and overall_warned == 0:
         exec_summary = f"Aplikasi {app_name} lolos seluruh {overall_total} kontrol kepatuhan utama dan siap untuk audit regulasi maupun rilis produksi."
     elif overall_failed == 0:
-        exec_summary = f"Tidak ada pelanggaran kritis. {overall_passed} dari {overall_total} kontrol sudah lulus, dengan {overall_warned} catatan penyempurnaan ringan."
+        exec_summary = f"Tidak ada temuan kritis. {overall_passed} dari {overall_total} kontrol sudah lolos, dengan {overall_warned} item yang disarankan untuk disempurnakan."
     else:
-        exec_summary = f"Ada {overall_failed} kontrol yang masih gagal (butuh tindakan sebelum rilis/audit) dan {overall_warned} peringatan ringan. Lihat daftar prioritas di tabel bawah untuk langkah perbaikan 1-klik."
+        exec_summary = f"Ada {overall_failed} kontrol yang belum lolos standar keamanan (wajib dibereskan sebelum rilis/audit) dan {overall_warned} item perlu penyempurnaan ringan. Lihat tabel di bawah untuk langkah perbaikan 1-klik."
 
     return {
         "target": {

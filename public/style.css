@@ -7299,3 +7299,43 @@ body.dark-theme .comp-pill.fail{background:rgba(239,68,68,.15);color:#f87171;bor
 .comp-action-btn:hover{background:var(--accent-blue);color:#fff;border-color:var(--accent-blue)}
 .comp-ok-chip{font-size:11.5px;font-weight:600;color:#059669}
 body.dark-theme .comp-ok-chip{color:#34d399}
+
+/* Threat Modeling Plain-Language Explainer & KPI Polish */
+.tm-guide-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--bg-input);border:1px solid var(--border-light)}
+.tm-guide-item{display:flex;align-items:flex-start;gap:10px}
+.tm-guide-step{width:24px;height:24px;border-radius:999px;background:var(--accent-blue);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.tm-guide-item strong{display:block;font-size:12.5px;color:var(--text-primary);margin-bottom:3px}
+.tm-guide-item p{margin:0;font-size:12px;color:var(--text-secondary);line-height:1.4}
+.tm-plain-summary{margin-top:12px;padding:12px 15px;border-radius:10px;background:rgba(37,99,235,.07);border:1px solid rgba(37,99,235,.22);font-size:13px;line-height:1.5;color:var(--text-primary)}
+.tm-kpi-card{padding:16px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border-light);box-shadow:0 1px 3px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:4px}
+.tm-kpi-eyebrow{font-size:11.5px;color:var(--text-secondary);text-transform:uppercase;font-weight:700;letter-spacing:.02em}
+.tm-kpi-help{font-size:11.5px;color:var(--text-muted);line-height:1.4;margin-top:4px}
+
+/* MCP Cross-Source Data Leak & Logic Auditor */
+.xa-card{display:flex;flex-direction:column;gap:14px}
+.xa-inputs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.xa-field{display:flex;flex-direction:column;gap:5px}
+.xa-field label{font-size:12.5px;font-weight:600;color:var(--text-primary)}
+.xa-field small{font-size:11.5px;color:var(--text-muted)}
+.xa-input,.xa-textarea{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1px solid var(--border-light);background:var(--bg-input);color:var(--text-primary);font-family:var(--font-sans);font-size:13px;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+.xa-textarea{font-family:var(--font-mono);font-size:12px;line-height:1.5;resize:vertical}
+.xa-input:focus,.xa-textarea:focus{border-color:var(--accent-blue);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+.xa-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.xa-kpi-card{-webkit-appearance:none;appearance:none;text-align:left;background:var(--bg-card);border:1px solid var(--border-light);border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-family:var(--font-sans);transition:all .15s ease}
+.xa-kpi-card:hover{border-color:var(--accent-blue);transform:translateY(-1px)}
+.xa-kpi-card.active{border-color:var(--accent-blue);background:rgba(37,99,235,.06);box-shadow:0 0 0 2px rgba(37,99,235,.16)}
+.xa-kpi-lbl{font-size:11.5px;font-weight:600;color:var(--text-secondary)}
+.xa-kpi-val{font-size:24px;font-weight:800;color:var(--text-primary);line-height:1.15}
+.xa-kpi-card small{font-size:11px;color:var(--text-muted)}
+.xa-issues-list{display:flex;flex-direction:column;gap:12px}
+.xa-issue-card{background:var(--bg-card);border:1px solid var(--border-light);border-left:4px solid #2563eb;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 4px rgba(15,23,42,.03)}
+.xa-issue-card.sev-CRITICAL{border-left-color:#dc2626}
+.xa-issue-card.sev-HIGH{border-left-color:#ea580c}
+.xa-issue-card.sev-MEDIUM{border-left-color:#d97706}
+.xa-issue-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.xa-issue-title{font-size:14px;font-weight:700;color:var(--text-primary)}
+.xa-source-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.xa-source-pill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg-input);border:1px solid var(--border-light);color:var(--text-secondary)}
+.xa-issue-explain{font-size:12.5px;color:var(--text-secondary);line-height:1.45}
+.xa-issue-evidence{font-family:var(--font-mono);font-size:11.5px;padding:8px 10px;border-radius:8px;background:var(--bg-input);border:1px solid var(--border-light);color:var(--text-primary);word-break:break-word}
+.xa-issue-suggest{font-size:12.5px;padding:9px 12px;border-radius:8px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);color:var(--text-primary);line-height:1.45}

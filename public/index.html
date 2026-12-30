@@ -10,7 +10,7 @@
     } catch (_) {}
   </script>
   <title>ToolKitDev.ai — AI-Powered Context & Security Analysis</title>
-  <link rel="stylesheet" href="/style.css?v=7.6">
+  <link rel="stylesheet" href="/style.css?v=7.8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -2425,37 +2425,135 @@
 
         <!-- View 3: MCP & Context Hub -->
         <section id="view-mcp-hub" class="tab-view">
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 12px; flex-wrap:wrap; gap:12px;">
-              <div>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <h3 class="card-title" style="margin:0;">Model Context Protocol (MCP) Connectors</h3>
-                  <span class="badge badge-cert" style="font-size:11px; padding:3px 8px;">OAuth 2.0 Live Connect</span>
-                </div>
-                <p class="section-desc" style="margin-top:4px;">Pembeda utama ToolKitDev: AI memahami konteks proyek secara holistik melalui konektor MCP terstandardisasi yang terautentikasi via OAuth 2.0.</p>
-              </div>
-              <div style="display:flex; gap:8px;">
-                <button class="btn btn-outline" id="btnRefreshMcpHub" style="font-size:12px; padding:6px 12px; display:inline-flex; align-items:center; gap:6px;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                  Sync Semua MCP
-                </button>
-              </div>
+          <!-- Sub-tabs Navigation for MCP Hub -->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div class="diff-tabs-bar" id="mcpHubTabsBar" role="tablist">
+              <button type="button" class="diff-tab-btn active" data-mcptab="connectors">🔗 Konektor &amp; Riwayat</button>
+              <button type="button" class="diff-tab-btn" data-mcptab="cross-audit">🔍 Cross-Source Audit (Data Leak &amp; Logic)</button>
             </div>
-            <div class="mcp-grid" id="mcpConnectorsList"></div>
+            <span style="font-size:12px; color:var(--text-secondary);">Hubungkan sumber konteks lalu jalankan pemeriksaan silang untuk cek data leak, shadow API, &amp; logic drift.</span>
           </div>
 
-          <div class="card">
-            <div class="history-search-header">
-              <div>
-                <h3 class="card-title">Cari Implementasi Fitur Terdahulu</h3>
-                <p class="section-desc">Melacak kapan fitur dibuat, PR mana yang mengubah, siapa author-nya, dan apa rationale bisnisnya.</p>
+          <!-- Sub-panel 1: Connectors & Feature History -->
+          <div id="mcpPanelConnectors" class="mcp-subpanel" style="display:flex; flex-direction:column; gap:20px;">
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 12px; flex-wrap:wrap; gap:12px;">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <h3 class="card-title" style="margin:0;">Model Context Protocol (MCP) Connectors</h3>
+                    <span class="badge badge-cert" style="font-size:11px; padding:3px 8px;">OAuth 2.0 Live Connect</span>
+                  </div>
+                  <p class="section-desc" style="margin-top:4px;">Pembeda utama ToolKitDev: AI memahami konteks proyek secara holistik melalui konektor MCP terstandardisasi yang terautentikasi via OAuth 2.0.</p>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary" id="btnGoCrossAudit" style="font-size:12px; padding:6px 12px;">
+                    🔍 Cek Data Leak &amp; Logic Drift →
+                  </button>
+                  <button class="btn btn-outline" id="btnRefreshMcpHub" style="font-size:12px; padding:6px 12px; display:inline-flex; align-items:center; gap:6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    Sync Semua MCP
+                  </button>
+                </div>
               </div>
-              <div class="history-input-box">
-                <input type="text" id="histSearchInput" placeholder="Cari fitur (misal: 'Clean Architecture', 'Security', 'Gradle', 'Watermark', 'Localization')...">
-                <button class="btn btn-outline" id="btnSearchHist">Cari</button>
+              <div class="mcp-grid" id="mcpConnectorsList"></div>
+            </div>
+
+            <div class="card">
+              <div class="history-search-header">
+                <div>
+                  <h3 class="card-title">Cari Implementasi Fitur Terdahulu</h3>
+                  <p class="section-desc">Melacak kapan fitur dibuat, PR mana yang mengubah, siapa author-nya, dan apa rationale bisnisnya.</p>
+                </div>
+                <div class="history-input-box">
+                  <input type="text" id="histSearchInput" placeholder="Cari fitur (misal: 'Clean Architecture', 'Security', 'Gradle', 'Watermark', 'Localization')...">
+                  <button class="btn btn-outline" id="btnSearchHist">Cari</button>
+                </div>
+              </div>
+              <div class="history-results" id="histResultsList"></div>
+            </div>
+          </div>
+
+          <!-- Sub-panel 2: Cross-Source Data Leak & Logic Drift Auditor -->
+          <div id="mcpPanelCrossAudit" class="mcp-subpanel" style="display:none; flex-direction:column; gap:18px;">
+            <div class="card xa-card">
+              <div class="comp-header-bar">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="mobsf-dialog-badge" style="background:#059669; color:#fff;">CROSS-SOURCE AUDIT</span>
+                    <h3 class="card-title" style="margin:0;">Data Leak, Shadow API &amp; Logic Mismatch Checker</h3>
+                  </div>
+                  <p class="section-desc" style="margin-top:6px;">
+                    Menyilangkan <strong>Biner APK/IPA</strong> + <strong>Source Code &amp; Git History</strong> + <strong>Dokumen PRD / ADR / OpenAPI</strong> untuk menemukan kebocoran data, endpoint liar, dan implementasi yang menyimpang dari spesifikasi bisnis.
+                  </p>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline" id="btnXaFillSample">📝 Isi Contoh PRD &amp; OpenAPI</button>
+                  <button type="button" class="btn btn-primary" id="btnRunCrossAudit">🔍 Jalankan Cross-Source Audit</button>
+                </div>
+              </div>
+
+              <div class="xa-inputs-grid">
+                <div class="xa-field">
+                  <label for="xaTargetBinary">1. Target Biner Aplikasi (APK / IPA)</label>
+                  <select id="xaTargetBinary" class="comp-select" style="width:100%; max-width:none;">
+                    <option value="">(Tanpa biner — hanya cek kode &amp; spek)</option>
+                  </select>
+                  <small>Mengekstrak endpoint, izin privasi, secret, dan status proteksi dari APK/IPA.</small>
+                </div>
+
+                <div class="xa-field">
+                  <label for="xaWorkspacePath">2. Folder Repo / Source Code Lokal (Opsional)</label>
+                  <input type="text" id="xaWorkspacePath" class="xa-input" placeholder="/path/ke/project-android-atau-ios (kosongkan jika hanya audit APK + PRD)">
+                  <small>Cek secret bocor di kode &amp; <code>git log</code>, PII di logcat, storage polos, dan layar tanpa <code>FLAG_SECURE</code>.</small>
+                </div>
+              </div>
+
+              <div class="xa-field" style="margin-top:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <label for="xaSpecText" style="margin:0;">3. Dokumen PRD / ADR / OpenAPI Spec (Tempel teks atau upload file)</label>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="file" id="xaSpecFileInput" accept=".md,.txt,.json,.yaml,.yml" style="display:none;">
+                    <button type="button" class="btn btn-outline" id="btnXaUploadSpec" style="font-size:11.5px; padding:5px 10px;">📂 Upload .md / .json / .yaml</button>
+                  </div>
+                </div>
+                <textarea id="xaSpecText" class="xa-textarea" rows="5" placeholder="Tempel aturan PRD, keputusan ADR, atau OpenAPI JSON/YAML di sini... Contoh:&#10;- Wajib HTTPS/TLS untuk semua API (https://api.perusahaan.com/v1/auth)&#10;- Transaksi > Rp 1.000.000 wajib verifikasi Biometrik / PIN&#10;- Wajib Anti-Root, Anti-Frida, dan mode produksi (non-debuggable)&#10;- Izin yang dibutuhkan hanya Kamera untuk scan QRIS (prinsip UU PDP)"></textarea>
+              </div>
+
+              <!-- Audit Results -->
+              <div id="xaResultsWrap" style="display:none; margin-top:18px; flex-direction:column; gap:14px;">
+                <div id="xaSummaryBanner" class="tm-plain-summary" style="margin-top:0;"></div>
+
+                <div class="xa-kpi-grid" id="xaKpiGrid">
+                  <button type="button" class="xa-kpi-card active" data-xa-cat="ALL">
+                    <span class="xa-kpi-lbl">Semua Temuan</span>
+                    <strong class="xa-kpi-val" id="xaCntAll">0</strong>
+                    <small>Klik untuk tampilkan semua</small>
+                  </button>
+                  <button type="button" class="xa-kpi-card" data-xa-cat="data_leak">
+                    <span class="xa-kpi-lbl">🔐 Data Leak &amp; Secret</span>
+                    <strong class="xa-kpi-val" id="xaCntLeak" style="color:#dc2626;">0</strong>
+                    <small>Secret, git log, PII log, staging</small>
+                  </button>
+                  <button type="button" class="xa-kpi-card" data-xa-cat="shadow_api">
+                    <span class="xa-kpi-lbl">🌐 Shadow API &amp; Protokol</span>
+                    <strong class="xa-kpi-val" id="xaCntApi" style="color:#d97706;">0</strong>
+                    <small>Endpoint liar &amp; HTTP plaintext</small>
+                  </button>
+                  <button type="button" class="xa-kpi-card" data-xa-cat="logic_mismatch">
+                    <span class="xa-kpi-lbl">⚖️ Logic Mismatch PRD</span>
+                    <strong class="xa-kpi-val" id="xaCntLogic" style="color:#7c3aed;">0</strong>
+                    <small>Aturan PRD/izin tidak cocok</small>
+                  </button>
+                  <button type="button" class="xa-kpi-card" data-xa-cat="architecture_drift">
+                    <span class="xa-kpi-lbl">🏗️ Drift Arsitektur &amp; UI</span>
+                    <strong class="xa-kpi-val" id="xaCntArch" style="color:#2563eb;">0</strong>
+                    <small>Storage polos, backup, FLAG_SECURE</small>
+                  </button>
+                </div>
+
+                <div id="xaIssuesList" class="xa-issues-list"></div>
               </div>
             </div>
-            <div class="history-results" id="histResultsList"></div>
           </div>
         </section>
 
@@ -2554,12 +2652,15 @@
           <div class="card">
             <div class="dash-card-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
               <div>
-                <h3 style="display:flex; align-items:center; gap:8px;">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
-                  Autonomous STRIDE Threat Modeling &amp; Alerting Hub
-                </h3>
-                <p class="section-desc" style="margin-top:4px;">
-                  Pemetaan ancaman sistematis berstandar <strong>STRIDE</strong>, penelusuran taktik <strong>MITRE ATT&amp;CK for Mobile</strong>, mitigasi inherent vs residual risk, serta dispatch notifikasi SIEM &amp; GitHub SARIF v2.1.0.
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="mobsf-dialog-badge" style="background:#7c3aed; color:#fff;">THREAT MODELING &amp; ALERTING</span>
+                  <h3 style="display:flex; align-items:center; gap:8px; margin:0;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+                    Autonomous STRIDE Threat Modeling &amp; Alerting Hub
+                  </h3>
+                </div>
+                <p class="section-desc" style="margin-top:6px;">
+                  Memetakan celah keamanan APK/IPA menjadi <strong>peta ancaman serangan nyata</strong> (standar <strong>STRIDE</strong> &amp; <strong>MITRE ATT&amp;CK Mobile</strong>), mengukur seberapa besar bahaya berkurang setelah dibungkus proteksi, serta mengirim alert langsung ke <strong>Slack / Discord / Jira</strong> &amp; <strong>GitHub Security (SARIF)</strong>.
                 </p>
               </div>
 
@@ -2578,87 +2679,139 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
                   <span>Analisis STRIDE</span>
                 </button>
-                <button type="button" id="btnDownloadSarif" class="topbar-pill-btn">
+                <button type="button" id="btnDownloadSarif" class="topbar-pill-btn" title="Unduh format standar OASIS SARIF v2.1.0 untuk di-upload ke GitHub Code Scanning / Security tab">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                   <span>Export SARIF v2.1.0</span>
                 </button>
               </div>
             </div>
 
+            <!-- Plain-Language Guide: Apa Fungsi Halaman Ini? -->
+            <div class="tm-guide-box">
+              <div class="tm-guide-item">
+                <span class="tm-guide-step">1</span>
+                <div>
+                  <strong>Peta Ancaman (STRIDE &amp; MITRE)</strong>
+                  <p>Mengelompokkan celah teknis menjadi 4 jenis serangan nyata (penyamaran, modifikasi, kebocoran data, penyalahgunaan akses) agar mudah diprioritaskan.</p>
+                </div>
+              </div>
+              <div class="tm-guide-item">
+                <span class="tm-guide-step">2</span>
+                <div>
+                  <strong>Bukti Penurunan Risiko</strong>
+                  <p>Membandingkan <em>Risiko Awal</em> (sebelum patch) vs <em>Risiko Sisa</em> (sesudah RuntimeGuard &amp; App Sealing) sebagai bukti terukur buat manajemen/auditor.</p>
+                </div>
+              </div>
+              <div class="tm-guide-item">
+                <span class="tm-guide-step">3</span>
+                <div>
+                  <strong>Kirim Alert &amp; Integrasi CI/CD</strong>
+                  <p>Kirim notifikasi celah kritis langsung ke grup <strong>Slack / Discord / Jira</strong> tim developer, atau ekspor file <strong>SARIF</strong> ke GitHub Security.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Plain-Language Conclusion Banner -->
+            <div id="tmPlainSummary" class="tm-plain-summary">
+              📌 <strong>Ringkasan Cepat:</strong> Pilih APK/IPA lalu klik <strong>Analisis STRIDE</strong> untuk melihat penjelasan risiko dan efektivitas proteksi dalam bahasa sederhana.
+            </div>
+
             <!-- Threat Modeling Metric Summary Cards -->
-            <div class="metrics-grid" style="margin-top:20px; display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px;">
-              <div class="metric-card" style="padding:16px; border-radius:12px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                <span style="font-size:12px; color:var(--text-secondary); text-transform:uppercase; font-weight:600;">Total Findings</span>
-                <div id="tmMetricFindings" style="font-size:26px; font-weight:700; color:#0284c7; margin-top:4px;">-</div>
-                <small style="color:var(--text-muted);">Dari baseline biner teraudit</small>
+            <div class="metrics-grid" style="margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:14px;">
+              <div class="metric-card tm-kpi-card">
+                <span class="tm-kpi-eyebrow">Total Temuan Ancaman</span>
+                <div id="tmMetricFindings" style="font-size:28px; font-weight:800; color:#0284c7; margin-top:4px;">-</div>
+                <small class="tm-kpi-help">Jumlah celah keamanan yang terdeteksi pada file APK/IPA yang dipilih.</small>
               </div>
 
-              <div class="metric-card" style="padding:16px; border-radius:12px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                <span style="font-size:12px; color:var(--text-secondary); text-transform:uppercase; font-weight:600;">Inherent Risk Score</span>
-                <div id="tmMetricInherent" style="font-size:26px; font-weight:700; color:#dc2626; margin-top:4px;">-</div>
-                <small style="color:var(--text-muted);">Bobot keparahan sebelum mitigasi</small>
+              <div class="metric-card tm-kpi-card">
+                <span class="tm-kpi-eyebrow">Risiko Awal (Inherent Risk)</span>
+                <div id="tmMetricInherent" style="font-size:28px; font-weight:800; color:#dc2626; margin-top:4px;">-</div>
+                <small class="tm-kpi-help">Total bobot bahaya <strong>sebelum</strong> ada perlindungan/patch. Makin besar angkanya, makin berisiko.</small>
               </div>
 
-              <div class="metric-card" style="padding:16px; border-radius:12px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                <span style="font-size:12px; color:var(--text-secondary); text-transform:uppercase; font-weight:600;">Residual Risk Score</span>
-                <div id="tmMetricResidual" style="font-size:26px; font-weight:700; color:#d97706; margin-top:4px;">-</div>
-                <small style="color:var(--text-muted);">Potensi risiko pasca kontrol</small>
+              <div class="metric-card tm-kpi-card">
+                <span class="tm-kpi-eyebrow">Risiko Sisa (Residual Risk)</span>
+                <div id="tmMetricResidual" style="font-size:28px; font-weight:800; color:#d97706; margin-top:4px;">-</div>
+                <small class="tm-kpi-help">Sisa bahaya <strong>setelah</strong> memperhitungkan proteksi aktif (RuntimeGuard, App Sealing, TLS). Makin kecil makin aman.</small>
               </div>
 
-              <div class="metric-card" style="padding:16px; border-radius:12px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                <span style="font-size:12px; color:var(--text-secondary); text-transform:uppercase; font-weight:600;">Risk Reduction</span>
-                <div id="tmMetricReduction" style="font-size:26px; font-weight:700; color:#059669; margin-top:4px;">-</div>
-                <small style="color:var(--text-muted);">Efektivitas mitigasi &amp; proteksi</small>
+              <div class="metric-card tm-kpi-card">
+                <span class="tm-kpi-eyebrow">Penurunan Risiko (Risk Reduction)</span>
+                <div id="tmMetricReduction" style="font-size:28px; font-weight:800; color:#059669; margin-top:4px;">-</div>
+                <small class="tm-kpi-help">Persentase bahaya yang berhasil ditekan oleh proteksi aktif pada biner ini.</small>
               </div>
             </div>
 
             <!-- Two-Column Grid: STRIDE Matrix & Webhook Dispatcher -->
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:20px; margin-top:24px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:20px; margin-top:22px;">
               <!-- Left: STRIDE Category Cards -->
               <div>
-                <h4 style="margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--text-primary);">
+                <h4 style="margin-bottom:4px; display:flex; align-items:center; gap:8px; color:var(--text-primary);">
                   <span>📋</span> Matriks Kategori STRIDE &amp; MITRE ATT&amp;CK
                 </h4>
+                <p style="font-size:12px; color:var(--text-secondary); margin:0 0 12px 0;">
+                  Setiap temuan dikelompokkan ke kategori serangan di bawah agar tim langsung tahu <em>"hacker bisa ngapain kalau celah ini dibiarkan?"</em>
+                </p>
                 <div id="strideCategoriesList" style="display:flex; flex-direction:column; gap:12px;">
-                  <div class="stride-category-card" style="padding:14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div class="stride-category-card" data-stride-cat="Spoofing" style="padding:14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                       <strong style="color:var(--text-primary);">🎭 Spoofing (Penyamaran Identitas)</strong>
-                      <span class="badge" style="background:rgba(37,99,235,0.12); color:#2563eb; font-weight:600;">MITRE T1418</span>
+                      <div style="display:flex; gap:6px; align-items:center;">
+                        <span class="badge" id="strideCountSpoofing" style="background:var(--bg-input); color:var(--text-secondary); font-weight:600;">0 temuan</span>
+                        <span class="badge" style="background:rgba(37,99,235,0.12); color:#2563eb; font-weight:600;">MITRE T1418</span>
+                      </div>
                     </div>
-                    <p style="font-size:12.5px; color:var(--text-secondary); margin-top:6px;">Pemalsuan intent Android, deep-link hijacking, atau manipulasi bundle ID iOS.</p>
+                    <p style="font-size:12.5px; color:var(--text-secondary); margin:6px 0 4px;"><strong>Artinya:</strong> Aplikasi lain/palsu menyamar menjadi aplikasi atau pengguna asli.</p>
+                    <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Contoh: pemalsuan intent Android, pembajakan deep-link, atau manipulasi Bundle ID iOS.</p>
                   </div>
 
-                  <div class="stride-category-card" style="padding:14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <strong style="color:var(--text-primary);">⚠️ Tampering (Perusakan Integritas)</strong>
-                      <span class="badge" style="background:rgba(220,38,38,0.12); color:#dc2626; font-weight:600;">MITRE T1456</span>
+                  <div class="stride-category-card" data-stride-cat="Tampering" style="padding:14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <strong style="color:var(--text-primary);">⚠️ Tampering (Modifikasi &amp; Bypass)</strong>
+                      <div style="display:flex; gap:6px; align-items:center;">
+                        <span class="badge" id="strideCountTampering" style="background:var(--bg-input); color:var(--text-secondary); font-weight:600;">0 temuan</span>
+                        <span class="badge" style="background:rgba(220,38,38,0.12); color:#dc2626; font-weight:600;">MITRE T1456</span>
+                      </div>
                     </div>
-                    <p style="font-size:12.5px; color:var(--text-secondary); margin-top:6px;">Modifikasi binary, hook Frida, reverse engineering bytecode smali, dan bypass cert pinning.</p>
+                    <p style="font-size:12.5px; color:var(--text-secondary); margin:6px 0 4px;"><strong>Artinya:</strong> Kode atau alur aplikasi diubah/dibypass paksa oleh penyerang.</p>
+                    <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Contoh: bongkar APK di JADX, injeksi hook Frida, bypass SSL pinning, atau repackaging APK palsu.</p>
                   </div>
 
-                  <div class="stride-category-card" style="padding:14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <strong style="color:var(--text-primary);">🔓 Information Disclosure (Kebocoran Informasi)</strong>
-                      <span class="badge" style="background:rgba(217,119,6,0.12); color:#d97706; font-weight:600;">MITRE T1406</span>
+                  <div class="stride-category-card" data-stride-cat="Information Disclosure" style="padding:14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <strong style="color:var(--text-primary);">🔓 Information Disclosure (Kebocoran Data)</strong>
+                      <div style="display:flex; gap:6px; align-items:center;">
+                        <span class="badge" id="strideCountDisclosure" style="background:var(--bg-input); color:var(--text-secondary); font-weight:600;">0 temuan</span>
+                        <span class="badge" style="background:rgba(217,119,6,0.12); color:#d97706; font-weight:600;">MITRE T1406</span>
+                      </div>
                     </div>
-                    <p style="font-size:12.5px; color:var(--text-secondary); margin-top:6px;">Traffic HTTP plaintext, hardcoded credentials/API keys, logging memori tak tersanitasi.</p>
+                    <p style="font-size:12.5px; color:var(--text-secondary); margin:6px 0 4px;"><strong>Artinya:</strong> Data rahasia (password, token, API key, transaksi) bisa diintip/disadap.</p>
+                    <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Contoh: koneksi HTTP tanpa HTTPS, secret tertanam di kode, backup/log terbuka, atau enkripsi lemah.</p>
                   </div>
 
-                  <div class="stride-category-card" style="padding:14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                      <strong style="color:var(--text-primary);">⚡ Elevation of Privilege (Eskalasi Hak Istimewa)</strong>
-                      <span class="badge" style="background:rgba(124,58,237,0.12); color:#7c3aed; font-weight:600;">MITRE T1405</span>
+                  <div class="stride-category-card" data-stride-cat="Elevation of Privilege" style="padding:14px; border-radius:10px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <strong style="color:var(--text-primary);">⚡ Elevation of Privilege (Eskalasi Hak Akses)</strong>
+                      <div style="display:flex; gap:6px; align-items:center;">
+                        <span class="badge" id="strideCountElevation" style="background:var(--bg-input); color:var(--text-secondary); font-weight:600;">0 temuan</span>
+                        <span class="badge" style="background:rgba(124,58,237,0.12); color:#7c3aed; font-weight:600;">MITRE T1405</span>
+                      </div>
                     </div>
-                    <p style="font-size:12.5px; color:var(--text-secondary); margin-top:6px;">Komponen exported tanpa proteksi permission signature atau mode android:debuggable aktif.</p>
+                    <p style="font-size:12.5px; color:var(--text-secondary); margin:6px 0 4px;"><strong>Artinya:</strong> Penyerang mendapat kendali lebih tinggi dari yang seharusnya diizinkan.</p>
+                    <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Contoh: komponen Android terbuka tanpa izin khusus, mode <code>debuggable=true</code>, atau eksploitasi HP root.</p>
                   </div>
                 </div>
               </div>
 
               <!-- Right: Enterprise Incident Webhook & Alerting Hub -->
               <div>
-                <h4 style="margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--text-primary);">
+                <h4 style="margin-bottom:4px; display:flex; align-items:center; gap:8px; color:var(--text-primary);">
                   <span>🔔</span> Enterprise Webhook Alert Hub (Slack, Discord, Jira)
                 </h4>
+                <p style="font-size:12px; color:var(--text-secondary); margin:0 0 12px 0;">
+                  Kirim peringatan otomatis ke grup chat tim dev atau tiket Jira begitu ditemukan celah kritis — cukup tempel Webhook URL lalu klik <strong>Kirim Alert Live</strong>.
+                </p>
                 <div style="padding:16px; border-radius:12px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                     <div>
@@ -2680,14 +2833,24 @@
                   </div>
 
                   <div style="margin-bottom:12px;">
-                    <label style="font-size:12px; font-weight:600; color:var(--text-primary); display:block; margin-bottom:4px;">Pesan Notifikasi Insiden</label>
-                    <input type="text" id="webhookMessageInput" class="auth-input" value="🚨 [ToolKitDev Alert] Terdeteksi 3 celah berstatus CRITICAL pada rilis produksi mobile." style="width:100%; padding:8px 10px; font-size:13px;">
+                    <label style="font-size:12px; font-weight:600; color:var(--text-primary); display:block; margin-bottom:4px;">Webhook URL Tujuan (Slack / Discord / Jira)</label>
+                    <input type="url" id="webhookUrlInput" class="auth-input" placeholder="https://hooks.slack.com/services/... atau https://discord.com/api/webhooks/..." style="width:100%; padding:8px 10px; font-size:12.5px; font-family:'JetBrains Mono', monospace;">
                   </div>
 
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <button type="button" id="btnPreviewWebhook" class="topbar-pill-btn primary" style="background:#0284c7; color:#fff; border-color:#0284c7; font-size:12px; padding:6px 14px;">
-                      ⚡ Generate &amp; Preview Payload
-                    </button>
+                  <div style="margin-bottom:12px;">
+                    <label style="font-size:12px; font-weight:600; color:var(--text-primary); display:block; margin-bottom:4px;">Pesan Notifikasi Insiden</label>
+                    <input type="text" id="webhookMessageInput" class="auth-input" value="🚨 [ToolKitDev Alert] Hasil analisis keamanan mobile siap ditinjau." style="width:100%; padding:8px 10px; font-size:13px;">
+                  </div>
+
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button type="button" id="btnPreviewWebhook" class="btn btn-outline" style="font-size:12px; padding:7px 12px;">
+                        ⚡ Preview Payload
+                      </button>
+                      <button type="button" id="btnSendWebhookLive" class="btn btn-primary" style="font-size:12px; padding:7px 14px;">
+                        🚀 Kirim Alert Live
+                      </button>
+                    </div>
                     <span id="webhookStatusIndicator" style="font-size:12px; font-weight:600; color:#059669;">✓ Ready</span>
                   </div>
 
@@ -2699,16 +2862,19 @@
 
             <!-- Detailed Finding STRIDE Mapping Table -->
             <div style="margin-top:24px; padding:16px; border-radius:12px; background:var(--bg-card); border:1px solid var(--border-light); box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-              <h4 style="margin-bottom:12px; color:var(--text-primary);">Detail Pemetaan Kerentanan Temuan ke STRIDE</h4>
+              <h4 style="margin:0 0 4px 0; color:var(--text-primary);">Detail Pemetaan Temuan ke Ancaman STRIDE</h4>
+              <p style="font-size:12px; color:var(--text-secondary); margin:0 0 12px 0;">
+                Daftar celah konkret yang ditemukan pada target, masuk kategori serangan apa, apakah sudah teredam oleh proteksi aktif, serta perbandingan skor risiko sebelum &amp; sesudah mitigasi.
+              </p>
               <div class="table-responsive" style="overflow-x:auto;">
                 <table class="data-table" id="threatModelTable" style="width:100%; border-collapse:collapse;">
                   <thead>
                     <tr style="text-align:left; border-bottom:1px solid var(--border-light); color:var(--text-secondary);">
-                      <th style="padding:10px;">ID Temuan</th>
-                      <th style="padding:10px;">Kategori STRIDE</th>
-                      <th style="padding:10px;">Teknik MITRE ATT&amp;CK</th>
-                      <th style="padding:10px;">Inherent Risk</th>
-                      <th style="padding:10px;">Residual Risk</th>
+                      <th style="padding:10px;">Temuan &amp; Risiko</th>
+                      <th style="padding:10px;">Kategori STRIDE &amp; MITRE</th>
+                      <th style="padding:10px;">Status Mitigasi</th>
+                      <th style="padding:10px;">Risiko Awal</th>
+                      <th style="padding:10px;">Risiko Sisa</th>
                     </tr>
                   </thead>
                   <tbody id="threatModelTableBody">
@@ -3411,7 +3577,7 @@
   </div>
 
   <div id="topbarToastContainer" class="topbar-toast-container" aria-live="polite"></div>
-  <script src="/app.js?v=7.3"></script>
+  <script src="/app.js?v=7.7"></script>
   <script src="/guard_policy.js?v=2.3"></script>
 </body>
 </html>

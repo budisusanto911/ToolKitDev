@@ -41,6 +41,7 @@ from engine.fix_pack_generator import FixPackGenerator
 from engine.ipa_analyzer import IpaAnalyzer
 from engine.ios_sdk_generator import build_ios_sdk_bundle
 from engine.compliance_engine import evaluate_compliance
+from engine.cross_source_auditor import run_cross_source_audit
 from engine.frida_runner import FridaRunner
 from engine.web_scanner import WebSecurityScanner
 from engine.threat_modeling import ThreatModelingEngine
@@ -665,20 +666,23 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(png_bytes)
         elif path == "/api/threat-model":
-            # Generate threat model report from analysis JSON
-            file_name = query.get("file", [""])[0]
+            # Generate live STRIDE threat model report from APK/IPA + active mitigations
+            file_name = (query.get("file", [""])[0] or "").strip()
             analysis_data = None
+            target_path = ""
             if file_name and file_name.endswith(".json"):
                 json_path = os.path.join(PUBLIC_DIR, os.path.basename(file_name))
                 if os.path.exists(json_path):
                     with open(json_path, "r", encoding="utf-8") as fp:
                         analysis_data = json.load(fp)
-            if not analysis_data:
-                target_path = self._resolve_apk_file(os.path.basename(file_name) if file_name else "")
+            if not analysis_data and file_name:
+                target_path = self._resolve_diff_target(file_name) or self._resolve_apk_file(os.path.basename(file_name))
                 if target_path and os.path.isfile(target_path):
                     try:
-                        analyzer = ApkAnalyzer(target_path)
-                        analysis_data = analyzer.analyze()
+                        if target_path.lower().endswith((".ipa", ".zip")):
+                            analysis_data = IpaAnalyzer(target_path).analyze()
+                        else:
+                            analysis_data = ApkAnalyzer(target_path).analyze()
                     except Exception:
                         pass
             if not analysis_data:
@@ -692,8 +696,34 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             if not analysis_data:
                 self._send_json({"error": "Analysis data not found"}, status=404)
                 return
-            engine = ThreatModelingEngine(analysis_data.get("findings", []))
+
+            # Detect active mitigations actually embedded/present in THIS target binary
+            mitigations: Dict[str, Any] = {
+                "hybrid_mode": False,
+                "has_guard_config": False,
+                "has_app_sealing": False,
+                "guard_hybrid": False,
+                "overall_protected": bool((analysis_data.get("anti_tamper_audit") or {}).get("overall_protected")),
+                "has_network_config": bool((analysis_data.get("network_security_audit") or {}).get("has_config")),
+                "not_debuggable": not bool((analysis_data.get("manifest_security") or {}).get("debuggable", False)),
+            }
+            if target_path and os.path.isfile(target_path) and zipfile.is_zipfile(target_path):
+                try:
+                    with zipfile.ZipFile(target_path, "r") as zf:
+                        names = set(zf.namelist())
+                        mitigations["has_app_sealing"] = "assets/tkd_seal.dat" in names
+                        if "assets/tkd_guard_config.json" in names:
+                            mitigations["has_guard_config"] = True
+                            raw_gc = json.loads(zf.read("assets/tkd_guard_config.json").decode("utf-8", errors="ignore"))
+                            mitigations["guard_hybrid"] = str(raw_gc.get("deployment_mode") or "") == "hybrid_service"
+                except Exception:
+                    pass
+
+            engine = ThreatModelingEngine(analysis_data.get("findings", []), mitigations=mitigations)
             report = engine.generate_report()
+            meta = analysis_data.get("metadata") or {}
+            report["target_name"] = os.path.basename(target_path) if target_path else (os.path.basename(file_name) if file_name else "baseline_analysis.json")
+            report["app_name"] = meta.get("app_name") or meta.get("package_name") or meta.get("bundle_id") or report["target_name"]
             self._send_json(report)
         elif path == "/api/webhooks/test":
             # Simple test endpoint to preview formatted payloads
@@ -1334,6 +1364,83 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                 self._send_json(res, status=200 if res.get("success") else 400)
             except Exception as e:
                 self._send_json({"success": False, "error": str(e)}, status=500)
+
+        elif path == "/api/mcp/cross-audit":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            try:
+                body = json.loads(post_body) if post_body.strip().startswith("{") else {}
+                target_file = str(body.get("target_file") or "").strip()
+                workspace_path = str(body.get("workspace_path") or "").strip()
+                spec_text = str(body.get("spec_text") or "")
+
+                resolved_bin = ""
+                if target_file:
+                    resolved_bin = self._resolve_diff_target(target_file) or self._resolve_apk_file(os.path.basename(target_file)) or ""
+
+                # Expand ~ if user enters ~/Projects/...
+                if workspace_path:
+                    workspace_path = os.path.expanduser(workspace_path)
+
+                report = run_cross_source_audit(
+                    binary_path=resolved_bin,
+                    workspace_path=workspace_path,
+                    spec_text=spec_text,
+                    mcp_status=mcp_hub.get_status(),
+                )
+                self._send_json(report)
+            except Exception as e:
+                self._send_json({"success": False, "error": f"Cross-Source Audit gagal: {str(e)}"}, status=500)
+
+        elif path == "/api/webhooks/send":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            try:
+                body = json.loads(post_body) if post_body.strip().startswith("{") else {}
+                webhook_url = str(body.get("webhook_url") or "").strip()
+                platform = str(body.get("platform") or "slack").strip().lower()
+                severity = str(body.get("severity") or "danger").strip().lower()
+                title = str(body.get("title") or "ToolKitDev Security Alert").strip()
+                message = str(body.get("message") or "Security alert from ToolKitDev").strip()
+
+                if not webhook_url or not (webhook_url.startswith("http://") or webhook_url.startswith("https://")):
+                    self._send_json({"success": False, "error": "Masukkan Webhook URL yang valid (harus diawali http:// atau https://)."}, status=400)
+                    return
+
+                payload = format_notification(platform, message=message, title=title, severity=severity)
+                import urllib.request
+                import urllib.error
+                req = urllib.request.Request(
+                    webhook_url,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "User-Agent": "ToolKitDev-AlertHub/3.1"},
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=8) as resp:
+                        resp_body = resp.read(500).decode("utf-8", errors="ignore")
+                        self._send_json({
+                            "success": True,
+                            "http_status": resp.status,
+                            "response_preview": resp_body or "OK",
+                            "payload": payload,
+                        })
+                except urllib.error.HTTPError as he:
+                    err_body = he.read(400).decode("utf-8", errors="ignore") if hasattr(he, "read") else str(he)
+                    self._send_json({
+                        "success": False,
+                        "http_status": he.code,
+                        "error": f"Server tujuan menolak dengan HTTP {he.code}: {err_body}",
+                        "payload": payload,
+                    }, status=502)
+                except Exception as net_err:
+                    self._send_json({
+                        "success": False,
+                        "error": f"Gagal menghubungi Webhook URL: {str(net_err)}",
+                        "payload": payload,
+                    }, status=502)
+            except Exception as e:
+                self._send_json({"success": False, "error": str(e)}, status=400)
 
         elif path == "/api/guard/whitelist-device":
             content_len = int(self.headers.get("Content-Length", 0))
