@@ -6426,6 +6426,14 @@ function initIpaInspector() {
     });
   });
 
+  const btnSdk = document.getElementById("btnIpaGuardSdk");
+  btnSdk?.addEventListener("click", () => {
+    const sel = document.getElementById("iosTargetFileSelect");
+    const target = sel?.value || "samples/sample-ios.ipa";
+    showToast("Menyiapkan App Store-Safe iOS RuntimeGuard SDK (.zip) sesuai Policy Matrix...", "info");
+    window.location.href = `/api/ipa/sdk-bundle?file=${encodeURIComponent(target)}`;
+  });
+
   // Automatically analyze initial sample (or app.zip if available)
   runIpaInspection("samples/sample-ios.ipa");
 }
@@ -6579,6 +6587,8 @@ function renderIpaResults(data) {
   if (scoreEl) scoreEl.textContent = `${data.security_score}/100`;
 
   if (badgeEl) {
+    badgeEl.style.background = "";
+    badgeEl.style.color = "";
     if (data.security_score >= 80) {
       if (scoreEl) scoreEl.style.color = "#10b981";
       badgeEl.className = "diff-verdict-badge diff-verdict-improved";
@@ -6586,8 +6596,6 @@ function renderIpaResults(data) {
     } else if (data.security_score >= 50) {
       if (scoreEl) scoreEl.style.color = "#f59e0b";
       badgeEl.className = "diff-verdict-badge";
-      badgeEl.style.background = "#fef3c7";
-      badgeEl.style.color = "#b45309";
       badgeEl.textContent = "MODERATE RISK";
     } else {
       if (scoreEl) scoreEl.style.color = "#ef4444";

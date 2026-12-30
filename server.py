@@ -39,6 +39,7 @@ from engine.apk_comparator import ApkComparator
 from engine.sca_scanner import ScaScanner
 from engine.fix_pack_generator import FixPackGenerator
 from engine.ipa_analyzer import IpaAnalyzer
+from engine.ios_sdk_generator import build_ios_sdk_bundle
 from engine.frida_runner import FridaRunner
 from engine.web_scanner import WebSecurityScanner
 from engine.threat_modeling import ThreatModelingEngine
@@ -80,10 +81,69 @@ def load_guard_config() -> dict:
                     wt = dict(DEFAULT_GUARD_CONFIG["whitelist_allow_toggles"])
                     wt.update(raw["whitelist_allow_toggles"])
                     merged["whitelist_allow_toggles"] = wt
+                if isinstance(raw.get("whitelist_device_rules"), dict):
+                    merged["whitelist_device_rules"] = raw["whitelist_device_rules"]
+                else:
+                    merged["whitelist_device_rules"] = {}
                 return merged
         except Exception:
             pass
     return json.loads(json.dumps(DEFAULT_GUARD_CONFIG))
+
+
+def _normalize_device_rules(raw_rules: Any) -> dict:
+    out = {}
+    if not isinstance(raw_rules, dict):
+        return out
+    for k, v in raw_rules.items():
+        h = str(k or "").strip().lower()
+        if not h or not isinstance(v, dict):
+            continue
+        scope = str(v.get("scope") or "all").strip().lower()
+        if scope not in ("all", "global", "custom"):
+            scope = "all"
+        mode_ov = str(v.get("mode") or "").strip().lower()
+        if mode_ov not in ("", "enforce", "warn", "monitor"):
+            mode_ov = ""
+        toggles_clean = {}
+        raw_t = v.get("allow_toggles")
+        if isinstance(raw_t, dict):
+            for tk, tv in raw_t.items():
+                if tk in GUARD_FLAG_BITS:
+                    toggles_clean[tk] = bool(tv)
+        out[h] = {
+            "enabled": bool(v.get("enabled", True)),
+            "scope": scope,
+            "allow_toggles": toggles_clean,
+            "mode": mode_ov,
+            "label": str(v.get("label") or "").strip()[:120],
+            "device_model": str(v.get("device_model") or "").strip()[:120],
+            "updated_at": str(v.get("updated_at") or "").strip(),
+        }
+    return out
+
+
+def _compute_device_allow_mask(cfg: dict, payload: dict, dev_hash: str) -> tuple:
+    """Return (allow_mask, effective_mode, rule_dict_or_none) for a whitelisted device."""
+    rules = cfg.get("whitelist_device_rules") if isinstance(cfg, dict) else {}
+    rule = rules.get(dev_hash) if (isinstance(rules, dict) and dev_hash) else None
+    effective_mode = payload["mode"]
+    if isinstance(rule, dict):
+        if rule.get("mode") in ("enforce", "warn", "monitor"):
+            effective_mode = rule["mode"]
+        scope = rule.get("scope") or "global"
+        if scope == "all":
+            all_mask = 0
+            for bit in GUARD_FLAG_BITS.values():
+                all_mask |= bit
+            return all_mask, effective_mode, rule
+        if scope == "custom" and isinstance(rule.get("allow_toggles"), dict):
+            custom_mask = 0
+            for k, bit in GUARD_FLAG_BITS.items():
+                if rule["allow_toggles"].get(k, False):
+                    custom_mask |= bit
+            return custom_mask, effective_mode, rule
+    return payload["whitelist_allow_mask"], effective_mode, rule
 
 
 def save_guard_config(cfg: dict) -> dict:
@@ -100,11 +160,39 @@ def save_guard_config(cfg: dict) -> dict:
     merged["app_sealing"] = normalized["app_sealing"]
     merged["whitelist_device_hashes"] = normalized["whitelist_device_hashes"]
     merged["whitelist_user_ids"] = normalized["whitelist_user_ids"]
-    merged["remote_policy_url"] = str(cfg.get("remote_policy_url") or "").strip() if isinstance(cfg, dict) else ""
+    merged["whitelist_device_rules"] = _normalize_device_rules(merged.get("whitelist_device_rules"))
+    if isinstance(cfg, dict) and "remote_policy_url" in cfg:
+        merged["remote_policy_url"] = str(cfg.get("remote_policy_url") or "").strip()
+    else:
+        merged["remote_policy_url"] = str(merged.get("remote_policy_url") or "").strip()
     merged["telemetry_url"] = normalized["telemetry_url"]
     with open(GUARD_CONFIG_PATH, "w", encoding="utf-8") as fp:
         json.dump(merged, fp, indent=2)
     return merged
+
+
+def _enrich_perf_summary(summary: dict) -> dict:
+    cfg = load_guard_config()
+    wl_devs = {str(x).strip().lower() for x in (cfg.get("whitelist_device_hashes") or []) if str(x).strip()}
+    wl_users = {str(x).strip() for x in (cfg.get("whitelist_user_ids") or []) if str(x).strip()}
+    rules = cfg.get("whitelist_device_rules") if isinstance(cfg.get("whitelist_device_rules"), dict) else {}
+    for rec in summary.get("records") or []:
+        dh = str(rec.get("device_hash") or "").strip().lower()
+        uid = str(rec.get("user_id") or "").strip()
+        rec["whitelisted"] = bool((dh and dh in wl_devs) or (uid and uid in wl_users))
+        rule = rules.get(dh) if dh else None
+        if isinstance(rule, dict):
+            rec["whitelist_scope"] = rule.get("scope") or "global"
+            rec["whitelist_label"] = rule.get("label") or ""
+            rec["whitelist_mode"] = rule.get("mode") or ""
+        else:
+            rec["whitelist_scope"] = "global" if rec["whitelisted"] else ""
+            rec["whitelist_label"] = ""
+            rec["whitelist_mode"] = ""
+    summary["whitelist_device_hashes"] = sorted(wl_devs)
+    summary["whitelist_user_ids"] = sorted(wl_users)
+    summary["whitelist_device_rules"] = rules
+    return summary
 
 
 def load_perf_telemetry() -> list:
@@ -526,15 +614,20 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             user_id = (query.get("user_id", [""])[0] or "").strip()
             wl_devs = set(payload.get("whitelist_device_hashes") or [])
             wl_users = set(payload.get("whitelist_user_ids") or [])
-            is_wl = (dev_hash and dev_hash in wl_devs) or (user_id and user_id in wl_users)
+            is_wl = bool((dev_hash and dev_hash in wl_devs) or (user_id and user_id in wl_users))
             effective_mask = payload["policy_mask"]
+            effective_allow_mask = payload["whitelist_allow_mask"]
+            effective_mode = payload["mode"]
             if is_wl:
-                effective_mask = effective_mask & (~payload["whitelist_allow_mask"])
+                effective_allow_mask, effective_mode, _ = _compute_device_allow_mask(cfg, payload, dev_hash)
+                effective_mask = effective_mask & (~effective_allow_mask)
+            check_tee = bool(payload["check_tee_attestation"] and (effective_mask & GUARD_FLAG_BITS["block_bootloader_tee"]))
             self._send_json({
-                "version": "3.0",
+                "version": "3.1",
                 "policy_mask": effective_mask,
-                "check_tee_attestation": payload["check_tee_attestation"],
-                "mode": payload["mode"],
+                "whitelist_allow_mask": effective_allow_mask,
+                "check_tee_attestation": check_tee,
+                "mode": effective_mode,
                 "scan_cooldown_ms": payload["scan_cooldown_ms"],
                 "perf_monitor_enabled": payload["perf_monitor_enabled"],
                 "whitelisted": is_wl,
@@ -545,7 +638,7 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             })
         elif path == "/api/telemetry/perf":
             records = load_perf_telemetry()
-            self._send_json(summarize_perf_telemetry(records))
+            self._send_json(_enrich_perf_summary(summarize_perf_telemetry(records)))
         elif path == "/api/emulator/status":
             cfg = load_guard_config()
             wl = cfg.get("whitelist_device_hashes") or []
@@ -645,6 +738,37 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(sarif_bytes)))
             self.end_headers()
             self.wfile.write(sarif_bytes)
+        elif path == "/api/ipa/sdk-bundle":
+            file_name = query.get("file", ["sample-ios.ipa"])[0]
+            resolved = self._resolve_diff_target(file_name)
+            if not resolved or not os.path.isfile(resolved):
+                resolved = os.path.join(SAMPLES_DIR, "sample-ios.ipa")
+            ipa_res = None
+            if resolved and os.path.isfile(resolved):
+                try:
+                    ipa_res = IpaAnalyzer(resolved).analyze()
+                except Exception:
+                    ipa_res = None
+            try:
+                cfg = load_guard_config()
+                payload = build_guard_config_payload(cfg)
+                host_hdr = self.headers.get("Host", f"localhost:{PORT}")
+                zip_bytes = build_ios_sdk_bundle(
+                    guard_payload=payload,
+                    ipa_analysis=ipa_res,
+                    server_origin=f"http://{host_hdr}",
+                )
+                meta = (ipa_res or {}).get("metadata") or {}
+                safe_bid = re.sub(r"[^A-Za-z0-9._-]+", "_", str(meta.get("bundle_id") or "ios_app"))
+                dl_name = f"ToolKitDevGuard-iOS-SDK-{safe_bid}.zip"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/zip")
+                self.send_header("Content-Disposition", f'attachment; filename="{dl_name}"')
+                self.send_header("Content-Length", str(len(zip_bytes)))
+                self.end_headers()
+                self.wfile.write(zip_bytes)
+            except Exception as e:
+                self._send_json({"error": f"Gagal membuat iOS Guard SDK bundle: {str(e)}"}, status=500)
         elif path == "/api/ipa/inspect" or path == "/api/scan-sample-ipa":
             file_name = query.get("file", ["sample-ios.ipa"])[0]
             resolved = self._resolve_diff_target(file_name)
@@ -1107,12 +1231,12 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             ]
             for s in samples:
                 append_perf_telemetry(s)
-            self._send_json({"success": True, "summary": summarize_perf_telemetry(load_perf_telemetry())})
+            self._send_json({"success": True, "summary": _enrich_perf_summary(summarize_perf_telemetry(load_perf_telemetry()))})
 
         elif path == "/api/telemetry/perf/clear":
             with open(PERF_TELEMETRY_PATH, "w", encoding="utf-8") as fp:
                 json.dump([], fp)
-            self._send_json({"success": True, "summary": summarize_perf_telemetry([])})
+            self._send_json({"success": True, "summary": _enrich_perf_summary(summarize_perf_telemetry([]))})
 
         elif path == "/api/emulator/boot":
             content_len = int(self.headers.get("Content-Length", 0))
@@ -1179,6 +1303,96 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
                         pkg, act = emulator_lab.inspect_apk_launch_info(apk_path)
                 res = emulator_lab.launch_package(pkg, act, serial=serial, wait_sec=4.5)
                 self._send_json(res, status=200 if res.get("success") else 400)
+            except Exception as e:
+                self._send_json({"success": False, "error": str(e)}, status=500)
+
+        elif path == "/api/guard/whitelist-device":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
+            try:
+                body = json.loads(post_body) if post_body.strip().startswith("{") else {}
+                dev_hash = str(body.get("device_hash") or "").strip().lower()
+                user_id = str(body.get("user_id") or "").strip()
+                also_wl_user = bool(body.get("also_whitelist_user", False))
+                enable = bool(body.get("enable", True))
+                scope = str(body.get("scope") or "all").strip().lower()
+                if scope not in ("all", "global", "custom"):
+                    scope = "all"
+                mode_ov = str(body.get("mode") or "").strip().lower()
+                if mode_ov not in ("", "enforce", "warn", "monitor"):
+                    mode_ov = ""
+                label = str(body.get("label") or "").strip()[:120]
+                device_model = str(body.get("device_model") or "").strip()[:120]
+                raw_allow = body.get("allow_toggles") if isinstance(body.get("allow_toggles"), dict) else {}
+
+                if not dev_hash and not user_id:
+                    self._send_json({"success": False, "error": "device_hash atau user_id wajib diisi."}, status=400)
+                    return
+
+                cfg = load_guard_config()
+                wl = [str(x).strip().lower() for x in (cfg.get("whitelist_device_hashes") or []) if str(x).strip()]
+                wl_users = [str(x).strip() for x in (cfg.get("whitelist_user_ids") or []) if str(x).strip()]
+                rules = _normalize_device_rules(cfg.get("whitelist_device_rules"))
+
+                if dev_hash:
+                    if enable:
+                        if dev_hash not in wl:
+                            wl.append(dev_hash)
+                    else:
+                        wl = [x for x in wl if x != dev_hash]
+
+                    allow_clean = {}
+                    if raw_allow:
+                        for k in GUARD_FLAG_BITS:
+                            allow_clean[k] = bool(raw_allow.get(k, False))
+                    else:
+                        for k in GUARD_FLAG_BITS:
+                            allow_clean[k] = bool(cfg.get("whitelist_allow_toggles", {}).get(k, True))
+
+                    rules[dev_hash] = {
+                        "enabled": enable,
+                        "scope": scope,
+                        "allow_toggles": allow_clean,
+                        "mode": mode_ov,
+                        "label": label or device_model,
+                        "device_model": device_model,
+                        "updated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    }
+
+                if user_id and also_wl_user:
+                    if enable:
+                        if user_id not in wl_users:
+                            wl_users.append(user_id)
+                    else:
+                        wl_users = [x for x in wl_users if x != user_id]
+
+                cfg["whitelist_device_hashes"] = wl
+                cfg["whitelist_user_ids"] = wl_users
+                cfg["whitelist_device_rules"] = rules
+                if enable:
+                    cfg["deployment_mode"] = "hybrid_service"
+                    if not str(cfg.get("remote_policy_url") or "").strip():
+                        cfg["remote_policy_url"] = f"http://127.0.0.1:{PORT}/api/guard/remote-policy"
+
+                saved = save_guard_config(cfg)
+                payload = build_guard_config_payload(saved)
+                eff_mask = payload["policy_mask"]
+                eff_mode = payload["mode"]
+                if enable and dev_hash:
+                    eff_allow, eff_mode, _ = _compute_device_allow_mask(saved, payload, dev_hash)
+                    eff_mask = eff_mask & (~eff_allow)
+
+                self._send_json({
+                    "success": True,
+                    "whitelisted": enable,
+                    "device_hash": dev_hash,
+                    "user_id": user_id,
+                    "effective_mask_for_device": eff_mask,
+                    "effective_mode_for_device": eff_mode,
+                    "rule": rules.get(dev_hash) if dev_hash else None,
+                    "config": saved,
+                    "effective_payload": payload,
+                })
             except Exception as e:
                 self._send_json({"success": False, "error": str(e)}, status=500)
 

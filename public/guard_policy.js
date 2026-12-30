@@ -17,6 +17,10 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let cfg = null;
+  let lastPerfSummary = null;
+  let lastPerfRecords = [];
+  let modalRec = null;
+  let modalMatchedAdb = null;
 
   function renderToggles(container, obj, prefix) {
     container.innerHTML = Object.keys(LABELS).map((k) =>
@@ -66,21 +70,39 @@
     try {
       const r = await fetch("/api/guard/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const j = await r.json();
+      if (j.success && j.config) cfg = j.config;
       st.textContent = j.success ? `Tersimpan (mask 0x${j.effective_payload.policy_mask.toString(16).toUpperCase().padStart(4, "0")})` : (j.error || "Gagal");
+      await perfCall("/api/telemetry/perf");
+      await loadEmuStatus(false);
     } catch (e) { st.textContent = "Gagal: " + e.message; }
   }
 
   function renderPerf(s) {
+    lastPerfSummary = s || {};
+    lastPerfRecords = (s && s.records) || [];
     const k = (label, v, unit) => `<div class="gp-kpi"><div class="gp-kpi-v">${esc(v)}${unit || ""}</div><div class="gp-kpi-l">${label}</div></div>`;
     $("gpKpis").innerHTML =
       k("Sampel", s.total_samples) + k("Avg cold start", s.avg_cold_start_ms, " ms") + k("P95 cold start", s.p95_cold_start_ms, " ms") +
       k("Avg guard init (UI thread)", s.avg_guard_init_ms, " ms") + k("Avg guard scan (background)", s.avg_guard_scan_ms, " ms") +
       k("Avg RSS", s.avg_rss_mb, " MB") + k("Avg jank", s.avg_jank_rate_pct, " %");
-    $("gpPerfBody").innerHTML = (s.records || []).map((r) =>
-      `<tr><td>${esc(r.received_at)}</td><td>${esc(r.event)}</td><td>${esc(r.device_model)}</td><td>${esc(r.android_api)}</td>` +
-      `<td>${esc(r.cold_start_ms)}</td><td>${esc(r.guard_init_ms)}</td><td>${esc(r.guard_scan_ms)}</td><td>${esc(r.rss_mb)}</td>` +
-      `<td>${esc(r.ram_avail_mb)}</td><td>${esc(r.jank_rate_pct)}</td><td>${esc(r.thermal_status)}</td><td>${r.threat_detected ? "YA" : "-"}</td></tr>`
-    ).join("") || `<tr><td colspan="12">Belum ada data telemetry.</td></tr>`;
+    $("gpPerfBody").innerHTML = lastPerfRecords.map((r, idx) => {
+      const hasHash = !!(r.device_hash && String(r.device_hash).trim());
+      const shortHash = hasHash ? String(r.device_hash).slice(0, 10) + "…" : "";
+      const labelTag = r.whitelist_label && r.whitelist_label !== r.device_model ? ` · ${r.whitelist_label}` : "";
+      const wlCell = hasHash
+        ? (r.whitelisted
+            ? `<button type="button" class="gp-wl-btn active" data-wl-idx="${idx}" title="Device sudah di-whitelist. Klik untuk ubah atau cabut.">✓ Whitelisted · Atur</button>`
+            : `<button type="button" class="gp-wl-btn" data-wl-idx="${idx}" title="Klik untuk set whitelist device ini secara live tanpa install ulang APK.">+ Set Whitelist</button>`)
+        : `<span style="opacity:.5">-</span>`;
+      const devCell = `<div class="gp-dev-cell"><span>${esc(r.device_model)}</span>` +
+        (shortHash ? `<span class="gp-dev-sub" title="${esc(r.device_hash)}">${esc(shortHash)}${esc(labelTag)}</span>` : "") +
+        `</div>`;
+      return `<tr class="gp-perf-row ${hasHash ? "clickable" : ""}" data-row-idx="${idx}">` +
+        `<td>${esc(r.received_at)}</td><td>${esc(r.event)}</td><td>${devCell}</td><td>${esc(r.os_version || r.android_api)}</td>` +
+        `<td>${esc(r.cold_start_ms)}</td><td>${esc(r.guard_init_ms)}</td><td>${esc(r.guard_scan_ms)}</td><td>${esc(r.rss_mb)}</td>` +
+        `<td>${esc(r.ram_avail_mb)}</td><td>${esc(r.jank_rate_pct)}</td><td>${esc(r.thermal_status)}</td>` +
+        `<td>${r.threat_detected ? "YA" : "-"}</td><td>${wlCell}</td></tr>`;
+    }).join("") || `<tr><td colspan="13">Belum ada data telemetry.</td></tr>`;
   }
 
   async function perfCall(url, method) {
@@ -91,8 +113,197 @@
     } catch (e) { /* ignore */ }
   }
 
+  /* ---------------- Per-Device Live Whitelist Modal ---------------- */
+  function findMatchingAdbDevice(rec) {
+    const online = (emuState.devices || []).filter((d) => d.state === "device");
+    if (!online.length || !rec) return null;
+    const h = String(rec.device_hash || "").trim().toLowerCase();
+    const m = String(rec.device_model || "").trim().toLowerCase();
+    if (h) {
+      const byHash = online.find((d) =>
+        (d.device_hash || "").toLowerCase() === h ||
+        (d.all_device_hashes || []).some((x) => String(x).toLowerCase() === h)
+      );
+      if (byHash) return byHash;
+    }
+    if (m) {
+      const byModel = online.find((d) => {
+        const dm = String(d.model || "").toLowerCase();
+        return dm && (m.includes(dm) || dm.includes(m));
+      });
+      if (byModel) return byModel;
+    }
+    return null;
+  }
+
+  function syncWlModalScopeUi() {
+    const enabled = $("gpWlEnable") && $("gpWlEnable").checked;
+    const scopeSec = $("gpWlScopeSection");
+    if (scopeSec) scopeSec.style.opacity = enabled ? "1" : "0.45";
+    const sel = document.querySelector('input[name="gpWlScope"]:checked');
+    const isCustom = sel && sel.value === "custom";
+    const cw = $("gpWlCustomWrap");
+    if (cw) cw.style.display = isCustom ? "grid" : "none";
+  }
+
+  function openWlModal(rec) {
+    if (!rec || !rec.device_hash) return;
+    modalRec = rec;
+    const hash = String(rec.device_hash).trim().toLowerCase();
+    const rules = (cfg && cfg.whitelist_device_rules) || (lastPerfSummary && lastPerfSummary.whitelist_device_rules) || {};
+    const savedRule = rules[hash] || null;
+    const isCurrentlyWl = !!rec.whitelisted;
+
+    $("gpWlDevTitle").textContent = `${rec.device_model || "Unknown Device"} (API ${rec.android_api || "?"})`;
+    $("gpWlDevPkg").textContent = rec.package_name ? `Package: ${rec.package_name}` : "";
+    $("gpWlDevHash").textContent = hash;
+    const badge = $("gpWlDevBadge");
+    badge.className = isCurrentlyWl ? "emu-badge ok" : "emu-badge warn";
+    badge.textContent = isCurrentlyWl ? "WHITELISTED" : "BELUM WHITELIST";
+
+    const uid = String(rec.user_id || "").trim();
+    if (uid) {
+      $("gpWlDevUidRow").style.display = "flex";
+      $("gpWlDevUid").textContent = uid;
+      $("gpWlAlsoUserWrap").style.display = "flex";
+      $("gpWlAlsoUserLabel").textContent = `Sekalian whitelist User ID (${uid})`;
+      const wlUsers = (cfg && cfg.whitelist_user_ids) || [];
+      $("gpWlAlsoUser").checked = wlUsers.includes(uid);
+    } else {
+      $("gpWlDevUidRow").style.display = "none";
+      $("gpWlAlsoUserWrap").style.display = "none";
+      $("gpWlAlsoUser").checked = false;
+    }
+
+    // Default checked so setting whitelist takes 1 click
+    $("gpWlEnable").checked = true;
+    $("gpWlLabel").value = (savedRule && savedRule.label) || rec.device_model || "";
+
+    const scopeVal = (savedRule && savedRule.scope) || (isCurrentlyWl ? "global" : "all");
+    document.querySelectorAll('input[name="gpWlScope"]').forEach((r) => {
+      r.checked = (r.value === scopeVal);
+    });
+
+    const baseToggles = (savedRule && savedRule.allow_toggles && Object.keys(savedRule.allow_toggles).length)
+      ? savedRule.allow_toggles
+      : ((cfg && cfg.whitelist_allow_toggles) || {});
+    renderToggles($("gpWlCustomWrap"), baseToggles, "dw");
+
+    $("gpWlModeOverride").value = (savedRule && savedRule.mode) || "";
+    $("gpWlModalStatus").textContent = "";
+
+    const updateAdbButtons = () => {
+      modalMatchedAdb = findMatchingAdbDevice(rec);
+      const relaunchBtn = $("gpWlSaveRelaunchBtn");
+      const revokeBtn = $("gpWlRevokeBtn");
+      const canRelaunch = !!(modalMatchedAdb && rec.package_name);
+      if (relaunchBtn) {
+        if (canRelaunch) {
+          relaunchBtn.style.display = "inline-flex";
+          relaunchBtn.textContent = "Simpan & Relaunch";
+          relaunchBtn.title = `Simpan whitelist & relaunch ${rec.package_name} di ADB ${modalMatchedAdb.serial}`;
+        } else {
+          relaunchBtn.style.display = "none";
+        }
+      }
+      if (revokeBtn) {
+        revokeBtn.style.display = isCurrentlyWl ? "inline-flex" : "none";
+        revokeBtn.textContent = canRelaunch ? "Cabut & Relaunch" : "Cabut Whitelist";
+        revokeBtn.title = canRelaunch
+          ? `Cabut whitelist & force-stop/relaunch di ADB ${modalMatchedAdb.serial}`
+          : "Cabut whitelist untuk device ini";
+      }
+    };
+    updateAdbButtons();
+    if (!emuState.devices || !emuState.devices.length) {
+      loadEmuStatus(false).then(() => { if (modalRec === rec) updateAdbButtons(); });
+    }
+
+    syncWlModalScopeUi();
+    $("gpWlModal").style.display = "flex";
+  }
+
+  function closeWlModal() {
+    const m = $("gpWlModal");
+    if (m) m.style.display = "none";
+    modalRec = null;
+  }
+
+  async function saveDeviceWhitelist(opts) {
+    if (!modalRec) return;
+    const o = opts || {};
+    const enable = o.revoke ? false : !!$("gpWlEnable").checked;
+    const scopeEl = document.querySelector('input[name="gpWlScope"]:checked');
+    const scope = scopeEl ? scopeEl.value : "all";
+    const statusEl = $("gpWlModalStatus");
+    const btns = ["gpWlSaveBtn", "gpWlSaveRelaunchBtn", "gpWlRevokeBtn"];
+    btns.forEach((id) => { if ($(id)) $(id).disabled = true; });
+    statusEl.textContent = enable ? "Menyimpan whitelist live..." : "Mencabut whitelist device...";
+
+    try {
+      const payload = {
+        device_hash: modalRec.device_hash,
+        device_model: modalRec.device_model || "",
+        user_id: modalRec.user_id || "",
+        also_whitelist_user: !!$("gpWlAlsoUser").checked,
+        enable,
+        scope,
+        allow_toggles: readToggles($("gpWlCustomWrap"), "dw"),
+        mode: $("gpWlModeOverride").value || "",
+        label: $("gpWlLabel").value.trim(),
+      };
+      const r = await fetch("/api/guard/whitelist-device", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const j = await r.json();
+      if (!j.success) {
+        statusEl.textContent = "Gagal: " + (j.error || "Unknown error");
+        return;
+      }
+
+      if (j.config) cfg = j.config;
+      await Promise.all([loadConfig(), perfCall("/api/telemetry/perf"), loadEmuStatus(false)]);
+
+      const maskHex = "0x" + Number(j.effective_mask_for_device || 0).toString(16).toUpperCase().padStart(4, "0");
+      if (o.relaunch && modalMatchedAdb && modalRec.package_name) {
+        statusEl.textContent = enable
+          ? `Whitelist tersimpan (mask ${maskHex}). Force-stop & relaunch ${modalRec.package_name} di ${modalMatchedAdb.serial}...`
+          : `Whitelist dicabut (mask ${maskHex}). Force-stop & relaunch ${modalRec.package_name} di ${modalMatchedAdb.serial}...`;
+        const rr = await fetch("/api/emulator/relaunch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            package_name: modalRec.package_name,
+            serial: modalMatchedAdb.serial,
+          }),
+        });
+        const rj = await rr.json();
+        if (rj.success) {
+          renderEmuLogs(rj);
+          refreshScreenshot();
+          await perfCall("/api/telemetry/perf");
+          statusEl.textContent = `Berhasil! ${modalRec.package_name} di-relaunch: ${rj.threat_triggered ? "DIBLOKIR" : "LOLOS / ALLOWED"}.`;
+          setTimeout(closeWlModal, 1100);
+        } else {
+          statusEl.textContent = `Whitelist tersimpan (mask ${maskHex}), tapi relaunch ADB gagal: ${rj.error || ""}`;
+        }
+      } else {
+        statusEl.textContent = enable
+          ? `Tersimpan! Device sekarang WHITELISTED (mask ${maskHex}). Force-stop / tutup dari Recent Apps lalu buka ulang app di HP.`
+          : `Whitelist dicabut (mask ${maskHex}). Wajib Force-Stop / tutup dari Recent Apps lalu buka ulang app di HP agar policy baru ditarik.`;
+        setTimeout(closeWlModal, 1200);
+      }
+    } catch (e) {
+      statusEl.textContent = "Error: " + e.message;
+    } finally {
+      btns.forEach((id) => { if ($(id)) $(id).disabled = false; });
+    }
+  }
+
   /* ---------------- Emulator Live Test Lab ---------------- */
-  let emuState = { device: null, lastPkg: "", lastAct: "" };
+  let emuState = { device: null, devices: [], lastPkg: "", lastAct: "" };
 
   function setEmuStatus(msg, busy) {
     const el = $("emuActionStatus");
@@ -178,6 +389,7 @@
       }
 
       const activeDev = (st.devices || []).find((d) => d.state === "device") || null;
+      emuState.devices = st.devices || [];
       emuState.device = activeDev;
       if (activeDev) {
         badge.className = "emu-badge ok";
@@ -314,6 +526,7 @@
       }
       await loadConfig();
       await loadEmuStatus(false);
+      await perfCall("/api/telemetry/perf");
       setEmuStatus(
         nextEnable
           ? "Emulator masuk Whitelist QA (Hybrid Remote Policy aktif). Klik 'Relaunch App' untuk test lolos blokir!"
@@ -348,6 +561,48 @@
     if ($("emuWhitelistBtn")) $("emuWhitelistBtn").addEventListener("click", toggleEmulatorWhitelist);
     if ($("emuShotBtn")) $("emuShotBtn").addEventListener("click", refreshScreenshot);
     if ($("emuLogBtn")) $("emuLogBtn").addEventListener("click", fetchEmuLogs);
+
+    if ($("gpPerfBody")) {
+      $("gpPerfBody").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-wl-idx]");
+        const row = ev.target.closest("tr[data-row-idx]");
+        const idxStr = btn ? btn.dataset.wlIdx : (row ? row.dataset.rowIdx : null);
+        if (idxStr == null) return;
+        const rec = lastPerfRecords[parseInt(idxStr, 10)];
+        if (rec && rec.device_hash) openWlModal(rec);
+      });
+    }
+    if ($("gpWlCloseBtn")) $("gpWlCloseBtn").addEventListener("click", closeWlModal);
+    if ($("gpWlCancelBtn")) $("gpWlCancelBtn").addEventListener("click", closeWlModal);
+    if ($("gpWlModal")) {
+      $("gpWlModal").addEventListener("click", (ev) => {
+        if (ev.target === $("gpWlModal")) closeWlModal();
+      });
+    }
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && $("gpWlModal") && $("gpWlModal").style.display !== "none") {
+        closeWlModal();
+      }
+    });
+    if ($("gpWlEnable")) $("gpWlEnable").addEventListener("change", syncWlModalScopeUi);
+    document.querySelectorAll('input[name="gpWlScope"]').forEach((r) => {
+      r.addEventListener("change", syncWlModalScopeUi);
+    });
+    if ($("gpWlCopyHashBtn")) {
+      $("gpWlCopyHashBtn").addEventListener("click", () => {
+        const txt = $("gpWlDevHash").textContent || "";
+        if (!txt) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => {
+            $("gpWlCopyHashBtn").textContent = "Copied!";
+            setTimeout(() => { $("gpWlCopyHashBtn").textContent = "Copy"; }, 1200);
+          }).catch(() => {});
+        }
+      });
+    }
+    if ($("gpWlSaveBtn")) $("gpWlSaveBtn").addEventListener("click", () => saveDeviceWhitelist({ revoke: false, relaunch: false }));
+    if ($("gpWlSaveRelaunchBtn")) $("gpWlSaveRelaunchBtn").addEventListener("click", () => saveDeviceWhitelist({ revoke: false, relaunch: true }));
+    if ($("gpWlRevokeBtn")) $("gpWlRevokeBtn").addEventListener("click", () => saveDeviceWhitelist({ revoke: true, relaunch: !!(modalMatchedAdb && modalRec && modalRec.package_name) }));
 
     const nav = document.querySelector('.nav-item[data-tab="guard-policy"]');
     const refresh = () => { loadConfig(); perfCall("/api/telemetry/perf"); loadEmuStatus(true); fetchEmuLogs(); };

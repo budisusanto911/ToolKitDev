@@ -10,7 +10,7 @@
     } catch (_) {}
   </script>
   <title>ToolKitDev.ai — AI-Powered Context & Security Analysis</title>
-  <link rel="stylesheet" href="/style.css?v=7.2">
+  <link rel="stylesheet" href="/style.css?v=7.5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -2250,6 +2250,10 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
                   <span>Fix Pack (.zip)</span>
                 </button>
+                <button type="button" class="btn btn-primary" id="btnIpaGuardSdk" title="Unduh Native Swift Package ToolKitDevGuard (App Store-safe) yang sudah tersinkron dengan Policy Matrix & Live Whitelist" style="display:inline-flex; align-items:center; gap:6px; background:#0284c7; border-color:#0369a1; color:#fff;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                  <span>iOS Guard SDK (.zip)</span>
+                </button>
               </div>
             </div>
 
@@ -2765,16 +2769,19 @@
             </div>
 
             <div class="gp-card">
-              <div class="gp-actions">
-                <h3 style="margin:0">App Start &amp; Device Performance</h3>
-                <button class="btn-secondary" id="gpPerfRefresh">Refresh</button>
-                <button class="btn-secondary" id="gpPerfSim">Isi Data Contoh</button>
-                <button class="btn-secondary" id="gpPerfClear">Hapus</button>
+              <div class="gp-actions" style="justify-content:space-between">
+                <div class="gp-actions" style="margin:0">
+                  <h3 style="margin:0">App Start &amp; Device Performance</h3>
+                  <button class="btn-secondary" id="gpPerfRefresh">Refresh</button>
+                  <button class="btn-secondary" id="gpPerfSim">Isi Data Contoh</button>
+                  <button class="btn-secondary" id="gpPerfClear">Hapus</button>
+                </div>
+                <span class="gp-hint" style="margin:0">Klik baris atau tombol <strong>Set Whitelist</strong> untuk atur whitelist live tanpa install ulang APK.</span>
               </div>
               <div class="gp-kpis" id="gpKpis"></div>
               <div class="gp-table-wrap">
                 <table class="gp-table">
-                  <thead><tr><th>Waktu</th><th>Event</th><th>Device</th><th>API</th><th>Cold start</th><th>Guard init</th><th>Guard scan</th><th>RSS MB</th><th>RAM free MB</th><th>Jank %</th><th>Thermal</th><th>Threat</th></tr></thead>
+                  <thead><tr><th>Waktu</th><th>Event</th><th>Device</th><th>API</th><th>Cold start</th><th>Guard init</th><th>Guard scan</th><th>RSS MB</th><th>RAM free MB</th><th>Jank %</th><th>Thermal</th><th>Threat</th><th>Whitelist</th></tr></thead>
                   <tbody id="gpPerfBody"></tbody>
                 </table>
               </div>
@@ -3248,9 +3255,104 @@
     </div>
   </dialog>
 
+  <!-- Modal: Live Per-Device Whitelist Dialog (mounted at body root so never clipped) -->
+  <div id="gpWlModal" class="gp-modal-backdrop" style="display:none" role="dialog" aria-modal="true" aria-labelledby="gpWlModalTitle">
+    <div class="gp-modal">
+      <div class="gp-modal-header">
+        <div>
+          <h3 id="gpWlModalTitle" class="gp-modal-title">Set Whitelist Device (Live)</h3>
+          <div class="gp-modal-sub">Berlaku real-time lewat Remote Policy — tanpa patch / install ulang APK.</div>
+        </div>
+        <button type="button" class="gp-modal-close" id="gpWlCloseBtn" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="gp-modal-body">
+        <div class="gp-wl-devcard">
+          <div class="gp-wl-devtop">
+            <div class="gp-wl-devmeta">
+              <strong id="gpWlDevTitle" class="gp-wl-devname">-</strong>
+              <span id="gpWlDevPkg" class="gp-wl-devpkg"></span>
+            </div>
+            <span id="gpWlDevBadge" class="emu-badge">-</span>
+          </div>
+          <div class="gp-wl-hashrow">
+            <span class="gp-wl-hashlabel">Device Hash</span>
+            <code id="gpWlDevHash" class="gp-wl-hashcode">-</code>
+            <button type="button" class="btn btn-outline gp-mini-btn" id="gpWlCopyHashBtn">Copy</button>
+          </div>
+          <div id="gpWlDevUidRow" class="gp-wl-hashrow" style="display:none">
+            <span class="gp-wl-hashlabel">User ID</span>
+            <code id="gpWlDevUid" class="gp-wl-hashcode">-</code>
+          </div>
+        </div>
+
+        <label class="gp-wl-switch-row">
+          <input type="checkbox" id="gpWlEnable" checked>
+          <span><strong>Aktifkan Whitelist untuk device ini</strong></span>
+        </label>
+
+        <div class="gp-wl-two-col">
+          <label class="gp-row" style="margin:0">Label / Catatan Device
+            <input type="text" id="gpWlLabel" placeholder="Contoh: HP QA Budi - Xiaomi">
+          </label>
+          <label class="gp-row" style="margin:0">Mode Enforcement Khusus
+            <select id="gpWlModeOverride">
+              <option value="">Ikuti Global</option>
+              <option value="enforce">enforce (blokir)</option>
+              <option value="warn">warn (peringatan saja)</option>
+              <option value="monitor">monitor (log saja)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="gp-row" id="gpWlAlsoUserWrap" style="display:none;margin:0">
+          <input type="checkbox" id="gpWlAlsoUser">
+          <span id="gpWlAlsoUserLabel">Sekalian whitelist User ID</span>
+        </label>
+
+        <div id="gpWlScopeSection" class="gp-wl-scope-section">
+          <div class="gp-wl-section-label">Cakupan Whitelist</div>
+          <div class="gp-wl-scope-list">
+            <label class="gp-wl-radio">
+              <input type="radio" name="gpWlScope" value="all" checked>
+              <span><strong>Loloskan Semua Proteksi (Full Bypass)</strong><small>Semua cek keamanan dilewati untuk device ini (mask 0x0000).</small></span>
+            </label>
+            <label class="gp-wl-radio">
+              <input type="radio" name="gpWlScope" value="global">
+              <span><strong>Ikuti Whitelist Global</strong><small>Memakai daftar centang "Whitelist Allow" pada panel di atas.</small></span>
+            </label>
+            <label class="gp-wl-radio">
+              <input type="radio" name="gpWlScope" value="custom">
+              <span><strong>Pilih Proteksi Tertentu (Custom)</strong><small>Atur proteksi mana saja yang dilonggarkan khusus device ini.</small></span>
+            </label>
+          </div>
+
+          <div id="gpWlCustomWrap" class="gp-wl-custom-grid" style="display:none"></div>
+        </div>
+
+        <div class="gp-wl-notice">
+          💡 Perubahan langsung aktif di <code>/api/guard/remote-policy</code> — <strong>tanpa install ulang APK</strong>. Cukup tutup &amp; buka ulang aplikasi di HP, atau klik <strong>Simpan &amp; Relaunch</strong> bila terhubung ADB.
+        </div>
+
+        <div id="gpWlModalStatus" class="gp-wl-status"></div>
+      </div>
+
+      <div class="gp-modal-footer">
+        <div class="gp-modal-footer-left">
+          <button type="button" class="btn gp-btn-danger" id="gpWlRevokeBtn" style="display:none">Cabut Whitelist</button>
+        </div>
+        <div class="gp-modal-footer-right">
+          <button type="button" class="btn btn-outline" id="gpWlCancelBtn">Batal</button>
+          <button type="button" class="btn btn-outline gp-btn-adb" id="gpWlSaveRelaunchBtn" style="display:none">Simpan &amp; Relaunch</button>
+          <button type="button" class="btn btn-primary" id="gpWlSaveBtn">Simpan (Live)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="topbarToastContainer" class="topbar-toast-container" aria-live="polite"></div>
-  <script src="/app.js?v=7.0"></script>
-  <script src="/guard_policy.js?v=2.0"></script>
+  <script src="/app.js?v=7.2"></script>
+  <script src="/guard_policy.js?v=2.3"></script>
 </body>
 </html>
 

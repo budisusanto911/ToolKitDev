@@ -1420,6 +1420,7 @@ DEFAULT_GUARD_CONFIG: Dict[str, Any] = {
     },
     "whitelist_device_hashes": [],
     "whitelist_user_ids": [],
+    "whitelist_device_rules": {},
     "whitelist_allow_toggles": {
         "block_usb_debugging": True,
         "block_dev_options": True,

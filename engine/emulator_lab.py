@@ -415,6 +415,18 @@ def launch_package(package_name: str, activity: str = "", serial: Optional[str] 
     _run_text(_adb_cmd(adb, sel_serial, "shell", "am", "force-stop", package_name), timeout=10)
     _run_text(_adb_cmd(adb, sel_serial, "logcat", "-c"), timeout=8)
 
+    if not activity:
+        rc_res, out_res, _ = _run_text(
+            _adb_cmd(adb, sel_serial, "shell", "cmd", "package", "resolve-activity", "--brief", package_name),
+            timeout=8,
+        )
+        if rc_res == 0 and out_res:
+            for ln in reversed(out_res.splitlines()):
+                ln = ln.strip()
+                if "/" in ln and ln.startswith(package_name + "/"):
+                    activity = ln.split("/", 1)[1].strip()
+                    break
+
     if activity:
         comp = f"{package_name}/{activity}"
         rc, out, err_s = _run_text(_adb_cmd(adb, sel_serial, "shell", "am", "start", "-n", comp), timeout=15)
@@ -453,10 +465,13 @@ def install_and_run_apk(
         _run_text(_adb_cmd(adb, sel_serial, "shell", "am", "force-stop", pkg), timeout=10)
 
     rc, out, err_s = _run_text(_adb_cmd(adb, sel_serial, "install", "-r", "-g", apk_path), timeout=90)
+    if rc != 0 and ("securityexception" in (out + err_s).lower() or "grant" in (out + err_s).lower() or "permission" in (out + err_s).lower() or "binder.java" in (out + err_s).lower()):
+        # MIUI / Xiaomi blocks `-g` unless USB Debugging (Security settings) is enabled; retry without `-g`
+        rc, out, err_s = _run_text(_adb_cmd(adb, sel_serial, "install", "-r", apk_path), timeout=90)
     if rc != 0 and ("INSTALL_FAILED_UPDATE_INCOMPATIBLE" in (out + err_s) or "signatures do not match" in (out + err_s).lower()):
         if pkg:
             _run_text(_adb_cmd(adb, sel_serial, "uninstall", pkg), timeout=20)
-            rc, out, err_s = _run_text(_adb_cmd(adb, sel_serial, "install", "-r", "-g", apk_path), timeout=90)
+            rc, out, err_s = _run_text(_adb_cmd(adb, sel_serial, "install", "-r", apk_path), timeout=90)
 
     if rc != 0:
         return {
