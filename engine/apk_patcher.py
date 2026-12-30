@@ -38,6 +38,7 @@ KEYSTORE_DIR = os.path.join(BASE_DIR, "build", "keystore")
 FRAMEWORK_DIR = os.path.join(BASE_DIR, "build", "apktool-framework")
 TOOLS_DIR = os.path.join(BASE_DIR, "build", "tools")
 LOCAL_APKTOOL_JAR = os.path.join(TOOLS_DIR, "apktool.jar")
+LOCAL_BUNDLETOOL_JAR = os.path.join(TOOLS_DIR, "bundletool.jar")
 KEYSTORE_PATH = os.path.join(KEYSTORE_DIR, "toolkitdev-release.jks")
 KEYSTORE_ALIAS = "toolkitdev-release"
 KEYSTORE_PASS = "toolkitdev123"
@@ -1690,6 +1691,68 @@ def infer_fix_id_from_title(title: str) -> Optional[str]:
     if "anti-tamper" in t or "root, frida" in t or "missing root" in t:
         return "missing_anti_tamper"
     return None
+
+
+def convert_aab_to_universal_apk(aab_path: str, output_dir: Optional[str] = None) -> str:
+    """Convert an Android App Bundle (.aab) to a universal .apk using Google bundletool."""
+    aab_abs = os.path.abspath(aab_path)
+    if not os.path.isfile(aab_abs):
+        raise FileNotFoundError(f"File .aab tidak ditemukan: {aab_abs}")
+
+    out_dir = output_dir or os.path.dirname(aab_abs)
+    os.makedirs(out_dir, exist_ok=True)
+
+    # Locate java binary
+    java_bin = shutil.which("java")
+    for cand in sorted(glob.glob(os.path.expanduser("~/.jdks/*/bin/java")), reverse=True):
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            java_bin = cand
+            break
+    if not java_bin:
+        raise RuntimeError("Java runtime tidak ditemukan untuk menjalankan bundletool.")
+
+    # Locate bundletool
+    if os.path.isfile(LOCAL_BUNDLETOOL_JAR):
+        bt_cmd = [java_bin, "-jar", LOCAL_BUNDLETOOL_JAR]
+    elif shutil.which("bundletool"):
+        bt_cmd = [shutil.which("bundletool")]
+    else:
+        raise RuntimeError(
+            "bundletool.jar belum terpasang di build/tools/bundletool.jar. "
+            "Silakan upload file .apk atau pasang bundletool."
+        )
+
+    stem = os.path.splitext(os.path.basename(aab_abs))[0]
+    tmp_apks = os.path.join(out_dir, f".{stem}_tmp.apks")
+    universal_apk = os.path.join(out_dir, f"{stem}_universal.apk")
+
+    try:
+        cmd = bt_cmd + [
+            "build-apks",
+            f"--bundle={aab_abs}",
+            f"--output={tmp_apks}",
+            "--mode=universal",
+            "--overwrite",
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        if proc.returncode != 0:
+            err_tail = (proc.stderr or proc.stdout or "").strip()[-600:]
+            raise RuntimeError(f"bundletool gagal mengonversi .aab ke universal APK: {err_tail}")
+        if not os.path.isfile(tmp_apks):
+            raise RuntimeError("bundletool tidak menghasilkan arsip .apks.")
+
+        with zipfile.ZipFile(tmp_apks, "r") as zf:
+            if "universal.apk" not in zf.namelist():
+                raise RuntimeError("universal.apk tidak ditemukan di dalam output .apks.")
+            with zf.open("universal.apk") as src, open(universal_apk, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+        return universal_apk
+    finally:
+        if os.path.isfile(tmp_apks):
+            try:
+                os.remove(tmp_apks)
+            except Exception:
+                pass
 
 
 class ApkPatcher:

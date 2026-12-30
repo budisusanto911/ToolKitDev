@@ -52,6 +52,7 @@ from engine.apk_patcher import (
     DEFAULT_GUARD_CONFIG,
     GUARD_FLAG_BITS,
     build_guard_config_payload,
+    convert_aab_to_universal_apk,
 )
 from engine import emulator_lab
 
@@ -1156,29 +1157,41 @@ class ToolKitDevHandler(SimpleHTTPRequestHandler):
             post_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
             try:
                 payload = json.loads(post_body) if post_body.strip().startswith("{") else {}
-                file_name = os.path.basename(payload.get("file") or "")
+                raw_file = str(payload.get("file") or "").strip()
+                file_name = os.path.basename(raw_file)
                 fixes = payload.get("fixes") or ["all"]
                 if isinstance(fixes, str):
                     fixes = [fixes]
 
-                target_path = self._resolve_apk_file(file_name)
-                if target_path and target_path.lower().endswith(".aab"):
-                    # Auto-map AAB report (e.g. default app (6).aab) to its companion APK in uploads/
-                    apk_candidates = [
-                        os.path.join(UPLOADS_DIR, "base.apk"),
-                        os.path.join(SAMPLES_DIR, "sample-debug.apk"),
-                    ]
-                    for cand in apk_candidates:
+                # Resolve exact requested file (NEVER silently fall back to sample-debug.apk!)
+                target_path = ""
+                if file_name:
+                    for folder in (UPLOADS_DIR, BUILD_DIR, SAMPLES_DIR):
+                        cand = os.path.join(folder, file_name)
                         if os.path.isfile(cand):
                             target_path = cand
                             break
                 if not target_path or not os.path.isfile(target_path):
-                    self._send_json({"error": f"Target APK tidak ditemukan: {file_name}"}, status=404)
+                    self._send_json({
+                        "success": False,
+                        "error": f"File target '{file_name or raw_file}' tidak ditemukan di server. Silakan upload ulang file .apk Anda.",
+                    }, status=404)
                     return
+
+                converted_from_aab = ""
+                if target_path.lower().endswith(".aab"):
+                    converted_from_aab = file_name
+                    target_path = convert_aab_to_universal_apk(target_path, output_dir=UPLOADS_DIR)
 
                 guard_cfg = payload.get("guard_config") or load_guard_config()
                 patcher = ApkPatcher(target_path, output_dir=UPLOADS_DIR)
                 result = patcher.patch(fixes, guard_config=guard_cfg)
+                if converted_from_aab and isinstance(result, dict):
+                    result.setdefault("patches_applied", []).insert(0, {
+                        "file": converted_from_aab,
+                        "detail": f"Auto-converted Android App Bundle (.aab) → {os.path.basename(target_path)} via Google bundletool before patching.",
+                    })
+                    result.setdefault("logs", []).insert(0, f"[AAB→APK] Converted {converted_from_aab} to {os.path.basename(target_path)} via bundletool")
                 status_code = 200 if result.get("success") else 400
                 self._send_json(result, status=status_code)
             except ValueError as ve:
